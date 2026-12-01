@@ -4,7 +4,7 @@ import { LOCALES } from "@/i18n/config";
 import { serverTry } from "@/lib/server-api";
 import { SITE_URL } from "@/lib/seo";
 
-type SitemapData = { countries: { code: string; updated_at: string }[]; cities: { country_code: string; slug: string; updated_at: string }[] };
+type SitemapData = { pages?: { kind: string; path: string; updated_at: string }[]; countries: { code: string; updated_at: string }[]; cities: { country_code: string; slug: string; updated_at: string }[] };
 
 // Built when asked (crawlers ask rarely), so new and disabled places show at once.
 export const dynamic = "force-dynamic";
@@ -24,5 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...entry("/map", undefined, 0.4),
     ...(data?.countries ?? []).flatMap((c) => entry(`/places/${c.code.toLowerCase()}`, c.updated_at, 0.8)),
     ...(data?.cities ?? []).flatMap((c) => entry(`/places/${c.country_code.toLowerCase()}/${c.slug}`, c.updated_at, 0.7)),
+    ...(data?.pages?.length ? entry("/businesses", undefined, 0.8) : []),
+    // Published businesses and categories in public places (the API leaves out everything else).
+    ...(data?.pages ?? []).flatMap((x) => entry(x.path, x.updated_at, x.kind === "category" ? 0.7 : 0.6)),
   ];
 }

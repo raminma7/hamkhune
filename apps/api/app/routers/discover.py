@@ -189,8 +189,17 @@ async def sitemap(db: Db):
     """Public places for the sitemap, with when each last changed."""
     countries = (await db.execute(select(Country).where(Country.enabled).order_by(Country.code))).scalars()
     cities = (await db.execute(s.visible_cities().add_columns(Country.code).order_by(Country.code, City.slug))).all()
+    docs = (
+        await db.execute(
+            select(SearchDocument.kind, SearchDocument.path, SearchDocument.updated_at)
+            .where(SearchDocument.kind.in_([k for k in await s.active_kinds(db) if k not in s.PLACE_KINDS]), s.visible_documents())
+            .order_by(SearchDocument.kind, SearchDocument.path)
+            .limit(40000)
+        )
+    ).all()
     return {
         "locales": list(LOCALES),
+        "pages": [{"kind": k, "path": p, "updated_at": u} for k, p, u in docs],
         "countries": [{"code": c.code, "updated_at": c.updated_at} for c in countries],
         "cities": [{"country_code": code, "slug": c.slug, "updated_at": c.updated_at} for c, code in cities],
     }

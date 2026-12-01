@@ -50,6 +50,7 @@ SOCIAL = ("instagram", "facebook", "telegram", "whatsapp", "linkedin", "x", "you
 OWNER, MANAGER = "owner", "manager"
 LANG = re.compile(r"^[a-z]{2,3}$")
 BUSINESS_ROLE = "business_owner"
+RESERVED_SLUGS = frozenset({"category", "new", "similar"})  # paths of the web app under /businesses/
 
 
 # ---------- access ----------
@@ -120,6 +121,8 @@ def slug_base(*names: str) -> str:
 
 async def new_slug(db: AsyncSession, *names: str) -> str:
     base = slug_base(*names)
+    if base in RESERVED_SLUGS:
+        base = f"{base}-{secrets.token_hex(2)}"
     slug = base
     while await db.scalar(select(Business.id).where(Business.slug == slug)) is not None:
         slug = f"{base}-{secrets.token_hex(3)}"
