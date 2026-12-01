@@ -75,7 +75,7 @@ export default function SettingsPage() {
                         {r.type === "int" && r.min != null && r.max != null ? ` · ${t("settings.range", { min: number(r.min), max: number(r.max) })}` : ""}
                       </>
                     }
-                    type={r.type === "int" ? "number" : r.type === "email" ? "email" : "text"}
+                    type={r.type === "int" ? "number" : r.type === "email" ? "email" : r.type === "url" ? "url" : "text"}
                     dir="ltr"
                     min={r.min ?? undefined}
                     max={r.max ?? undefined}

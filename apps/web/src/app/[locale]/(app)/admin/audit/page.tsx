@@ -27,6 +27,8 @@ const ACTION_GROUPS = [
   "moderation.",
   "report.",
   "notification.",
+  "homepage.",
+  "search.",
 ];
 
 function AuditLog() {

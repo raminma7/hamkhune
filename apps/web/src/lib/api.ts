@@ -69,6 +69,7 @@ export type User = {
   created_at: string;
   roles: RoleRef[];
   permissions: string[];
+  home_place: HomePlace | null;
 };
 export type AdminUser = User & { last_login_at: string | null; suspended_reason?: string | null; active_sessions?: number };
 export type Role = RoleRef & {
@@ -123,7 +124,7 @@ export type City = Named & {
 };
 export type SettingRow = {
   key: string;
-  type: "bool" | "int" | "email" | "text";
+  type: "bool" | "int" | "email" | "text" | "url";
   group: string;
   public: boolean;
   min: number | null;
@@ -210,3 +211,70 @@ export type EmailLogEntry = {
   created_at: string;
   sent_at: string | null;
 };
+
+/* ---------- Phase 2: places, search and the home page ---------- */
+export type CountryRef = Named & { code: string };
+export type CityRef = Named & { id: string; slug: string };
+export type HomePlace = { country: CountryRef; city: CityRef | null };
+export type PublicCountry = CountryRef & { default_currency: string | null; default_timezone: string | null };
+export type PublicCountryPage = PublicCountry & { regions: (Named & { id: string; code: string })[]; cities: number; updated_at: string };
+export type PublicCityRow = Named & { id: string; slug: string; region_id: string | null; timezone: string | null };
+export type PublicCity = Named & {
+  id: string;
+  slug: string;
+  timezone: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  country: CountryRef;
+  region: (Named & { id: string }) | null;
+  distance_km?: number;
+  updated_at?: string;
+};
+export type SearchItem = {
+  kind: string;
+  id: string;
+  title_en: string;
+  title_fa: string;
+  subtitle_en: string;
+  subtitle_fa: string;
+  path: string;
+  latitude: number | null;
+  longitude: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  languages: string[];
+  verified: boolean;
+  data: Record<string, unknown>;
+  distance_km: number | null;
+  sponsored: boolean;
+};
+export type SearchResponse = {
+  results: SearchItem[];
+  sponsored: SearchItem[];
+  total: number;
+  page: number;
+  size: number;
+  sort: string;
+  kinds: string[];
+  facets: Record<string, number>;
+};
+export type Suggestion = Pick<SearchItem, "kind" | "id" | "title_en" | "title_fa" | "subtitle_en" | "subtitle_fa" | "path">;
+export type PopularCity = Named & {
+  id: string;
+  slug: string;
+  country_code: string;
+  country_name_en: string;
+  country_name_fa: string;
+  region_name_en: string | null;
+  region_name_fa: string | null;
+};
+export type HomeSection = { key: string; feature: string | null; available: boolean; items: (SearchItem | PopularCity)[] };
+export type HomeResponse = { country: CountryRef | null; city: CityRef | null; sections: HomeSection[] };
+export type MapResponse = { center: { latitude: number; longitude: number; zoom: number } | null; pins: SearchItem[] };
+export type PublicConfig = { locales: string[]; settings: Record<string, unknown>; features: string[]; ip_location: boolean };
+export type SectionRow = { key: string; fixed: boolean; feature: string | null; enabled: boolean; sort_order: number; updated_at: string | null };
+export type HomepageAdmin = {
+  sections: SectionRow[];
+  cities: (Named & { id: string; slug: string; country_code: string; country_name_en: string; country_name_fa: string; visible: boolean })[];
+};
+export type SearchStatus = { kinds: { kind: string; documents: number }[]; updated_at: string | null };

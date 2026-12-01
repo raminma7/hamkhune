@@ -51,7 +51,7 @@ async def test_settings_are_validated_against_the_registry(admin):
 
 async def test_public_config_shows_only_public_settings(admin):
     cfg = (await new_client().get("/api/config")).json()
-    assert set(cfg["settings"]) == {"registration.open", "contact.email", "media.max_upload_mb"}
+    assert set(cfg["settings"]) == {"registration.open", "contact.email", "media.max_upload_mb", "map.style_url", "discovery.ip_location"}
     assert cfg["features"] == [] and cfg["locales"] == ["fa", "en"]
 
 

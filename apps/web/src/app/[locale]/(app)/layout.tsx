@@ -1,13 +1,22 @@
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
 import { SiteHeader } from "@/components/chrome";
-import { isLocale } from "@/i18n/config";
+import { PlaceSync } from "@/components/discovery";
+import { isLocale, type Locale } from "@/i18n/config";
+import { type PublicConfig } from "@/lib/api";
+import { localName } from "@/lib/names";
+import { parsePlace, PLACE_COOKIE } from "@/lib/place";
+import { resolvePlace, serverTry } from "@/lib/server-api";
 
 export default async function AppLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
+  const { locale: l } = await params;
+  const locale: Locale = isLocale(l) ? l : "en";
+  const [place, config] = await Promise.all([resolvePlace(parsePlace((await cookies()).get(PLACE_COOKIE)?.value)), serverTry<PublicConfig>("/config")]);
   return (
     <>
-      <SiteHeader locale={isLocale(locale) ? locale : "en"} signedIn />
+      <SiteHeader locale={locale} signedIn placeLabel={place ? localName(place.city ?? place.country, locale) : null} features={config.data?.features ?? []} />
+      <PlaceSync signedIn />
       {children}
     </>
   );

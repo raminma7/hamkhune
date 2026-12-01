@@ -32,6 +32,7 @@ ADMIN = ("root@example.org", "Admin-pass-123")
 @pytest.fixture(scope="session", autouse=True)
 async def database():
     async with engine.begin() as conn:
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     await seed()
@@ -48,6 +49,7 @@ async def clean(database):
         await conn.execute(
             text(
                 "TRUNCATE audit_log, email_tokens, sessions, user_roles, users, email_log, moderation_events, "
+                "search_documents, homepage_cities, homepage_sections, "
                 "cities, regions, countries, currencies, timezones, platform_settings, feature_flags CASCADE"
             )
         )

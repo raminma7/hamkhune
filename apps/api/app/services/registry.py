@@ -20,12 +20,13 @@ from app.core.errors import ApiError
 from app.models import FeatureFlag, PlatformSetting
 
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+URL = re.compile(r"^https://[^\s/$.?#][^\s<>\"']*$")
 
 
 @dataclass(frozen=True)
 class Setting:
     key: str
-    type: Literal["bool", "int", "email", "text"]
+    type: Literal["bool", "int", "email", "text", "url"]
     default: object
     group: str
     public: bool = False  # shown to everyone through GET /api/config
@@ -42,6 +43,12 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("moderation.media_pre_approval", "bool", False, "moderation"),
     Setting("reports.max_per_day", "int", 20, "moderation", min=1, max=1000),
     Setting("notifications.email_enabled", "bool", True, "notifications"),
+    # A MapLibre style URL from the tile provider the owner chooses. Empty: maps stay off.
+    Setting("map.style_url", "url", "", "discovery", public=True, max_length=500),
+    # Paid placements shown above search results (Phase 6 fills them); never mixed into the ranking.
+    Setting("search.sponsored_per_page", "int", 2, "discovery", min=0, max=5),
+    # Offer "find my city from my internet address" when the browser's location isn't available. Needs HK_GEOIP_DB.
+    Setting("discovery.ip_location", "bool", False, "discovery", public=True),
 )
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 
@@ -93,6 +100,8 @@ def clean_value(setting: Setting, value: object) -> object:
     if len(v) > setting.max_length:
         raise bad()
     if setting.type == "email" and v and not EMAIL.match(v):
+        raise bad()
+    if setting.type == "url" and v and not URL.match(v):
         raise bad()
     return v
 

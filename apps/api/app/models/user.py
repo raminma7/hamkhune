@@ -17,6 +17,10 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(80))
     # "fa" or "en": the interface and email language. Chosen by the person, never inferred from a country.
     locale: Mapped[str] = mapped_column(String(8), default="en")
+    # The place the person chose to see first (never detected without their consent). Exploring another city
+    # doesn't change it.
+    home_country_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("countries.id", ondelete="SET NULL"))
+    home_city_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("cities.id", ondelete="SET NULL"))
     status: Mapped[str] = mapped_column(String(16), default="active")  # active | suspended
     suspended_reason: Mapped[str | None] = mapped_column(String(500))
     email_verified_at: Mapped[datetime | None]

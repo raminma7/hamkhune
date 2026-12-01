@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     rl_email: str = "3/600"
     rl_upload: str = "30/600"
     rl_report: str = "20/600"
+    rl_search: str = "120/60"
+    rl_locate: str = "20/600"
     login_max_failures: int = 5
     login_lockout_seconds: int = 900
 
@@ -55,6 +57,10 @@ class Settings(BaseSettings):
     # Uploaded files: a private folder outside the web root, served only through the API (see app/services/storage).
     storage_backend: str = "local"
     media_root: str = "var/media"
+
+    # Optional: a MaxMind-format database (e.g. GeoLite2 City) for "find my city from my internet address".
+    # Its licence is the operator's to accept; leave empty to switch the option off.
+    geoip_db: str = ""
 
     # Background jobs: "saq" (Redis queue, `python -m app.worker`) or "inline" (tests: run immediately).
     queue: str = "saq"

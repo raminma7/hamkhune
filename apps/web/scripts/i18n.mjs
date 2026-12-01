@@ -101,6 +101,22 @@ for (const v of ["fa", "en"]) used.add(`announce.locale.${v}`);
 for (const v of ["in_app", "email"]) used.add(`notifications.channel.${v}`);
 used.add("errors.invalid_field");
 
+// Phase 2: home page sections and searchable kinds (read from the API code).
+const homepage = readFileSync(join(root, "../api/app/services/homepage.py"), "utf8");
+for (const m of homepage.matchAll(/Section\("([a-z_]+)"(?:,\s*("[a-z_]+"|None))?/g)) {
+  const [key, source] = [m[1], m[2]];
+  used.add(`home.section.${key}`);
+  if (source === "None") for (const f of ["eyebrow", "body", "cta"]) used.add(`home.section.${key}.${f}`);
+  else if (source === '"cities"') used.add(`home.section.${key}.empty`);
+  else if (source) for (const f of ["empty", "soon"]) used.add(`home.section.${key}.${f}`);
+}
+const searchPy = readFileSync(join(root, "../api/app/services/search.py"), "utf8");
+for (const m of searchPy.slice(searchPy.indexOf("SEARCHABLE: dict")).matchAll(/Searchable\("([a-z_]+)"/g)) used.add(`search.kind.${m[1]}`);
+// Kinds the next phases register; the web app already names them.
+for (const k of ["business", "event", "organizer", "category", "all"]) used.add(`search.kind.${k}`);
+for (const s of ["relevance", "newest", "name", "date", "distance"]) used.add(`search.sort.${s}`);
+for (const k of ["businesses", "events"]) for (const f of ["title", "empty", "soon"]) used.add(`place.${k}.${f}`);
+
 for (const k of [...used].sort()) if (!(k in en)) problems.push(`code uses "${k}", which en.json doesn't have`);
 
 if (problems.length) {

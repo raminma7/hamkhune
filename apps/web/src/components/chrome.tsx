@@ -4,13 +4,22 @@ import { Suspense } from "react";
 import { type Locale } from "@/i18n/config";
 import { makeT } from "@/i18n/translate";
 
+import { PlaceChip } from "./discovery";
 import { NotificationBell } from "./notifications";
 import { LanguageSwitch, ThemeSwitch } from "./switches";
 import { ButtonLink, GirihPattern, Logo } from "./ui";
 
-/** The night bar on every page: logo, language switch, and the way in (or to the account). */
-export function SiteHeader({ locale, signedIn }: { locale: Locale; signedIn: boolean }) {
+/** The night bar on every page: logo, discovery links, the chosen place, language switch, and the way in (or to the
+ *  account). Links to businesses and events appear only when their features are on. */
+export function SiteHeader({ locale, signedIn, placeLabel, features = [] }: { locale: Locale; signedIn: boolean; placeLabel?: string | null; features?: string[] }) {
   const t = makeT(locale);
+  const links = [
+    { href: `/${locale}/search`, label: t("nav.discover") },
+    ...(features.includes("directory") ? [{ href: `/${locale}/search?kind=business`, label: t("nav.businesses") }] : []),
+    ...(features.includes("events") ? [{ href: `/${locale}/search?kind=event`, label: t("nav.events") }] : []),
+    { href: `/${locale}/places`, label: t("nav.places") },
+    { href: `/${locale}/map`, label: t("nav.map") },
+  ];
   return (
     <header className="hk-topbar">
       <GirihPattern opacity={0.08} />
@@ -18,7 +27,15 @@ export function SiteHeader({ locale, signedIn }: { locale: Locale; signedIn: boo
         <Link href={`/${locale}`} aria-label={t("chrome.home")}>
           <Logo onNight size={36} lang={locale === "fa" ? "both" : "en"} />
         </Link>
-        <nav className="hk-nav-end" aria-label={t("chrome.account")}>
+        <nav className="hk-nav-links" aria-label={t("nav.label")}>
+          {links.map((l) => (
+            <Link key={l.href} href={l.href}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="hk-nav-end" role="group" aria-label={t("chrome.account")}>
+          <PlaceChip label={placeLabel ?? null} />
           <Suspense>
             <LanguageSwitch onNight />
           </Suspense>
@@ -37,7 +54,7 @@ export function SiteHeader({ locale, signedIn }: { locale: Locale; signedIn: boo
               </ButtonLink>
             </>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );

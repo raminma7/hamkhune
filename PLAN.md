@@ -334,19 +334,21 @@ Build the main public-facing experience.
 
 ### Homepage
 
-- [ ] Country and city selector.
-- [ ] Main search functionality.
+- [x] Country and city selector.
+- [x] Main search functionality.
 - [ ] Popular business categories.
 - [ ] Featured businesses.
 - [ ] Recently added businesses.
 - [ ] Upcoming events.
 - [ ] Featured events.
-- [ ] Popular cities.
+- [x] Popular cities.
 - [ ] Business registration entry point.
 - [ ] Event publishing entry point.
-- [ ] Configurable homepage content sections.
+- [x] Configurable homepage content sections.
 
 Administrators should be able to control relevant homepage content and section availability.
+
+> Phase 2 status: the categories, featured and recent businesses, upcoming and featured events sections, and the two entry points exist, can be switched on, off and reordered, and show honest empty states ("Coming soon"). Their boxes stay open until Phases 3 and 4 give them content (and, for featured items, Phase 6 the placements).
 
 ### Search and Filtering
 
@@ -367,29 +369,31 @@ Users should be able to search by:
 
 Search requirements:
 
-- [ ] English and Persian search.
-- [ ] Persian text normalization.
-- [ ] Search suggestions.
-- [ ] Relevant result ranking.
-- [ ] Configurable sorting.
-- [ ] Location-based filtering.
-- [ ] Search pagination.
+- [x] English and Persian search.
+- [x] Persian text normalization.
+- [x] Search suggestions.
+- [x] Relevant result ranking.
+- [x] Configurable sorting.
+- [x] Location-based filtering.
+- [x] Search pagination.
 - [ ] Clearly labeled sponsored results.
-- [ ] Appropriate empty-result handling.
+- [x] Appropriate empty-result handling.
 
 Sponsored content must not make unrelated results appear relevant.
 
+> Phase 2 status: sponsored results are a separate, labelled list that only shows items matching the same query and filters, capped by a setting (tested with a stand-in source). The box stays open until Phase 6 provides real paid placements and the label has been seen on real results.
+
 ### Geographic Discovery
 
-- [ ] Dedicated country pages.
-- [ ] Dedicated city pages.
+- [x] Dedicated country pages.
+- [x] Dedicated city pages.
 - [ ] Location-specific business listings.
 - [ ] Location-specific events.
-- [ ] Persistent location preferences.
-- [ ] Optional location detection with consent.
-- [ ] Ability to explore other cities without changing saved preferences.
+- [x] Persistent location preferences.
+- [x] Optional location detection with consent.
+- [x] Ability to explore other cities without changing saved preferences.
 - [ ] Map-based discovery.
-- [ ] Location-specific search engine optimization.
+- [x] Location-specific search engine optimization.
 
 ### Expected Outcome
 
@@ -1442,9 +1446,10 @@ This section is kept up to date by every development session. Read it before sta
 | Phase | Scope | State |
 |---|---|---|
 | 1A | Core platform, identity, bilingual interface | Done (one item open: see Known issues) |
-| 1B | Geography, currencies, timezones, media, settings, feature flags, moderation and notification infrastructure | Done; awaiting review in the pull request with 1A |
-| 2 | Public website and discovery | Next; needs the owner's approval to start |
-| 3–12 | See the phases above | Not started |
+| 1B | Geography, currencies, timezones, media, settings, feature flags, moderation and notification infrastructure | Done (merged with 1A) |
+| 2 | Public website and discovery | Built; content-dependent items wait for Phases 3–4 and the map for a tile provider (see the notes under Phase 2) |
+| 3 | Business directory | Next; needs the owner's approval to start |
+| 4–12 | See the phases above | Not started |
 
 ## Technical decisions
 
@@ -1464,6 +1469,13 @@ This section is kept up to date by every development session. Read it before sta
 - **Files (1B):** a `Storage` interface with a local backend (`HK_MEDIA_ROOT`, a private volume on the API server, decided with the owner). Types are detected from content; images are re-encoded (no EXIF/GPS); PDFs with active content are refused and are always private downloads. An S3-compatible backend can be added behind the same interface.
 - **Moderation (1B):** one status column (`ModeratedMixin`) and one `transition()` for every content type, registered in `MODERATABLE`; history in `moderation_events`, reports in `content_reports`. Media is the first type.
 - **Notifications (1B):** in-app rows rendered by the web app from kind + params; email through the existing templates and queue; every email recorded in `email_log`.
+- **Search (2, owner's choice):** PostgreSQL only, no separate service. `search_documents` is a derived index filled through the `SEARCHABLE` registry (`apps/api/app/services/search.py`), like `MODERATABLE`: each kind says how to load an item *only if public* and how to describe it. Text is normalized in Python (`services/textnorm.py`: Arabic → Persian letters, alef forms, harakat, tatweel, bidi controls, Persian/Arabic digits, ZWNJ both as a space and joined) and matched with `pg_trgm` (word similarity, typo-tolerant) plus a `simple` tsvector; ranking = title similarity ×3 + text similarity + full-text rank + exact/prefix bonus + editorial weight. Queries re-check that every place is enabled. Places are indexed today; changes are indexed in the same transaction.
+- **Sponsored results (2):** a separate list, never mixed into the ranking; Phase 6 adds sources to `SPONSORED_SOURCES`; only items that match the same query and filters are shown, at most `search.sponsored_per_page`.
+- **Home page (2):** sections are a registry in code (`services/homepage.py`), their on/off and order are rows (`homepage_sections`); popular cities are the administrators' ordered picks, then (once content exists) the cities with most published items. Content sections read the search index, so new kinds appear without changes here.
+- **Saved place (2):** the `hk_place` cookie (`ca/toronto`) on the device and `home_country_id`/`home_city_id` on the account; the account wins after sign-in, like the language. Only the visitor sets it (picker, "Make this my city", "Use my location"); place pages and search filters explore without changing it. A saved place that is disabled later is ignored (its still-public country is kept).
+- **Location detection (2, owner's choice):** only after the visitor presses "Use my location": the browser's position → nearest public city (`GET /api/geo/nearest`), nothing stored. Fallback by internet address (`POST /api/geo/locate`) from a local MaxMind-format database (`HK_GEOIP_DB`), offered only when the `discovery.ip_location` setting is on (off by default) and the file exists; the address isn't stored or logged.
+- **Map (2, owner's choice):** MapLibre GL (BSD-3), loaded only on pages with a map; the tile style URL is the `map.style_url` setting, empty by default (the map then says it isn't available and the places stay listed).
+- **SEO (2):** server-rendered place pages with localized titles and descriptions, canonical URL and `fa`/`en`/`x-default` hreflang on every public page (`src/lib/seo.ts`); `/sitemap.xml` (both languages with alternates, every public country and city) and `/robots.txt`.
 
 ## Progress log
 
@@ -1477,6 +1489,11 @@ This section is kept up to date by every development session. Read it before sta
   - **Web:** administration screens for countries and cities (with country page, regions and cities), currencies, timezones, settings, features, files, moderation queue with history, reports, announcements with bilingual preview and the email log; account screens for notifications, notification settings and my files (upload, space used, status and reasons, descriptions in both languages); a notification bell in the header; a public page for a published file with a Report dialog. Activity log filters and labels for every new action. Everything in Persian and English (686 messages).
   - **Verified:** 89 API tests (46 new: hierarchy and visibility rules, validation, in-use protection, IANA-only timezones, settings validation and public subset, sign-ups closed, features and paid lock, `require_feature`, real JPEG/PNG/WebP with EXIF/GPS removed, disguised files, unsafe PDFs, private documents, ownership (404 for others), size and quota, every transition for owners and reviewers, reasons, history, reports, preferences, mandatory notices, announcement fan-out, email log on failure; 401/403 for guests, members and moderators); ruff; `alembic upgrade`, `alembic check` and downgrade/upgrade on an empty database; ESLint; TypeScript; `npm run i18n`; production build; 19 Playwright tests (8 new) in Persian and English against the real API, worker and Redis; uploads of 9.9 MB pass through the Next.js proxy and 12 MB is refused cleanly; screenshots in both directions and both themes; no horizontal scroll at 390px on any new screen in either language.
 - 2026-12-01 — Fonts committed: the PR's first web CI run failed when Google Fonts gave `next/font` a bad response during the build. The four faces (six subset files, 300 KB, with their OFL licences) now live in `apps/web/public/fonts` and `src/design/fonts.css`, written by `scripts/fetch-fonts.mjs`; the Persian and English pages preload their first face, and font files are cached as immutable. The build no longer needs the network for fonts.
+
+- 2026-12-01 — Phase 2 built and verified (owner approved the start; PostgreSQL search, MapLibre with a configurable style, popular cities picked by administrators, location by browser with an IP fallback only where legal):
+  - **API:** searchable-content registry and `search_documents` (migration `0003`, `pg_trgm`); Persian/English normalization; `GET /api/search` (query, kind, country, region, city, dates, languages, categories, verified, distance with radius, five sorts, pages, facets, separate sponsored list) and `/api/search/suggest`, both rate-limited; home page section registry with admin order and switches, admin-picked popular cities; `GET /api/discover/home`, `/discover/map`, `/discover/sitemap`; public country and city detail, nearest city, consent-only IP location; saved place on the account (`PUT /api/me/location`); permissions `homepage.manage`, `search.manage`; settings `map.style_url`, `search.sponsored_per_page`, `discovery.ip_location`; search rebuild from the admin screen; places re-indexed on every change and on start.
+  - **Web:** new home page (night hero with the search, place button and quick links; sections in the administrators' order with empty states; entry points for businesses and organizers; the slogan); search page (filters, sort, near me, map toggle, sponsored block, pagination, three kinds of empty state; everything in the address); suggestions as a keyboard-accessible combobox; place picker (country, city, "Use my location" with an explanation first, IP option when allowed); place chip in the header and discovery links (businesses and events links appear with their features); countries page, country and city pages (server-rendered, "Make this my city", listings, map, other cities, breadcrumbs); map page; sitemap and robots; administration "Home page and search"; "My city" on the account.
+  - **Verified:** 122 API tests (33 new: normalization table; search in both languages, with Arabic letters, ZWNJ variants and typos; exact matches first; filters, sorts, pages, facets; disabled places, regions and countries never appear, including after toggles and renames; unavailable kinds return nothing; sponsored items must match and are capped; suggestions; rate limit; public country/city pages; nearest city; IP location needs the file and the setting and stores nothing; saved place validation and fallback; home sections without content; popular cities; reordering and hiding with audit rows; 401/403 for guests, members and moderators; reindex). ruff; `alembic upgrade`, `alembic check`, downgrade/upgrade on an empty database. ESLint, TypeScript, `npm run i18n` (883 messages), production build. 24 Playwright tests (5 new) against the real API, worker and Redis: Persian search with ZWNJ/alef and Arabic-letter variants, suggestions by keyboard, canonical and hreflang, saving and exploring cities, empty states, map-off state, sitemap; English filters, picker, disabled city; admin sections and popular cities; the account's city on a new device; "Use my location" with browser permission. Screenshots of home, search, city, places and map in Persian and English, Rooz and Shab, 1280 and 390 px, plus the admin screen: no horizontal scroll anywhere.
 
 ## Known issues and technical debt
 
@@ -1496,8 +1513,23 @@ This section is kept up to date by every development session. Read it before sta
 - `docker compose up` (with the new media volume) is still unverified here (no Docker daemon).
 - Two-factor authentication for administrators ("secure administrative authentication", Phase 5) is not built yet.
 - Account deletion and personal data export are Phase 11.
+- **Map tiles (2):** no tile provider is chosen, so `map.style_url` is empty and maps show "not available yet". Choose a provider (MapTiler, Stadia, Protomaps/self-hosted, …), set the style URL and check Persian labels: Persian place names on vector tiles may need MapLibre's RTL text plugin (`setRTLTextPlugin`, not added yet). The map with real tiles is unverified.
+- **IP location (2):** off by default. Before switching on `discovery.ip_location`: get a GeoLite2 (or other) database and accept its licence (MaxMind requires an account, attribution and updates within 30 days), set `HK_GEOIP_DB`, keep the file updated, and confirm the legal basis (an IP address is personal data under GDPR; it is used only on the visitor's request and not stored) and mention it in the privacy policy (Phase 11).
+- Search runs in PostgreSQL with `pg_trgm` (a trusted extension; the database owner can create it). Distances use the haversine formula in SQL, without PostGIS; fine for city-sized result sets, revisit with many thousands of items per query.
+- "Rebuild search index" runs inside the request; move it to a background job when the index grows (Phase 3).
+- Search pages are client-rendered (results aren't in the server HTML); the place pages, which carry the SEO, are server-rendered.
+- The home page shows content sections even while their features are off (as "Coming soon"); administrators can hide them.
+- The header shows the place with a server call per page view (uncached so disabled places disappear at once).
 
-## Notes for Phase 2
+## Notes for Phase 3
+
+- Register `business` and `category` in `SEARCHABLE` (`apps/api/app/services/search.py`) with `feature="directory"`: the loader must return None unless the business is `published` and its city is public; put names in both languages, the description and keywords in `text`, `languages`, `category_keys`, `verified`, coordinates, and display fields (image id, rating) in `data`. Call `search.index(db, "business", id)` in every route and moderation transition that changes a business, in the same transaction.
+- The home sections "Categories", "Featured businesses" and "Recently added businesses", the country/city listings, map pins, suggestions and filters then work without further changes. "Featured" needs a source in `FEATURED_SOURCES` (`services/homepage.py`); paid placements are Phase 6.
+- The "List your business" entry point links to sign-up or the account; point it at the new business form.
+- Add search filters for business-specific facts (open now, online, services) through `Filters` and the search page.
+- `search.kind.business`, `search.kind.category` labels already exist in both languages.
+
+## Notes for Phase 2 (kept for reference)
 
 - New permissions, audit actions, settings, features, notification kinds and moderation reasons all need labels in both dictionaries; `npm run i18n` reads the Python registries and fails on a missing one.
 - Discovery must use only enabled places: the public `/api/geo/...` routes already apply the "enabled with enabled parents" rule; reuse it (or its query) rather than reading the tables directly.
