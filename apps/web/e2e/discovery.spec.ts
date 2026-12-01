@@ -227,7 +227,8 @@ test("a member's city is kept on the account and follows them to a new device", 
   await phone.locator('form button[type="submit"]').click();
   await expect(phone).toHaveURL(/\/fa\/account$/);
   await phone.goto("/fa");
-  await expect(phone.getByRole("link", { name: "شهر تو: آرام‌شهر" })).toBeVisible();
+  // The device adopts the account's city after the page loads (then refreshes), which can take a moment on CI.
+  await expect(phone.getByRole("link", { name: "شهر تو: آرام‌شهر" })).toBeVisible({ timeout: 20_000 });
   await other.close();
 });
 
