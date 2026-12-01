@@ -8,6 +8,7 @@ import asyncio
 
 from sqlalchemy import select
 
+import app.services.reviews  # noqa: F401 - registers the directory's searchable and moderated kinds
 from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.security import hash_password, password_problem

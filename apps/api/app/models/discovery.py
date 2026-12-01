@@ -25,6 +25,7 @@ class SearchDocument(Base):
         Index("ix_search_documents_tsv", "tsv", postgresql_using="gin"),
         Index("ix_search_documents_kind_city", "kind", "city_id"),
         Index("ix_search_documents_kind_country", "kind", "country_id"),
+        Index("ix_search_documents_attributes", "attributes", postgresql_using="gin"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -47,6 +48,8 @@ class SearchDocument(Base):
     ends_at: Mapped[datetime | None]
     languages: Mapped[list[str]] = mapped_column(ARRAY(String(8)), default=list)
     category_keys: Mapped[list[str]] = mapped_column(ARRAY(String(64)), default=list)
+    # Kind-specific facts to filter by, as "name:value" (businesses: "mode:online", "status:temporarily_closed").
+    attributes: Mapped[list[str]] = mapped_column(ARRAY(String(64)), default=list)
     verified: Mapped[bool] = mapped_column(default=False)
     rank_boost: Mapped[float] = mapped_column(default=0.0)  # editorial weight, never paid placement
     data: Mapped[dict] = mapped_column(JSONB, default=dict)  # kind-specific display fields (image, rating, …)

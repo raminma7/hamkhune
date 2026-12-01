@@ -17,6 +17,7 @@ app/models/__init__.py
 app/models/audit.py
 app/models/base.py
 app/models/config.py
+app/models/discovery.py
 app/models/geo.py
 app/models/media.py
 app/models/moderation.py
@@ -28,6 +29,7 @@ app/routers/admin.py
 app/routers/auth.py
 app/routers/common.py
 app/routers/config.py
+app/routers/discover.py
 app/routers/geo.py
 app/routers/me.py
 app/routers/media.py
@@ -36,12 +38,16 @@ app/routers/notifications.py
 app/services/__init__.py
 app/services/audit.py
 app/services/auth.py
+app/services/geoip.py
+app/services/homepage.py
 app/services/media.py
 app/services/moderation.py
 app/services/notifications.py
 app/services/permissions.py
 app/services/rbac.py
 app/services/registry.py
+app/services/search.py
+app/services/textnorm.py
 app/services/users.py
 app/services/email/__init__.py
 app/services/email/templates.py
@@ -54,6 +60,7 @@ hamkhuneh_api.egg-info/top_level.txt
 tests/test_account.py
 tests/test_admin.py
 tests/test_auth.py
+tests/test_discovery.py
 tests/test_email.py
 tests/test_geo.py
 tests/test_media.py

@@ -35,6 +35,9 @@ def test_every_template_exists_in_both_languages():
         "item": "I",
         "title": "T",
         "body": "B",
+        "business": "Biz",
+        "inviter": "Inv",
+        "days": 7,
     }
     for name, fn in TEMPLATES.items():
         import inspect

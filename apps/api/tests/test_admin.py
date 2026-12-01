@@ -44,6 +44,11 @@ async def test_one_account_many_roles(admin):
         "media.manage",
         "moderation.review",
         "reports.manage",
+        # The business owner role (and the member role) since Phase 3; the moderator checks business verification.
+        "business.create",
+        "business.manage",
+        "review.write",
+        "businesses.verify",
     }
     # The moderator role lets them read users but not the activity log.
     assert (await c.get("/api/admin/users")).status_code == 200

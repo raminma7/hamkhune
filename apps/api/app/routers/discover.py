@@ -46,6 +46,19 @@ async def _place(db, country: str | None, city: uuid.UUID | None, region: uuid.U
     return co, ci
 
 
+# A business that works both ways counts for both "in person" and "online".
+MODES = {"physical": ["mode:physical", "mode:hybrid"], "online": ["mode:online", "mode:hybrid"], "hybrid": ["mode:hybrid"]}
+
+
+def _attributes(mode: list[str]) -> list[str]:
+    out: list[str] = []
+    for m in mode:
+        if m not in MODES:
+            raise ApiError(422, "invalid_input", "Unknown business type.", field="mode")
+        out += [a for a in MODES[m] if a not in out]
+    return out
+
+
 async def _limit(request: Request) -> None:
     await ratelimit.hit(f"search:{client_ip(request)}", get_settings().rl_search)
 
@@ -67,6 +80,9 @@ async def search(
     lang: Annotated[list[str], Query(max_length=10)] = [],  # noqa: B006
     category: Annotated[list[str], Query(max_length=20)] = [],  # noqa: B006
     verified: bool | None = None,
+    mode: Annotated[list[str], Query(max_length=3)] = [],  # noqa: B006 - businesses: physical | online | hybrid
+    open_now: bool = False,
+    offers: bool = False,
     lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
     lng: Annotated[float | None, Query(ge=-180, le=180)] = None,
     radius_km: Annotated[float | None, Query(gt=0, le=1000)] = None,
@@ -92,6 +108,9 @@ async def search(
         languages=[x[:8] for x in lang if x],
         categories=[x[:64] for x in category if x],
         verified=verified,
+        attributes=_attributes(mode),
+        required_attributes=["offer:active"] if offers else [],
+        open_now=open_now,
         lat=lat,
         lng=lng,
         radius_km=radius_km,
@@ -283,7 +302,8 @@ async def search_status(db: Db, p: Principal = require("search.manage")):
 async def reindex(request: Request, db: Db, p: Principal = require("search.manage")):
     """Rebuilds the search index from the source rows (a safety net; changes are indexed as they happen)."""
     await ratelimit.hit(f"reindex:{p.user.id}", "5/600")
-    counts = await s.reindex(db)
-    audit(db, "search.reindexed", actor_id=p.user.id, target_type="search", ip=client_ip(request), documents=counts)
-    await db.commit()
-    return await search_status(db, p)
+    # The index can grow large with businesses and events, so the rebuild runs in the background worker.
+    from app.jobs import enqueue
+
+    await enqueue("reindex_search", key="reindex_search", job_timeout=1800, retries=1, actor_id=str(p.user.id))
+    return await search_status(db, p) | {"queued": True}

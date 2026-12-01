@@ -3,11 +3,12 @@
 Statuses: draft → pending → published, with rejected, suspended and archived. TRANSITIONS says who may make each
 change: the item's owner, or a reviewer (permission `moderation.review`). Rejecting and suspending need a reason.
 Every change writes a history row (moderation_events) and the activity log, and tells the owner when a reviewer
-acted. Content types plug in through MODERATABLE; media is the first, businesses and events join in Phases 3 and 4.
+acted. Content types plug in through MODERATABLE: media here; businesses, reviews, review replies and offers register
+themselves in app/services/reviews.py (Phase 3); events join in Phase 4.
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -54,9 +55,15 @@ OWNER_NOTICE = {
 class Adapter:
     model: type
     label: Callable[[object], str]
-    owner_id: Callable[[object], uuid.UUID]
+    owner_id: Callable[[object], uuid.UUID | None]  # None: nobody to tell (an unclaimed business listing)
     owner_link: str  # where the owner manages their items (web path, without the language)
     pre_approval_setting: str | None
+    # Called after every status change, in the same transaction (re-index search, tell others); returns email to send.
+    on_change: Callable[[AsyncSession, object, str, str, str], Awaitable[list[Outgoing]]] | None = None
+    # Extra fields for the moderation queue and reports.
+    summary: Callable[[object], dict] | None = None
+    # Called when someone reports the item (e.g. tell the business's managers); returns email to send.
+    on_report: Callable[[AsyncSession, object, str], Awaitable[list[Outgoing]]] | None = None
 
 
 MODERATABLE: dict[str, Adapter] = {
@@ -136,13 +143,17 @@ async def transition(
         status_to=to,
         reason=reason,
     )
+    out: list[Outgoing] = []
+    if a.on_change is not None:
+        out += await a.on_change(db, item, frm, to, role)
     kind = OWNER_NOTICE.get((frm, to)) if role == REVIEWER else None
-    if kind is None:
-        return []
-    owner = await db.get(User, a.owner_id(item))
+    owner_id = a.owner_id(item)
+    if kind is None or owner_id is None:
+        return out
+    owner = await db.get(User, owner_id)
     if owner is None:
-        return []
-    return await notify(db, owner, kind, link=a.owner_link, item=a.label(item), type=target_type, reason=reason, note=note)
+        return out
+    return out + await notify(db, owner, kind, link=a.owner_link, item=a.label(item), type=target_type, reason=reason, note=note)
 
 
 async def latest_reasons(db: AsyncSession, target_type: str, ids: list[str]) -> dict[str, tuple[str | None, str]]:

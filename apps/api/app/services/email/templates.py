@@ -161,6 +161,70 @@ def _announcement(lang: str, *, name: str, title: str, body: str, **_) -> tuple[
     )
 
 
+def _claim_approved(lang: str, *, name: str, business: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "درخواستت تأیید شد",
+            f"سلام {name}،\n\nدرخواستت برای «{business}» تأیید شد و حالا از پیشخوان کسب‌وکارت مدیریتش می‌کنی.\n\n{link}".rstrip(),
+        )
+    return (
+        "Your request was approved",
+        f"Hi {name},\n\nYour request for “{business}” was approved. You can manage it from your business dashboard.\n\n{link}".rstrip(),
+    )
+
+
+def _claim_rejected(
+    lang: str, *, name: str, business: str, reason: str | None = None, note: str = "", link: str = "", **_
+) -> tuple[str, str]:
+    r = reason_label(reason, lang)
+    if lang == "fa":
+        return (
+            "درخواستت تأیید نشد",
+            f"سلام {name}،\n\nدرخواستت برای «{business}» تأیید نشد. دلیل: {r}.{_note(lang, note)}\n\n"
+            f"می‌تونی با مدارک دیگه دوباره درخواست بدی.\n\n{link}".rstrip(),
+        )
+    return (
+        "Your request wasn't approved",
+        f"Hi {name},\n\nYour request for “{business}” wasn't approved. Reason: {r}.{_note(lang, note)}\n\n"
+        f"You can send it again with other documents.\n\n{link}".rstrip(),
+    )
+
+
+def _business_verified(lang: str, *, name: str, business: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return ("کسب‌وکارت تأیید شد", f"سلام {name}،\n\n«{business}» حالا نشان «تأیید شده» داره.\n\n{link}".rstrip())
+    return ("Your business is verified", f"Hi {name},\n\n“{business}” now shows the Verified badge.\n\n{link}".rstrip())
+
+
+def _business_invite(lang: str, *, name: str, business: str, inviter: str, link: str = "", days: int = 7, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "دعوت به مدیریت یک کسب‌وکار",
+            f"سلام {name}،\n\n{inviter} دعوتت کرده که در مدیریت «{business}» در هم‌خونه کمک کنی. "
+            f"برای قبول کردن روی این لینک بزن:\n\n{link}\n\n"
+            f"این دعوت تا {fa_num(days)} روز معتبره. اگه انتظارش رو نداشتی، نادیده‌ش بگیر.",
+        )
+    return (
+        "You're invited to manage a business",
+        f"Hi {name},\n\n{inviter} invited you to help manage “{business}” on Hamkhuneh. Accept here:\n\n{link}\n\n"
+        f"The invitation is valid for {days} days. If you didn't expect it, you can ignore it.",
+    )
+
+
+def _transfer_offered(lang: str, *, name: str, business: str, link: str = "", days: int = 7, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "مالکیت یک کسب‌وکار به تو پیشنهاد شد",
+            f"سلام {name}،\n\nصاحب «{business}» می‌خواد مالکیتش رو به تو بسپاره. برای دیدن و قبول کردن روی این لینک بزن:\n\n{link}\n\n"
+            f"این پیشنهاد تا {fa_num(days)} روز معتبره.",
+        )
+    return (
+        "A business is being transferred to you",
+        f"Hi {name},\n\nThe owner of “{business}” wants to hand it over to you. Review and accept here:\n\n{link}\n\n"
+        f"The offer is valid for {days} days.",
+    )
+
+
 TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
     "verify": _verify,
     "reset": _reset,
@@ -173,6 +237,11 @@ TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
     "content_reinstated": _content_reinstated,
     "report_resolved": _report_resolved,
     "announcement": _announcement,
+    "claim_approved": _claim_approved,
+    "claim_rejected": _claim_rejected,
+    "business_verified": _business_verified,
+    "business_invite": _business_invite,
+    "transfer_offered": _transfer_offered,
 }
 
 

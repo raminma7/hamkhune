@@ -49,6 +49,14 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("search.sponsored_per_page", "int", 2, "discovery", min=0, max=5),
     # Offer "find my city from my internet address" when the browser's location isn't available. Needs HK_GEOIP_DB.
     Setting("discovery.ip_location", "bool", False, "discovery", public=True),
+    # Directory (Phase 3). New businesses and reviews wait for a moderator while these are on.
+    Setting("directory.business_pre_approval", "bool", True, "directory"),
+    Setting("directory.review_pre_approval", "bool", True, "directory"),
+    # A business's average rating is shown only from this many published reviews.
+    Setting("directory.rating_min_reviews", "int", 3, "directory", public=True, min=1, max=100),
+    # An account must be this old before it can review (against throwaway accounts).
+    Setting("directory.review_min_account_hours", "int", 24, "directory", min=0, max=24 * 365),
+    Setting("directory.gallery_max", "int", 20, "directory", public=True, min=1, max=100),
 )
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 

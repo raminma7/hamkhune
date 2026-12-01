@@ -11,3 +11,4 @@ saq>=0.26
 httpx>=0.27
 pillow>=11.0
 python-multipart>=0.0.18
+maxminddb>=2.6

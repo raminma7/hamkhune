@@ -49,7 +49,7 @@ async def clean(database):
         await conn.execute(
             text(
                 "TRUNCATE audit_log, email_tokens, sessions, user_roles, users, email_log, moderation_events, "
-                "search_documents, homepage_cities, homepage_sections, "
+                "search_documents, homepage_cities, homepage_sections, business_categories, "
                 "cities, regions, countries, currencies, timezones, platform_settings, feature_flags CASCADE"
             )
         )

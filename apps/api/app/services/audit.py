@@ -1,4 +1,5 @@
 import uuid
+from datetime import date, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +10,8 @@ from app.models.base import utcnow
 def jsonable(v):
     if isinstance(v, uuid.UUID):
         return str(v)
+    if isinstance(v, date | datetime):
+        return v.isoformat()
     if isinstance(v, dict):
         return {k: jsonable(x) for k, x in v.items()}
     if isinstance(v, list | tuple | set):
