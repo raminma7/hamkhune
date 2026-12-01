@@ -155,7 +155,7 @@ export function HoursTable({ tz, weekly, special, locale }: { tz: string; weekly
             return (
               <tr key={i} className={today === i ? "is-today" : undefined}>
                 <th scope="row">{n}</th>
-                <td>{rows.length ? rows.map((h) => `${clockText(h.opens, locale)}–${clockText(h.closes, locale)}`).join("، ".slice(locale === "fa" ? 0 : 1) || ", ") : t("biz.closed")}</td>
+                <td>{rows.length ? rows.map((h) => `${clockText(h.opens, locale)}–${clockText(h.closes, locale)}`).join(t("common.listSep")) : t("biz.closed")}</td>
               </tr>
             );
           })}

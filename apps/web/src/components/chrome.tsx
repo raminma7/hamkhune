@@ -15,7 +15,7 @@ export function SiteHeader({ locale, signedIn, placeLabel, features = [] }: { lo
   const t = makeT(locale);
   const links = [
     { href: `/${locale}/search`, label: t("nav.discover") },
-    ...(features.includes("directory") ? [{ href: `/${locale}/search?kind=business`, label: t("nav.businesses") }] : []),
+    ...(features.includes("directory") ? [{ href: `/${locale}/businesses`, label: t("nav.businesses") }] : []),
     ...(features.includes("events") ? [{ href: `/${locale}/search?kind=event`, label: t("nav.events") }] : []),
     { href: `/${locale}/places`, label: t("nav.places") },
     { href: `/${locale}/map`, label: t("nav.map") },
@@ -61,7 +61,7 @@ export function SiteHeader({ locale, signedIn, placeLabel, features = [] }: { lo
 }
 
 /** Night footer: the mark, the promise and the theme switch. The slogan itself appears once, on the home page. */
-export function SiteFooter({ locale }: { locale: Locale }) {
+export function SiteFooter({ locale, geoip }: { locale: Locale; geoip?: boolean }) {
   const t = makeT(locale);
   return (
     <footer className="hk-footer">
@@ -73,6 +73,10 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         </div>
         <ThemeSwitch onNight />
       </div>
+      {geoip ? (
+        // Required by the GeoLite2 licence while "find my city from my internet address" is on.
+        <p className="hk-wrap hk-footer-note">{t("chrome.geoipAttribution")}</p>
+      ) : null}
     </footer>
   );
 }

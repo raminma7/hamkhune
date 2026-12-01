@@ -22,7 +22,7 @@ export default async function SiteLayout({ children, params }: { children: React
       <SiteHeader locale={locale} signedIn={signedIn} placeLabel={placeLabel} features={config.data?.features ?? []} />
       <PlaceSync signedIn={signedIn} />
       <main id="main">{children}</main>
-      <SiteFooter locale={locale} />
+      <SiteFooter locale={locale} geoip={!!config.data?.ip_location} />
     </>
   );
 }

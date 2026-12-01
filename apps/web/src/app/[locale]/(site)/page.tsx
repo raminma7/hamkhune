@@ -130,7 +130,7 @@ function Section({ s, locale, t, place, signedIn }: { s: HomeSection; locale: Lo
           </div>
           <div className="hk-audience-action">
             {s.available ? (
-              <ButtonLink href={signedIn ? `/${locale}/account` : `/${locale}/sign-up`} variant={s.key === "publish_event" ? "primary" : "firuzeh"} iconEnd="arrow">
+              <ButtonLink href={s.key === "register_business" ? (signedIn ? `/${locale}/account/businesses/new` : `/${locale}/sign-up?next=${encodeURIComponent(`/${locale}/account/businesses/new`)}`) : signedIn ? `/${locale}/account` : `/${locale}/sign-up`} variant={s.key === "publish_event" ? "primary" : "firuzeh"} iconEnd="arrow">
                 {t(`home.section.${s.key}.cta`)}
               </ButtonLink>
             ) : (

@@ -10,14 +10,19 @@ import { MapView } from "@/components/map-view";
 import { Alert, Empty, Loading, Pager } from "@/components/states";
 import { Button, Chip, Field } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
-import { api, type PublicCityRow, type PublicCountry, type PublicCountryPage, type SearchResponse } from "@/lib/api";
+import { api, type CategoryNode, type PublicCityRow, type PublicCountry, type PublicCountryPage, type SearchResponse } from "@/lib/api";
 import { errorText } from "@/lib/errors";
+import { languageName } from "@/lib/hours";
 import { localName } from "@/lib/names";
 import { useData } from "@/lib/use-data";
 
 const SIZE = 20;
 const RADII = [5, 10, 25, 50, 100];
 const SORTS = ["relevance", "newest", "name", "date", "distance"] as const;
+// Business filters (only with kind=business): category, open now, verified, offers, language, in person or online.
+const BIZ_KEYS = ["category", "open_now", "verified", "offers", "lang", "mode"];
+const LANGS = ["fa", "en"];
+const MODES = ["physical", "online"];
 
 export default function SearchPage() {
   return (
@@ -62,7 +67,7 @@ function Search() {
 
   const apiQuery = useMemo(() => {
     const p = new URLSearchParams({ locale, size: String(SIZE), page: String(page), sort });
-    for (const k of ["q", "kind", "country", "region", "city", "date_from", "date_to", "lat", "lng", "radius_km"]) {
+    for (const k of ["q", "kind", "country", "region", "city", "date_from", "date_to", "lat", "lng", "radius_km", ...BIZ_KEYS]) {
       const v = sp.get(k);
       if (v) p.set(k, k === "country" ? v.toUpperCase() : v);
     }
@@ -70,6 +75,9 @@ function Search() {
   }, [sp, locale, page, sort]);
 
   const res = useData<SearchResponse>(`/search?${apiQuery}`);
+  const biz = kind === "business";
+  const categories = useData<{ items: CategoryNode[] }>(biz ? "/directory/categories" : null);
+  const flag = (k: string) => sp.get(k) === "true";
   const countries = useData<PublicCountry[]>("/geo/countries");
   const countryPage = useData<PublicCountryPage>(country ? `/geo/countries/${country}` : null);
   const cities = useData<PublicCityRow[]>(country ? `/geo/countries/${country}/cities${region ? `?region=${region}` : ""}` : null);
@@ -128,11 +136,11 @@ function Search() {
           <fieldset className="hk-filter">
             <legend>{t("search.filter.kind")}</legend>
             <div className="hk-row" style={{ gap: 6 }}>
-              <Chip active={!kind} onClick={() => set({ kind: null })}>
+              <Chip active={!kind} onClick={() => set({ kind: null, ...Object.fromEntries(BIZ_KEYS.map((b) => [b, null])) })}>
                 {t("search.kind.all")}
               </Chip>
               {kinds.map((k) => (
-                <Chip key={k} active={kind === k} count={res.data ? number(res.data.facets[k] ?? 0) : undefined} onClick={() => set({ kind: kind === k ? null : k })}>
+                <Chip key={k} active={kind === k} count={res.data ? number(res.data.facets[k] ?? 0) : undefined} onClick={() => set({ kind: kind === k ? null : k, ...(k !== "business" ? Object.fromEntries(BIZ_KEYS.map((b) => [b, null])) : {}) })}>
                   {t(`search.kind.${k}`)}
                 </Chip>
               ))}
@@ -196,6 +204,56 @@ function Search() {
             )}
             {locError ? <p className="hk-muted hk-small" role="status">{locError}</p> : null}
           </fieldset>
+
+          {biz ? (
+            <>
+              <fieldset className="hk-filter">
+                <legend>{t("search.filter.category")}</legend>
+                <SelectField label={t("search.filter.category")} value={sp.get("category") ?? ""} onChange={(v) => set({ category: v || null })}>
+                  <option value="">{t("search.anyCategory")}</option>
+                  {(categories.data?.items ?? []).map((c) => (
+                    <optgroup key={c.id} label={localName(c, locale)}>
+                      <option value={c.key}>{t("search.allIn", { category: localName(c, locale) })}</option>
+                      {c.children.map((x) => (
+                        <option key={x.id} value={x.key}>
+                          {localName(x, locale)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </SelectField>
+              </fieldset>
+              <fieldset className="hk-filter">
+                <legend>{t("search.filter.language")}</legend>
+                <div className="hk-row" style={{ gap: 6 }}>
+                  {LANGS.map((x) => (
+                    <Chip key={x} active={sp.get("lang") === x} onClick={() => set({ lang: sp.get("lang") === x ? null : x })}>
+                      {x === "fa" ? t("biz.persianSpeaking") : languageName(x, locale)}
+                    </Chip>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset className="hk-filter">
+                <legend>{t("search.filter.business")}</legend>
+                <div className="hk-row" style={{ gap: 6 }}>
+                  <Chip active={flag("open_now")} icon="clock" onClick={() => set({ open_now: flag("open_now") ? null : "true" })}>
+                    {t("biz.openNow")}
+                  </Chip>
+                  <Chip active={flag("verified")} icon="check" onClick={() => set({ verified: flag("verified") ? null : "true" })}>
+                    {t("search.verified")}
+                  </Chip>
+                  <Chip active={flag("offers")} icon="sparkle" onClick={() => set({ offers: flag("offers") ? null : "true" })}>
+                    {t("biz.hasOffer")}
+                  </Chip>
+                  {MODES.map((m) => (
+                    <Chip key={m} active={sp.get("mode") === m} onClick={() => set({ mode: sp.get("mode") === m ? null : m })}>
+                      {t(`search.mode.${m}`)}
+                    </Chip>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          ) : null}
 
           {dated ? (
             <fieldset className="hk-filter">
@@ -262,7 +320,7 @@ function Search() {
             </div>
           ) : null}
 
-          {res.data && !res.data.results.length ? <NoResults q={q} filtered={!!(kind || country || city || near || dateFrom || dateTo)} onClear={() => router.push(`${pathname}${q ? `?q=${encodeURIComponent(q)}` : ""}`)} /> : null}
+          {res.data && !res.data.results.length ? <NoResults q={q} filtered={!!(kind || country || city || near || dateFrom || dateTo || BIZ_KEYS.some((k) => sp.get(k)))} onClear={() => router.push(`${pathname}${q ? `?q=${encodeURIComponent(q)}` : ""}`)} /> : null}
 
           {res.data ? <Pager page={page} size={SIZE} total={res.data.total} onPage={(p) => set({ page: String(p) }, true)} /> : null}
         </section>
