@@ -11,6 +11,8 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // Font file names carry their version (scripts/fetch-fonts.mjs), so they can be cached for good.
+      { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       {
         source: "/:path*",
         headers: [

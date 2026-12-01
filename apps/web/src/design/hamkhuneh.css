@@ -1,5 +1,5 @@
 /* Hamkhuneh design system — components/bundle.css, copied from the design system artifact.
-   One change: the Google Fonts @import is removed; the four faces are self-hosted by next/font (src/app/fonts.ts). */
+   One change: the Google Fonts @import is removed; the four faces are committed in public/fonts (src/design/fonts.css, scripts/fetch-fonts.mjs). */
 
 /* ===== Base ===== */
 html { font-family: var(--font-sans); color: var(--ink); background: var(--ground); -webkit-font-smoothing: antialiased; }

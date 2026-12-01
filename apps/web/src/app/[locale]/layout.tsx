@@ -7,11 +7,12 @@ import { I18nProvider } from "@/i18n/client";
 import { dirOf, isLocale, LOCALES } from "@/i18n/config";
 import { makeT } from "@/i18n/translate";
 
-import { fontVariables } from "../fonts";
-
+import "@/design/fonts.css";
 import "@/design/tokens.css";
 import "@/design/hamkhuneh.css";
 import "@/design/app.css";
+
+const PRELOAD = { fa: "/fonts/vazirmatn/vazirmatn-arabic-v16.woff2", en: "/fonts/inter/inter-latin-v20.woff2" } as const;
 
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }));
@@ -43,8 +44,10 @@ export default async function RootLayout({ children, params }: { children: React
   if (!isLocale(locale)) notFound();
   const t = makeT(locale);
   return (
-    <html lang={locale} dir={dirOf(locale)} className={fontVariables} suppressHydrationWarning>
+    <html lang={locale} dir={dirOf(locale)} suppressHydrationWarning>
       <head>
+        {/* The face each language's text starts with; the others load as they're needed (see design/fonts.css). */}
+        <link rel="preload" as="font" type="font/woff2" crossOrigin="" href={PRELOAD[locale]} />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
