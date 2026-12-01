@@ -1,0 +1,69 @@
+# Local stack: Postgres, Redis (rate limits + job queue), Mailpit (catches every email), API, worker, web.
+#   docker compose up --build   →  app http://localhost:3000 · email http://localhost:8025
+# Development only: the passwords and keys below are not secrets. Production sets its own (see README).
+name: hamkhuneh
+
+x-api-env: &api-env
+  HK_ENV: dev
+  HK_DATABASE_URL: postgresql+asyncpg://hamkhuneh:hamkhuneh@postgres:5432/hamkhuneh
+  HK_REDIS_URL: redis://redis:6379/0
+  HK_APP_URL: http://localhost:3000
+  HK_ALLOWED_ORIGINS: '["http://localhost:3000"]'
+  # X-Forwarded-For is believed only from these networks: the web container reaches the API over the compose network.
+  HK_TRUSTED_PROXIES: '["127.0.0.1/32", "::1/128", "172.16.0.0/12"]'
+  HK_EMAIL_BACKEND: smtp
+  HK_SMTP_HOST: mailpit
+  HK_SMTP_PORT: "1025"
+  HK_ADMIN_EMAIL: ${HK_ADMIN_EMAIL:-admin@example.com}
+  HK_ADMIN_PASSWORD: ${HK_ADMIN_PASSWORD:-Admin-pass-123}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hamkhuneh
+      POSTGRES_PASSWORD: hamkhuneh
+      POSTGRES_DB: hamkhuneh
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hamkhuneh"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025", "1025:1025"]
+
+  api:
+    build: apps/api
+    environment: *api-env
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  # Sends email and runs the daily clean-up from the Redis queue.
+  worker:
+    build: apps/api
+    command: python -m app.worker
+    environment: *api-env
+    depends_on: [api]
+
+  web:
+    build:
+      context: apps/web
+      args:
+        HK_API_URL: http://api:8000
+    ports: ["3000:3000"]
+    environment:
+      HK_API_URL: http://api:8000
+      HK_SITE_URL: ${HK_SITE_URL:-http://localhost:3000}
+    depends_on: [api]
+
+volumes:
+  pgdata:

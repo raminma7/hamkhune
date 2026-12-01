@@ -1,0 +1,45 @@
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+
+export const PASSWORD = "Correct-horse-42";
+export const ADMIN = { email: process.env.E2E_ADMIN_EMAIL ?? "admin@example.com", password: process.env.E2E_ADMIN_PASSWORD ?? "Admin-pass-123" };
+
+export function unique(prefix: string) {
+  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+}
+
+/** The newest link to `path` in mail sent to `to` (API in development with HK_EMAIL_BACKEND=memory). */
+export async function mailLink(request: APIRequestContext, to: string, path: string): Promise<string> {
+  let found: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const rows = (await (await request.get(`/api/dev/outbox?to=${encodeURIComponent(to)}`)).json()) as { links: string[] }[];
+        found = rows
+          .flatMap((r) => r.links)
+          .reverse()
+          .find((l) => l.includes(path));
+        return found;
+      },
+      { timeout: 15_000 },
+    )
+    .toBeTruthy();
+  return new URL(found!).pathname + new URL(found!).search;
+}
+
+export async function signUp(page: Page, locale: "fa" | "en", email: string, name: string) {
+  await page.goto(`/${locale}/sign-up`);
+  await page.locator('input[name="display_name"]').fill(name);
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(PASSWORD);
+  await page.locator('form button[type="submit"]').click();
+  await expect(page).toHaveURL(new RegExp(`/${locale}/verify-email\\?email=`));
+  await page.goto(await mailLink(page.request, email, "/verify-email"));
+  await expect(page).toHaveURL(new RegExp(`/${locale}/account$`));
+}
+
+export async function signIn(page: Page, email: string, password = PASSWORD, locale: "fa" | "en" = "en") {
+  await page.goto(`/${locale}/sign-in`);
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.locator('form button[type="submit"]').click();
+}
