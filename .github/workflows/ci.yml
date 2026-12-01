@@ -103,3 +103,4 @@ jobs:
           tail -n 200 apps/api/api.log || true
           tail -n 200 apps/api/worker.log || true
           tail -n 100 apps/web/web.log || true
+          for f in $(find apps/web/test-results -name error-context.md); do echo "== $f"; sed -n '/Page snapshot/,/Test source/p' "$f" | head -150; done
