@@ -27,13 +27,13 @@ async function world(admin: Page): Promise<World> {
   await api(admin, "put", "/api/admin/settings", {
     values: { "directory.review_min_account_hours": 0, "directory.business_pre_approval": true, "directory.review_pre_approval": true, "directory.rating_min_reviews": 1 },
   });
-  const r = await admin.request.post("/api/admin/timezones", { data: { name: "America/Toronto" }, headers: origin(admin) });
+  const r = await admin.request.post("/api/admin/timezones", { data: { name: "America/Halifax" }, headers: origin(admin) });
   expect([201, 409]).toContain(r.status());
   const countries = (await (await admin.request.get(`/api/admin/geo/countries?q=${CODE}`)).json()).items as { id: string; code: string }[];
   let country = countries.find((c) => c.code === CODE)?.id;
   if (!country) country = (await api(admin, "post", "/api/admin/geo/countries", { code: CODE, name_en: "Dirland", name_fa: "سرزمین راهنما", enabled: true })).id;
   const citySlug = `kuche-${t}`;
-  const city = (await api(admin, "post", `/api/admin/geo/countries/${country}/cities`, { slug: citySlug, name_en: `Kuche ${t}`, name_fa: `کوچه ${t}`, latitude: 43.65, longitude: -79.38, timezone: "America/Toronto" })).id;
+  const city = (await api(admin, "post", `/api/admin/geo/countries/${country}/cities`, { slug: citySlug, name_en: `Kuche ${t}`, name_fa: `کوچه ${t}`, latitude: 43.65, longitude: -79.38, timezone: "America/Halifax" })).id;
   return { country: country!, city, citySlug, cat: "", catKey: `bakery-${t}`, t };
 }
 
@@ -87,7 +87,7 @@ test("Persian: an administrator adds a category, a member lists a business, it i
   await p.getByRole("button", { name: "ساعت کاری" }).click();
   const hours = p.getByRole("dialog");
   for (let i = 0; i < 7; i++) await hours.getByRole("button", { name: "این روز بازه" }).first().click();
-  const now = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Toronto", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+  const now = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Halifax", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
   const h = Number(now.slice(0, 2));
   const opens = `${String((h + 23) % 24).padStart(2, "0")}:00`;
   const closes = `${String((h + 2) % 24).padStart(2, "0")}:00`;

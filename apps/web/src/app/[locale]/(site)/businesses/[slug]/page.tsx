@@ -51,7 +51,7 @@ export default async function BusinessPage({ params }: { params: Params }) {
   const t = makeT(locale);
   const b = await load(slug);
   if (!b) notFound();
-  const config = await serverTry<PublicConfig>("/config", 60);
+  const config = await serverTry<PublicConfig>("/config", 0); // uncached: a feature switch shows at once
   const reviewsOn = !!config.data?.features.includes("reviews");
   const primary = b.locations[0] ?? null;
   const about = pick(locale, b.description_en, b.description_fa);

@@ -8,7 +8,8 @@ The product plan, phase by phase, with what is done and what is next, is [`PLAN.
 |---|---|---|
 | 1A | Accounts, email confirmation, password recovery, sessions, roles and permissions, bilingual interface and email, activity log, basic administration | Done |
 | 1B | Countries, regions and cities; currencies; timezones; media; platform settings; feature switches; moderation and notification infrastructure | Done |
-| 2 | Public home page, Persian/English search, country and city pages, saved city, location detection, map, sitemap | Done (content arrives with Phases 3–4; the map needs a tile provider) |
+| 2 | Public home page, Persian/English search, country and city pages, saved city, location detection, map, sitemap | Done (events arrive with Phase 4; the map needs a tile provider) |
+| 3 | Business directory: categories, business pages, owner dashboard, claims and verification, managers and transfers, reviews, offers | Done (paid memberships, promotion and invoices are Phase 6) |
 
 ## Layout
 
@@ -83,6 +84,8 @@ Everything is configured by environment variables with the `HK_` prefix (`apps/a
 | `HK_ADMIN_EMAIL`, `HK_ADMIN_PASSWORD` | The first super administrator (optional after the first start) |
 | `HK_API_URL` (web, build and run time), `HK_SITE_URL` (web) | Where Next.js reaches the API; the canonical site address |
 | `HK_GEOIP_DB` (optional) | A MaxMind-format database file for "find my city from my internet address". Off unless set and the `discovery.ip_location` setting is on; check its licence and the law first |
+| `HK_SMS_BACKEND` (optional) | `none` (default), or `twilio` with `HK_TWILIO_ACCOUNT_SID`, `HK_TWILIO_AUTH_TOKEN`, `HK_TWILIO_FROM`: text-message codes for claiming a listing. See "Text messages (Twilio)" below |
+| `HK_MAXMIND_ACCOUNT_ID`, `HK_MAXMIND_LICENSE_KEY` (optional) | Weekly refresh of the GeoLite2 file at `HK_GEOIP_DB`. See "Finding a city from the internet address" below |
 | `HK_MEDIA_ROOT` | Private folder for uploaded files (a volume shared by the API and the worker, outside the web root). Back it up with the database. |
 
 No prices, plans, offers, businesses, events, countries, cities or currencies are seeded, in any environment.
@@ -99,7 +102,7 @@ No prices, plans, offers, businesses, events, countries, cities or currencies ar
 
 **Rate limits.** Redis sliding windows on sign-in (per IP), registration and email sends (per IP and per address). Five wrong passwords lock the address for 15 minutes.
 
-**Roles and permissions.** One account holds any number of roles. Permissions are a catalogue in code (`apps/api/app/services/permissions.py`); roles are rows. System roles: Member (everyone), Business owner, Event organizer, Moderator, Administrator, Super administrator (every permission, including future ones). Administrators add custom roles from the catalogue, named in both languages. Every protected route checks a permission on the server (`require(...)`). Nobody changes their own roles or suspends themselves; a role can only be granted, removed, created, edited or deleted by someone holding all its permissions; only a super administrator grants the super administrator role. Business owner and Event organizer get their permissions with the directory and events phases.
+**Roles and permissions.** One account holds any number of roles. Permissions are a catalogue in code (`apps/api/app/services/permissions.py`); roles are rows. System roles: Member (everyone), Business owner, Event organizer, Moderator, Administrator, Super administrator (every permission, including future ones). Administrators add custom roles from the catalogue, named in both languages. Every protected route checks a permission on the server (`require(...)`). Nobody changes their own roles or suspends themselves; a role can only be granted, removed, created, edited or deleted by someone holding all its permissions; only a super administrator grants the super administrator role. Business owner is given automatically to anyone who owns or manages a business (it opens the dashboard); which businesses they may change is kept per business. Event organizer gets its permissions with the events phase.
 
 **Email.** `services/email` renders each template in the recipient's language (plain text plus a simple branded HTML version) and queues it; the worker sends it and retries with backoff. Backends: `smtp`, `console`, `memory`.
 
@@ -115,4 +118,40 @@ No prices, plans, offers, businesses, events, countries, cities or currencies ar
 
 **Search and discovery.** Every public item is copied into one search index through a registry (`apps/api/app/services/search.py`); places are in it now, businesses and events join in Phases 3 and 4. Persian and English text is normalized (Arabic letter forms, ZWNJ, diacritics, digits) and matched in PostgreSQL with `pg_trgm` and full-text ranking. The home page's sections are switched on, off and reordered under Administration → Home page and search, where administrators also pick the popular cities. Visitors choose a city (kept on the device and the account), can let the browser find the nearest one (only when they press the button), and explore other cities without changing theirs. Maps use MapLibre with the tile style set in the `map.style_url` setting (empty: maps off). `/sitemap.xml` and `/robots.txt` list the public pages in both languages.
 
+**Business directory.** Administrators create the categories (two levels, both languages, their own order; none are predefined). Any confirmed member lists businesses for free; each starts as a draft and, while "Review new businesses" is on (the default), waits for a moderator. A business has its own name (never translated) and descriptions, services, offers and notes in both languages; locations with weekly and holiday hours in the city's timezone; logo, cover and gallery from the owner's uploads; contact, social links, languages, service areas, and whether it serves in person, online or both. Who may change a business is kept per business (`business_members`: one owner, any number of managers); everyone else gets "not found". Administrators also create unclaimed listings from public information; people claim them with a code texted to the listed phone (when an SMS provider is set) or with documents a reviewer checks. Verification is free and never depends on a plan; the only plan today is "free". Reviews: one per person and business, from accounts older than a set number of hours, never by the business's own team, with edit history; repeated text and link-heavy reviews always wait for a moderator. Owners reply and report but can't delete reviews. The average rating shows from a set number of reviews (3 by default). Offers have dates, terms and an optional code, and stop showing when they end (an hourly job archives them). Businesses are in search with filters for category, language, open now (in each city's timezone), verified, offers, in person or online, and distance. Possible duplicates (similar name in the same city, same phone or website) are listed for administrators.
+
 **Notifications.** In-app notifications and email, by category, following each person's preferences (account security can't be switched off). The kinds are a registry in `services/notifications.py`; the web app writes their text in the reader's language. Administrators send announcements in both languages to everyone or to chosen roles and languages; the worker sends them in batches. Every email goes into an email log (queued, sent or failed, with attempts), without its text.
+
+## Optional services
+
+### Map tiles (MapTiler or Stadia Maps)
+
+Maps stay off until a tile style is set; places and businesses are always listed under the map anyway. Persian place names are shaped right to left by MapLibre's RTL text plugin, which this app serves itself (`apps/web/public/vendor`, BSD-2-Clause) and loads only when a label needs it.
+
+1. Create an account with a provider: [MapTiler](https://www.maptiler.com/cloud/) (style "Streets", for example) or [Stadia Maps](https://stadiamaps.com/) ("Alidade Smooth" and "Alidade Smooth Dark"). Both have a free tier with usage limits and paid plans above them; check the current terms.
+2. Create an API key and restrict it to your site's domain (MapTiler: "Allowed HTTP origins"; Stadia: add the domain under "Authentication").
+3. Copy the style URL. MapTiler: `https://api.maptiler.com/maps/streets-v2/style.json?key=YOUR_KEY`. Stadia: `https://tiles.stadiamaps.com/styles/alidade_smooth.json` (a registered domain needs no key in the URL).
+4. In Administration → Settings, paste it into "Map style" (`map.style_url`) and save. Maps appear at once on the map page, place pages and search.
+5. Check a city in Persian: labels should read right to left. Show the provider's attribution (the map adds it automatically in its corner).
+
+If a Content-Security-Policy is added in front of the site later, allow the provider's hosts in `connect-src`, `img-src` and `worker-src blob:`.
+
+### Finding a city from the internet address (GeoLite2)
+
+Off by default. Visitors can always choose a city or let their browser find it; this adds a fallback for when they refuse the browser's location. Before turning it on:
+
+1. Create a free MaxMind account at https://www.maxmind.com/en/geolite2/signup and accept the GeoLite2 End User License Agreement. It requires attribution and that you keep the data up to date (replace each new release within 30 days).
+2. In the account, create a licence key ("Manage License Keys"). Note your account ID.
+3. On the API server, choose a path for the file (for example `/var/lib/hamkhuneh/GeoLite2-City.mmdb`) and set `HK_GEOIP_DB` to it, plus `HK_MAXMIND_ACCOUNT_ID` and `HK_MAXMIND_LICENSE_KEY` for the API and the worker. The worker downloads the database every Tuesday; it checks the download's SHA-256 and swaps the file only when it opens. Download `GeoLite2-City.mmdb` by hand once for the first start (the weekly job replaces it afterwards); without the keys, keep updating it by hand.
+4. Add to the privacy policy that, when a visitor asks for it, their internet address is looked up in a local database to suggest a city, is not sent to anyone and is not stored. Under the GDPR an IP address is personal data; the lookup happens only on the visitor's request.
+5. In Administration → Settings, switch on "Find my city from my internet address" (`discovery.ip_location`). The footer then shows MaxMind's attribution, as the licence requires.
+
+### Text messages (Twilio)
+
+Used only for one thing: a 6-digit code sent to the phone number of an unclaimed listing (entered by administrators from public information), so its owner can claim it. Without a provider, claims use documents and a reviewer.
+
+1. Create a Twilio account, buy (or verify) a sending number, or create a Messaging Service. Check the rules for sending to the countries you operate in (some need a registered sender).
+2. Set on the API server: `HK_SMS_BACKEND=twilio`, `HK_TWILIO_ACCOUNT_SID`, `HK_TWILIO_AUTH_TOKEN` and `HK_TWILIO_FROM` (a number in E.164 form such as `+14165550100`, or a Messaging Service SID starting `MG`). The API refuses to start in production with `twilio` and a missing value.
+3. Listing phones must include the country code (`+1 416 …`); numbers without one can't receive codes.
+
+Codes are hashed, valid for 10 minutes and five tries, and rate-limited per person, listing and number. In development, `HK_SMS_BACKEND=memory` keeps messages for `GET /api/dev/sms`.
