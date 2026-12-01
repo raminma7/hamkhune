@@ -11,3 +11,4 @@ next-env.d.ts
 playwright-report/
 test-results/
 apps/web/e2e/.screens/
+dump.rdb
