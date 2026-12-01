@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
 import { FilterTabs, FormDialog, StatusBadge, useAction } from "@/components/kit";
 import { History, ItemPreview, ReasonFields } from "@/components/moderation";
@@ -18,10 +19,21 @@ type Decision = { item: QueueItem; to: Extract<ModerationStatus, "published" | "
 const ACTIONS: Record<Tab, Decision["to"][]> = { pending: ["published", "rejected"], published: ["suspended"], suspended: ["published"], rejected: [] };
 
 export default function ModerationPage() {
-  const { t, dateTime } = useI18n();
+  return (
+    <Suspense fallback={<Loading rows={3} />}>
+      <Moderation />
+    </Suspense>
+  );
+}
+
+/* One queue per content type (files, businesses, reviews, replies, offers); the address can choose one (?type=). */
+function Moderation() {
+  const { t, dateTime, locale } = useI18n();
+  const sp = useSearchParams();
+  const [type, setType] = useState(sp.get("type") ?? "media");
   const [tab, setTab] = useState<Tab>("pending");
   const [page, setPage] = useState(1);
-  const queue = useData<Queue>(`/admin/moderation/queue?type=media&status=${tab}&page=${page}`);
+  const queue = useData<Queue>(`/admin/moderation/queue?type=${encodeURIComponent(type)}&status=${tab}&page=${page}`);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [history, setHistory] = useState<QueueItem | null>(null);
   const act = useAction();
@@ -45,10 +57,16 @@ export default function ModerationPage() {
       <SectionHead as="h1" eyebrow={t("admin.title")} title={t("moderation.title")} />
       <p className="hk-muted">{t("moderation.desc")}</p>
       <FilterTabs
+        label={t("moderation.type")}
+        value={type}
+        onChange={(k) => (setType(k), setPage(1), act.setNotice(null))}
+        options={(queue.data?.types ?? ["media"]).map((k) => ({ key: k, label: t(`moderation.type.${k}`), count: queue.data?.pending[k] }))}
+      />
+      <FilterTabs
         label={t("moderation.filter")}
         value={tab}
         onChange={(k) => (setTab(k), setPage(1), act.setNotice(null))}
-        options={(["pending", "published", "suspended", "rejected"] as Tab[]).map((k) => ({ key: k, label: t(`moderation.status.${k}`), count: k === "pending" ? queue.data?.pending.media : undefined }))}
+        options={(["pending", "published", "suspended", "rejected"] as Tab[]).map((k) => ({ key: k, label: t(`moderation.status.${k}`), count: k === "pending" ? queue.data?.pending[type] : undefined }))}
       />
       {act.notice ? <Alert tone="success">{act.notice}</Alert> : null}
       {act.error ? <Alert tone="danger">{errorText(act.error, t)}</Alert> : null}
@@ -59,14 +77,28 @@ export default function ModerationPage() {
         <div className="hk-media-grid">
           {queue.data.items.map((it) => (
             <article key={it.id} className="hk-media-card" aria-label={it.label}>
-              <ItemPreview kind={it.kind} url={it.url} label={it.label} />
+              {it.type === "media" ? (
+                <ItemPreview kind={it.kind} url={it.url} label={it.label} />
+              ) : (
+                <div className="hk-preview">
+                  <b>{t(`moderation.type.${it.type}`)}</b>
+                  {it.rating != null ? <span>{t("moderation.rating", { n: it.rating })}</span> : null}
+                  <p className="hk-ugc">{it.body ?? (locale === "fa" ? it.title_fa || it.title_en : it.title_en || it.title_fa) ?? it.label}</p>
+                </div>
+              )}
               <div className="hk-media-meta">
                 <strong>
                   <bdi>{it.label}</bdi>
                 </strong>
                 <StatusBadge status={it.status} />
                 <span>
-                  {t("moderation.by")} <bdi>{it.owner_name}</bdi> · <span className="hk-ltr">{it.owner_email}</span>
+                  {it.owner_email ? (
+                  <>
+                    {t("moderation.by")} <bdi>{it.owner_name}</bdi> · <span className="hk-ltr">{it.owner_email}</span>
+                  </>
+                ) : (
+                  t("dir.admin.unclaimed")
+                )}
                 </span>
                 <span>{dateTime(it.status_changed_at)}</span>
               </div>
@@ -88,7 +120,7 @@ export default function ModerationPage() {
                   </Button>
                 ))}
                 {it.url ? (
-                  <a className="hk-btn hk-btn-ghost hk-btn-sm" href={it.url} target="_blank" rel="noopener noreferrer">
+                  <a className="hk-btn hk-btn-ghost hk-btn-sm" href={it.type === "media" ? it.url : `/${locale}${it.url}`} target="_blank" rel="noopener noreferrer">
                     {t("media.open")}
                   </a>
                 ) : null}

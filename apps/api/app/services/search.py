@@ -59,6 +59,7 @@ class Document:
     ends_at: datetime | None = None
     languages: list[str] = field(default_factory=list)
     category_keys: list[str] = field(default_factory=list)
+    attributes: list[str] = field(default_factory=list)  # kind-specific filter facts, "name:value"
     verified: bool = False
     rank_boost: float = 0.0
     data: dict = field(default_factory=dict)
@@ -191,6 +192,7 @@ async def index(db: AsyncSession, kind: str, item_id: str | uuid.UUID) -> bool:
         "ends_at": doc.ends_at,
         "languages": doc.languages,
         "category_keys": doc.category_keys,
+        "attributes": doc.attributes,
         "verified": doc.verified,
         "rank_boost": doc.rank_boost,
         "data": doc.data,
@@ -221,6 +223,21 @@ async def index_places(
             await index(db, "city", cid)
     if city_id is not None:
         await index(db, "city", city_id)
+    # Content in those places (businesses, Phase 3) appears or disappears with them.
+    if "business" in SEARCHABLE:
+        from app.models import BusinessLocation
+
+        stmt = select(BusinessLocation.business_id).join(City, City.id == BusinessLocation.city_id)
+        if country_id is not None:
+            stmt = stmt.where(City.country_id == country_id)
+        elif region_id is not None:
+            stmt = stmt.where(City.region_id == region_id)
+        elif city_id is not None:
+            stmt = stmt.where(City.id == city_id)
+        else:
+            return
+        for bid in set((await db.execute(stmt)).scalars()):
+            await index(db, "business", bid)
 
 
 async def reindex(db: AsyncSession, kind: str | None = None) -> dict[str, int]:
@@ -264,6 +281,12 @@ class Filters:
     languages: list[str] = field(default_factory=list)
     categories: list[str] = field(default_factory=list)
     verified: bool | None = None
+    # Any of these "name:value" facts (businesses: "mode:online", "offer:active").
+    attributes: list[str] = field(default_factory=list)
+    # All of these facts.
+    required_attributes: list[str] = field(default_factory=list)
+    # Businesses with a location open right now.
+    open_now: bool = False
     lat: float | None = None
     lng: float | None = None
     radius_km: float | None = None
@@ -332,6 +355,14 @@ def _where(f: Filters, kinds: list[str]) -> list[ColumnElement]:
         conds.append(d.category_keys.overlap(f.categories))
     if f.verified is not None:
         conds.append(d.verified.is_(f.verified))
+    if f.attributes:
+        conds.append(d.attributes.overlap(f.attributes))
+    if f.required_attributes:
+        conds.append(d.attributes.contains(f.required_attributes))
+    if f.open_now:
+        from app.services.directory import open_now_ids  # the directory registers itself here; imported lazily
+
+        conds.append(and_(d.kind == "business", d.item_id.in_(open_now_ids())))
     if f.lat is not None and f.lng is not None and f.radius_km:
         conds.append(d.latitude.is_not(None))
         conds.append(distance_km(f.lat, f.lng) <= f.radius_km)
@@ -352,6 +383,8 @@ def doc_out(d: SearchDocument, distance: float | None = None, sponsored: bool = 
         "starts_at": d.starts_at,
         "ends_at": d.ends_at,
         "languages": d.languages or [],
+        "categories": d.category_keys or [],
+        "attributes": d.attributes or [],
         "verified": d.verified,
         "data": d.data or {},
         "distance_km": round(distance, 1) if distance is not None else None,

@@ -372,8 +372,9 @@ async def test_entry_points_follow_the_feature_switches(admin, client):
     await admin.put("/api/admin/features/directory", json={"enabled": True})
     by_key = {s["key"]: s for s in (await client.get("/api/discover/home")).json()["sections"]}
     assert by_key["register_business"]["available"] is True and by_key["publish_event"]["available"] is False
-    # The business kind isn't built yet, so its shelves stay empty even with the directory on.
-    assert by_key["recent_businesses"]["available"] is False
+    # Businesses exist since Phase 3: their shelf is available (and empty); featured placement is paid (Phase 6).
+    assert by_key["recent_businesses"]["available"] is True and by_key["recent_businesses"]["items"] == []
+    assert by_key["featured_businesses"]["available"] is False
 
 
 async def test_homepage_administration_needs_permission(client):
@@ -407,7 +408,10 @@ async def test_reindex_rebuilds_the_index(admin, client, db):
     assert titles((await client.get("/api/search", params={"q": "toronto"})).json()) == []
     r = await admin.post("/api/admin/search/reindex")
     assert r.status_code == 200
-    assert {k["kind"]: k["documents"] for k in r.json()["kinds"]} == {"city": 3, "country": 2}
+    # The rebuild runs as a background job (inline in tests).
+    assert r.status_code == 200 and r.json()["queued"] is True
+    r = await admin.get("/api/admin/search")
+    assert {k["kind"]: k["documents"] for k in r.json()["kinds"]} == {"city": 3, "country": 2, "business": 0, "category": 0}
     assert titles((await client.get("/api/search", params={"q": "toronto"})).json()) == ["Toronto"]
     log = (await admin.get("/api/admin/audit", params={"action": "search.reindexed"})).json()
     assert log["total"] == 1

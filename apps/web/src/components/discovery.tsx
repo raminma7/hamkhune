@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { useI18n } from "@/i18n/client";
-import { api, ApiError, type PublicCity, type PublicCityRow, type PublicConfig, type PublicCountry, type Suggestion, type User } from "@/lib/api";
+import { api, ApiError, type PublicCity, type PublicCityRow, type PublicConfig, type PublicCountry, type SearchItem, type Suggestion, type User } from "@/lib/api";
 import { errorText } from "@/lib/errors";
 import { localName } from "@/lib/names";
 import { type SavedPlace } from "@/lib/place";
 import { readPlace, savePlace, writePlace } from "@/lib/place-client";
 
+import { BusinessRow } from "./business";
 import { SelectField } from "./kit";
 import { Alert } from "./states";
 import { Button, Icon } from "./ui";
@@ -454,6 +455,8 @@ const TONES: Record<string, string> = { city: "firuzeh", country: "lajvard", bus
 
 /** One search result: a row card with its kind, place and, when known, distance. Sponsored rows say so in words. */
 export function ResultRow({ item, locale, kindLabel, sponsoredLabel, distance, verifiedLabel }: { item: { kind: string; path: string; verified: boolean; sponsored: boolean } & Titled; locale: string; kindLabel: string; sponsoredLabel: string; distance?: string | null; verifiedLabel?: string }) {
+  // Businesses use the design system's BusinessCard row (logo, rating, open now, badges).
+  if (item.kind === "business" && "data" in item) return <BusinessRow item={item as SearchItem} distance={distance} />;
   const tone = TONES[item.kind] ?? "lajvard";
   return (
     <Link href={`/${locale}${item.path}`} className="hk-card hk-bizrow hk-result">

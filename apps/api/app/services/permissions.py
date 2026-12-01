@@ -37,6 +37,12 @@ CATALOGUE: tuple[Permission, ...] = (
     Permission("email_log.read", "notifications", sensitive=True),
     Permission("homepage.manage", "discovery"),
     Permission("search.manage", "discovery"),
+    # Directory (Phase 3). Managing one particular business is checked in business_members, not here.
+    Permission("business.create", "directory"),
+    Permission("business.manage", "directory"),
+    Permission("review.write", "directory"),
+    Permission("directory.manage", "directory"),
+    Permission("businesses.verify", "directory", sensitive=True),
 )
 
 KEYS: frozenset[str] = frozenset(p.key for p in CATALOGUE)
@@ -65,18 +71,18 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
         "عضو",
         "Every registered account.",
         "هر حساب ثبت‌نام‌شده.",
-        ("media.upload",),
+        ("media.upload", "business.create", "review.write"),
         default=True,
     ),
-    # Business owners and event organizers get their permissions with the directory (Phase 3) and events (Phase 4);
-    # managing one particular business or event is resource-level access, kept in its own membership tables.
+    # Given automatically to anyone who owns or manages a business (it opens the owner dashboard). Which businesses
+    # they may change is resource-level access, kept in business_members. Event organizers arrive in Phase 4.
     SystemRole(
         "business_owner",
         "Business owner",
         "صاحب کسب‌وکار",
         "Creates and manages business listings.",
         "کسب‌وکارها را ثبت و مدیریت می‌کند.",
-        (),
+        ("media.upload", "business.create", "business.manage", "review.write"),
     ),
     SystemRole(
         "event_organizer",
@@ -92,7 +98,7 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
         "ناظر محتوا",
         "Reviews accounts, content and reports.",
         "حساب‌ها، محتوا و گزارش‌ها را بررسی می‌کند.",
-        ("admin.access", "users.read", "users.suspend", "media.manage", "moderation.review", "reports.manage"),
+        ("admin.access", "users.read", "users.suspend", "media.manage", "moderation.review", "reports.manage", "businesses.verify"),
     ),
     SystemRole(
         "administrator",
@@ -120,6 +126,10 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "email_log.read",
             "homepage.manage",
             "search.manage",
+            "business.create",
+            "review.write",
+            "directory.manage",
+            "businesses.verify",
         ),
     ),
     SystemRole(

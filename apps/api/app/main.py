@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
-from app.routers import admin, auth, config, discover, geo, me, media, moderation, notifications
+from app.routers import admin, auth, config, directory, discover, geo, me, media, moderation, notifications, owner
 from app.services import email as mail
 
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
@@ -64,6 +64,10 @@ def create_app() -> FastAPI:
         notifications.router,
         discover.public,
         discover.admin,
+        directory.public,
+        directory.admin,
+        owner.router,
+        owner.admin,
     ):
         api.include_router(r)
 
@@ -84,6 +88,18 @@ def create_app() -> FastAPI:
             except Exception:  # noqa: BLE001 - no Redis: this process's own mail
                 rows = [m.__dict__ for m in mail.OUTBOX]
             return [m for m in rows if to is None or m["to"] == to.lower()][-20:]
+
+        @dev.get("/sms")
+        async def sms_outbox(to: str | None = None):
+            """Development only: text messages sent with the memory backend, newest last."""
+            from app.core.ratelimit import get_redis
+            from app.services import sms
+
+            try:
+                rows = [json.loads(x) for x in await get_redis().lrange(sms.DEV_OUTBOX_KEY, 0, -1)]
+            except Exception:  # noqa: BLE001
+                rows = [m.__dict__ for m in sms.OUTBOX]
+            return [m for m in rows if to is None or m["to"] == sms.e164(to)][-20:]
 
         api.include_router(dev)
 

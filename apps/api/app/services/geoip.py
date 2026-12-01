@@ -60,3 +60,51 @@ def get_geoip() -> GeoIp | None:
     if not path or not Path(path).is_file():
         return None
     return _open(path)
+
+
+def reload() -> None:
+    """Forget the open file, so the next lookup reads a freshly downloaded one."""
+    _open.cache_clear()
+
+
+DOWNLOAD = "https://download.maxmind.com/geoip/databases/{edition}/download?suffix={suffix}"
+
+
+async def download_update(s) -> str:
+    """Fetches the edition's newest archive with the MaxMind account id and licence key, checks its SHA-256, extracts
+    the .mmdb next to HK_GEOIP_DB, makes sure it opens, then replaces the old file in one step."""
+    import asyncio
+    import hashlib
+    import io
+    import os
+    import tarfile
+
+    import httpx
+
+    auth = (s.maxmind_account_id, s.maxmind_license_key)
+    async with httpx.AsyncClient(timeout=120, follow_redirects=True) as client:
+        archive = await client.get(DOWNLOAD.format(edition=s.maxmind_edition, suffix="tar.gz"), auth=auth)
+        archive.raise_for_status()
+        digest = await client.get(DOWNLOAD.format(edition=s.maxmind_edition, suffix="tar.gz.sha256"), auth=auth)
+        digest.raise_for_status()
+    expected = digest.text.split()[0].strip().lower()
+    if hashlib.sha256(archive.content).hexdigest() != expected:
+        raise ValueError("GeoLite2 download failed its checksum")
+
+    def extract() -> str:
+        target = Path(s.geoip_db)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(fileobj=io.BytesIO(archive.content), mode="r:gz") as tar:
+            member = next((m for m in tar.getmembers() if m.isfile() and m.name.endswith(".mmdb")), None)
+            if member is None:
+                raise ValueError("no .mmdb file in the GeoLite2 archive")
+            data = tar.extractfile(member).read()  # type: ignore[union-attr]
+        tmp = target.with_suffix(".mmdb.new")
+        tmp.write_bytes(data)
+        GeoIp(str(tmp))  # refuses a broken file before it replaces the working one
+        os.replace(tmp, target)
+        return str(target)
+
+    path = await asyncio.to_thread(extract)
+    log.info("GeoIP database updated")
+    return path

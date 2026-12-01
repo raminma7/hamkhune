@@ -62,7 +62,14 @@ const walkPy = function* (dir) {
     else if (name.endsWith(".py")) yield p;
   }
 };
-for (const f of walkPy(apiDir)) for (const m of readFileSync(f, "utf8").matchAll(/audit\(\s*db,\s*"([a-z_.]+)"/g)) used.add(`audit.action.${m[1]}`);
+for (const f of walkPy(apiDir)) {
+  const py = readFileSync(f, "utf8");
+  for (const m of py.matchAll(/audit\(\s*db,\s*"([a-z_.]+)"/g)) used.add(`audit.action.${m[1]}`);
+  // The owner routes' helper: _audit(db, request, p, "business.created", b, ...).
+  for (const m of py.matchAll(/_audit\(\s*db,\s*request,\s*p,\s*"([a-z_.]+)"/g)) used.add(`audit.action.${m[1]}`);
+}
+// Actions whose names are chosen at run time.
+for (const a of ["directory.business_unverified", "directory.category_disabled", "directory.duplicate_confirmed", "directory.duplicate_dismissed"]) used.add(`audit.action.${a}`);
 const auditPage = readFileSync(join(root, "src/app/[locale]/(app)/admin/audit/page.tsx"), "utf8");
 const groups = auditPage.match(/ACTION_GROUPS = \[([^\]]+)\]/)[1];
 for (const m of groups.matchAll(/"([a-z_.]+)"/g)) used.add(`audit.group.${m[1]}`);
@@ -116,6 +123,29 @@ for (const m of searchPy.slice(searchPy.indexOf("SEARCHABLE: dict")).matchAll(/S
 for (const k of ["business", "event", "organizer", "category", "all"]) used.add(`search.kind.${k}`);
 for (const s of ["relevance", "newest", "name", "date", "distance"]) used.add(`search.sort.${s}`);
 for (const k of ["businesses", "events"]) for (const f of ["title", "empty", "soon"]) used.add(`place.${k}.${f}`);
+
+// Phase 3: the directory's families built from data.
+const fam = (prefix, keys) => keys.forEach((k) => used.add(`${prefix}.${k}`));
+fam("biz.mode", ["physical", "online", "hybrid"]);
+fam("biz.operating", ["open", "temporarily_closed", "permanently_closed"]);
+const directoryPy = readFileSync(join(root, "../api/app/services/directory.py"), "utf8");
+fam("biz.social", [...directoryPy.match(/SOCIAL = \(([^)]*)\)/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
+const directoryRouter = readFileSync(join(root, "../api/app/routers/directory.py"), "utf8");
+fam("dir.icon", [...directoryRouter.match(/ICONS = \(([^)]*)\)/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
+fam("reviews.sort", ["newest", "highest", "lowest"]);
+fam("owner.part", ["description", "category", "location", "hours", "contact", "languages", "logo", "photos", "services"]);
+fam("owner.role", ["owner", "manager", "admin"]);
+fam("owner.tab", ["overview", "profile", "locations", "media", "services", "reviews", "offers", "team", "verification", "membership"]);
+fam("owner.offerState", ["active", "scheduled", "expired"]);
+fam("owner.planName", ["free", "other"]);
+fam("owner", ["logo", "cover", "chooseGallery", "paidPlans", "paidPlansBody", "promotion", "promotionBody", "invoices", "invoicesBody"]);
+fam("claim.status", ["pending", "code_sent", "approved", "rejected", "cancelled"]);
+fam("claim.kind", ["claim", "verification"]);
+fam("search.mode", ["physical", "online"]);
+fam("dir.admin.dup", ["open", "confirmed", "dismissed"]);
+fam("dir.admin.dupReason", ["name", "phone", "website"]);
+const moderationRouter = readFileSync(join(root, "../api/app/services/reviews.py"), "utf8");
+fam("moderation.type", ["media", ...[...moderationRouter.matchAll(/MODERATABLE\["([a-z_]+)"\]/g)].map((m) => m[1])]);
 
 for (const k of [...used].sort()) if (!(k in en)) problems.push(`code uses "${k}", which en.json doesn't have`);
 

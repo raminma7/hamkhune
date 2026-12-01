@@ -30,6 +30,8 @@ def _summary(target_type: str, item) -> dict:
     out = {"type": target_type, "id": item.id, "label": a.label(item), "status": item.status, "status_changed_at": item.status_changed_at}
     if target_type == "media":
         out |= {"kind": item.kind, "mime": item.mime, "url": f"/api/media/{item.id}/file"}
+    if a.summary is not None:
+        out |= a.summary(item)
     return out
 
 
@@ -43,11 +45,14 @@ async def queue(
     size: Annotated[int, Query(ge=1, le=100)] = 25,
 ):
     a = mod.adapter(type)
-    stmt = select(a.model, User).join(User, User.id == a.model.owner_id).where(a.model.status == status)
+    # Unclaimed business listings have no owner, so the owner is optional.
+    stmt = select(a.model, User).outerjoin(User, User.id == a.model.owner_id).where(a.model.status == status)
     total = await db.scalar(select(func.count()).select_from(stmt.subquery()))
     off, lim = page_bounds(page, size)
     rows = (await db.execute(stmt.order_by(a.model.status_changed_at, a.model.id).offset(off).limit(lim))).all()
-    items = [_summary(type, item) | {"owner_email": u.email, "owner_name": u.display_name} for item, u in rows]
+    items = [
+        _summary(type, item) | {"owner_email": u.email if u else None, "owner_name": u.display_name if u else None} for item, u in rows
+    ]
     counts = {}
     for t, ad in mod.MODERATABLE.items():
         counts[t] = await db.scalar(select(func.count()).select_from(ad.model).where(ad.model.status == "pending"))
@@ -135,10 +140,13 @@ async def report(body: ReportIn, request: Request, db: Db, p: Principal = requir
     )
     db.add(r)
     try:
-        await db.commit()
+        await db.flush()
     except IntegrityError:
         await db.rollback()
         raise ApiError(409, "already_reported", "You've already reported this; we're looking at it.") from None
+    out = await a.on_report(db, item, body.reason) if a.on_report is not None else []
+    await db.commit()
+    await send_outgoing(out)
     return {"id": r.id, "status": r.status}
 
 

@@ -40,6 +40,11 @@ export function MapView({ query, height = 420, list = true }: { query: string; h
     let cancelled = false;
     void import("maplibre-gl").then((ml) => {
       if (cancelled || !box.current) return;
+      // Persian and Arabic labels on vector tiles need the right-to-left shaping plugin. It is served by this app
+      // (public/vendor, BSD-2-Clause) and loaded lazily, only when a label needs it.
+      if (ml.getRTLTextPluginStatus() === "unavailable") {
+        void ml.setRTLTextPlugin("/vendor/mapbox-gl-rtl-text-0.3.0.js", true).catch(() => {});
+      }
       const pins = data.pins.filter((p) => p.latitude != null && p.longitude != null);
       map = new ml.Map({
         container: box.current,

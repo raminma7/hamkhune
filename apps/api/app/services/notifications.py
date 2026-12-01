@@ -32,6 +32,7 @@ CATEGORIES: tuple[Category, ...] = (
     Category("account", mandatory=True),
     Category("moderation"),
     Category("reports"),
+    Category("business"),
     Category("announcements"),
 )
 CATEGORY_BY_KEY = {c.key: c for c in CATEGORIES}
@@ -52,6 +53,15 @@ KINDS: tuple[NotificationKind, ...] = (
     NotificationKind("content.reinstated", "moderation", "content_reinstated"),
     NotificationKind("report.resolved", "reports", "report_resolved"),
     NotificationKind("admin.announcement", "announcements", "announcement"),
+    NotificationKind("business.claim_approved", "business", "claim_approved"),
+    NotificationKind("business.claim_rejected", "business", "claim_rejected"),
+    NotificationKind("business.verified", "business", "business_verified"),
+    NotificationKind("business.invited", "business", "business_invite"),
+    NotificationKind("business.transfer_offered", "business", "transfer_offered"),
+    NotificationKind("business.transfer_accepted", "business"),
+    NotificationKind("business.info_reported", "business"),
+    NotificationKind("review.published", "business"),
+    NotificationKind("review.replied", "business"),
 )
 KIND_BY_KEY = {k.key: k for k in KINDS}
 

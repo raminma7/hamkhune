@@ -28,6 +28,9 @@ const ACTION_GROUPS = [
   "report.",
   "notification.",
   "homepage.",
+  "directory.",
+  "business.",
+  "review.",
   "search.",
 ];
 

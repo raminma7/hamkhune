@@ -113,5 +113,50 @@ async def cleanup_expired(ctx) -> dict:
     return {"sessions": s.rowcount, "tokens": t.rowcount}
 
 
-FUNCTIONS = [send_email, send_announcement, cleanup_expired]
-CRON = [("cleanup_expired", "17 3 * * *")]
+async def expire_offers(ctx) -> dict:
+    """Archives offers whose end date has passed (they already stopped showing at that moment) and refreshes their
+    businesses' search documents."""
+    import app.services.reviews  # noqa: F401 - registers the directory kinds
+    from app.models import ModerationEvent, Offer
+    from app.services.directory import reindex_business
+
+    async with SessionLocal() as db:
+        offers = list((await db.execute(select(Offer).where(Offer.status == "published", Offer.ends_at <= utcnow()).limit(1000))).scalars())
+        for o in offers:
+            o.status, o.status_changed_at = "archived", utcnow()
+            db.add(ModerationEvent(target_type="offer", target_id=str(o.id), from_status="published", to_status="archived", note="expired"))
+        for bid in {o.business_id for o in offers}:
+            await reindex_business(db, bid)
+        await db.commit()
+    return {"expired": len(offers)}
+
+
+async def reindex_search(ctx, *, actor_id: str | None = None) -> dict:
+    """Rebuilds the whole search index from the source rows (the administrators' "Rebuild search index")."""
+    import app.services.reviews  # noqa: F401
+    from app.services.audit import audit
+    from app.services.search import reindex
+
+    async with SessionLocal() as db:
+        counts = await reindex(db)
+        audit(db, "search.reindexed", actor_id=uuid.UUID(actor_id) if actor_id else None, target_type="search", documents=counts)
+        await db.commit()
+    return counts
+
+
+async def refresh_geoip(ctx) -> dict:
+    """Downloads the newest GeoLite2 database when HK_MAXMIND_ACCOUNT_ID and HK_MAXMIND_LICENSE_KEY are set (MaxMind's
+    licence asks for updates within 30 days), checks it, and swaps it in. Does nothing otherwise."""
+    from app.core.config import get_settings
+    from app.services import geoip
+
+    s = get_settings()
+    if not (s.maxmind_account_id and s.maxmind_license_key and s.geoip_db):
+        return {"skipped": True}
+    path = await geoip.download_update(s)
+    geoip.reload()
+    return {"updated": path}
+
+
+FUNCTIONS = [send_email, send_announcement, cleanup_expired, expire_offers, reindex_search, refresh_geoip]
+CRON = [("cleanup_expired", "17 3 * * *"), ("expire_offers", "4 * * * *"), ("refresh_geoip", "41 4 * * 2")]

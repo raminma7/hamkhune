@@ -18,6 +18,8 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
           { href: `${base}/security`, label: t("account.nav.security"), icon: "eye" },
           { href: `${base}/notifications`, label: t("account.nav.notifications"), icon: "bell" },
           { href: `${base}/media`, label: t("account.nav.media"), icon: "sparkle", perm: "media.upload" },
+          { href: `${base}/businesses`, label: t("account.nav.businesses"), icon: "store", perm: "business.create" },
+          { href: `${base}/reviews`, label: t("account.nav.reviews"), icon: "star", perm: "review.write" },
           { href: `/${locale}/admin`, label: t("admin.title"), icon: "chart", perm: "admin.access" },
         ]}
       >

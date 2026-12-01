@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     rl_report: str = "20/600"
     rl_search: str = "120/60"
     rl_locate: str = "20/600"
+    rl_review: str = "10/3600"
+    rl_claim: str = "5/86400"
+    rl_sms: str = "3/3600"
+    rl_track: str = "60/60"
+    rl_business: str = "10/86400"
     login_max_failures: int = 5
     login_lockout_seconds: int = 900
 
@@ -61,6 +66,18 @@ class Settings(BaseSettings):
     # Optional: a MaxMind-format database (e.g. GeoLite2 City) for "find my city from my internet address".
     # Its licence is the operator's to accept; leave empty to switch the option off.
     geoip_db: str = ""
+
+    # Text messages (phone codes for claiming a listing): "none" (off), "console", "memory" (tests and end-to-end
+    # runs) or "twilio" with the three TWILIO settings. The phone method is offered only when this isn't "none".
+    sms_backend: str = "none"
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_from: str = ""  # a Twilio number in E.164 form, or a Messaging Service SID (MG…)
+
+    # Optional: keep the GeoLite2 file up to date with a weekly worker job (MaxMind account and licence key).
+    maxmind_account_id: str = ""
+    maxmind_license_key: str = ""
+    maxmind_edition: str = "GeoLite2-City"
 
     # Background jobs: "saq" (Redis queue, `python -m app.worker`) or "inline" (tests: run immediately).
     queue: str = "saq"
@@ -78,6 +95,10 @@ class Settings(BaseSettings):
                 raise ValueError("HK_EMAIL_BACKEND must be smtp in production.")
             if self.queue != "saq":
                 raise ValueError("HK_QUEUE must be saq in production.")
+            if self.sms_backend in ("memory", "console"):
+                raise ValueError("HK_SMS_BACKEND must be none or twilio in production.")
+            if self.sms_backend == "twilio" and not (self.twilio_account_sid and self.twilio_auth_token and self.twilio_from):
+                raise ValueError("HK_SMS_BACKEND=twilio needs HK_TWILIO_ACCOUNT_SID, HK_TWILIO_AUTH_TOKEN and HK_TWILIO_FROM.")
         return self
 
 

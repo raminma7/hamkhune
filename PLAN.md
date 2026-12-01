@@ -336,13 +336,13 @@ Build the main public-facing experience.
 
 - [x] Country and city selector.
 - [x] Main search functionality.
-- [ ] Popular business categories.
+- [x] Popular business categories.
 - [ ] Featured businesses.
-- [ ] Recently added businesses.
+- [x] Recently added businesses.
 - [ ] Upcoming events.
 - [ ] Featured events.
 - [x] Popular cities.
-- [ ] Business registration entry point.
+- [x] Business registration entry point.
 - [ ] Event publishing entry point.
 - [x] Configurable homepage content sections.
 
@@ -387,7 +387,7 @@ Sponsored content must not make unrelated results appear relevant.
 
 - [x] Dedicated country pages.
 - [x] Dedicated city pages.
-- [ ] Location-specific business listings.
+- [x] Location-specific business listings.
 - [ ] Location-specific events.
 - [x] Persistent location preferences.
 - [x] Optional location detection with consent.
@@ -431,41 +431,41 @@ Administrators must be able to create, edit, translate, reorder, and disable cat
 
 Each business should support:
 
-- [ ] Business name.
-- [ ] English and Persian descriptions.
-- [ ] Logo and cover image.
-- [ ] Image gallery.
-- [ ] Categories and subcategories.
-- [ ] Products and services.
-- [ ] Country, city, and address.
-- [ ] Map location.
-- [ ] Phone number.
-- [ ] Email address.
-- [ ] Website.
-- [ ] Social media links.
-- [ ] Opening hours.
-- [ ] Holiday opening hours.
-- [ ] Supported languages.
-- [ ] Service areas.
-- [ ] Physical, online, or hybrid business type.
-- [ ] Multiple business locations where applicable.
-- [ ] Special offers.
-- [ ] Reviews and ratings.
-- [ ] Verification status.
-- [ ] Membership status.
-- [ ] Business sharing functionality.
+- [x] Business name.
+- [x] English and Persian descriptions.
+- [x] Logo and cover image.
+- [x] Image gallery.
+- [x] Categories and subcategories.
+- [x] Products and services.
+- [x] Country, city, and address.
+- [x] Map location.
+- [x] Phone number.
+- [x] Email address.
+- [x] Website.
+- [x] Social media links.
+- [x] Opening hours.
+- [x] Holiday opening hours.
+- [x] Supported languages.
+- [x] Service areas.
+- [x] Physical, online, or hybrid business type.
+- [x] Multiple business locations where applicable.
+- [x] Special offers.
+- [x] Reviews and ratings.
+- [x] Verification status.
+- [x] Membership status.
+- [x] Business sharing functionality.
 
 ### Business Ownership
 
-- [ ] Allow owners to create multiple businesses.
-- [ ] Allow administrators to create unclaimed listings.
-- [ ] Allow owners to claim existing listings.
-- [ ] Implement ownership verification.
-- [ ] Detect and review duplicate listings.
-- [ ] Support verified ownership transfers.
-- [ ] Support multiple authorized business managers.
-- [ ] Support permanent and temporary closure statuses.
-- [ ] Allow owners to report incorrect business information.
+- [x] Allow owners to create multiple businesses.
+- [x] Allow administrators to create unclaimed listings.
+- [x] Allow owners to claim existing listings.
+- [x] Implement ownership verification.
+- [x] Detect and review duplicate listings.
+- [x] Support verified ownership transfers.
+- [x] Support multiple authorized business managers.
+- [x] Support permanent and temporary closure statuses.
+- [x] Allow owners to report incorrect business information.
 
 Administrators may create unclaimed listings using appropriate publicly available business information.
 
@@ -473,40 +473,40 @@ Ownership verification must remain independent of paid membership.
 
 ### Business Owner Dashboard
 
-- [ ] Manage business information.
-- [ ] Manage business locations.
-- [ ] Manage images and media.
-- [ ] Manage opening hours.
-- [ ] Manage products and services.
-- [ ] Manage authorized team members.
-- [ ] Respond to reviews.
-- [ ] Manage special offers.
-- [ ] View business statistics.
-- [ ] Manage memberships.
-- [ ] Purchase promotional placements.
-- [ ] View invoices and payment history.
+- [x] Manage business information.
+- [x] Manage business locations.
+- [x] Manage images and media.
+- [x] Manage opening hours.
+- [x] Manage products and services.
+- [x] Manage authorized team members.
+- [x] Respond to reviews.
+- [x] Manage special offers.
+- [x] View business statistics.
+- [ ] Manage memberships. *(Phase 6: shown as "not available yet"; nothing to buy)*
+- [ ] Purchase promotional placements. *(Phase 6: shown as "not available yet"; nothing to buy)*
+- [ ] View invoices and payment history. *(Phase 6: shown as "not available yet"; nothing to buy)*
 
 ### Reviews and Ratings
 
-- [ ] Registered users can submit reviews.
-- [ ] Users can edit or delete their own reviews.
-- [ ] Business owners can respond to reviews.
-- [ ] Users can report inappropriate reviews.
-- [ ] Administrators can moderate reviews.
-- [ ] Prevent spam and duplicate reviews.
-- [ ] Prevent rating manipulation.
-- [ ] Maintain review moderation history.
+- [x] Registered users can submit reviews.
+- [x] Users can edit or delete their own reviews.
+- [x] Business owners can respond to reviews.
+- [x] Users can report inappropriate reviews.
+- [x] Administrators can moderate reviews.
+- [x] Prevent spam and duplicate reviews.
+- [x] Prevent rating manipulation.
+- [x] Maintain review moderation history.
 
 Business owners must not be able to directly delete legitimate negative reviews.
 
 ### Special Offers
 
-- [ ] Create business-specific offers.
-- [ ] Configure offer start and end dates.
-- [ ] Configure offer terms and conditions.
-- [ ] Display active offers on business profiles.
-- [ ] Automatically expire outdated offers.
-- [ ] Support optional discount or redemption codes.
+- [x] Create business-specific offers.
+- [x] Configure offer start and end dates.
+- [x] Configure offer terms and conditions.
+- [x] Display active offers on business profiles.
+- [x] Automatically expire outdated offers.
+- [x] Support optional discount or redemption codes.
 
 ### Expected Outcome
 
@@ -1447,9 +1447,10 @@ This section is kept up to date by every development session. Read it before sta
 |---|---|---|
 | 1A | Core platform, identity, bilingual interface | Done (one item open: see Known issues) |
 | 1B | Geography, currencies, timezones, media, settings, feature flags, moderation and notification infrastructure | Done (merged with 1A) |
-| 2 | Public website and discovery | Built; content-dependent items wait for Phases 3–4 and the map for a tile provider (see the notes under Phase 2) |
-| 3 | Business directory | Next; needs the owner's approval to start |
-| 4–12 | See the phases above | Not started |
+| 2 | Public website and discovery | Built; events wait for Phase 4 and the map for a tile provider (setup guide in README) |
+| 3 | Business directory | Done; memberships, promotion and invoices are Phase 6 hooks (see Notes for Phase 4) |
+| 4 | Events and cultural activities | Next; needs the owner's approval to start |
+| 5–12 | See the phases above | Not started |
 
 ## Technical decisions
 
@@ -1475,6 +1476,12 @@ This section is kept up to date by every development session. Read it before sta
 - **Saved place (2):** the `hk_place` cookie (`ca/toronto`) on the device and `home_country_id`/`home_city_id` on the account; the account wins after sign-in, like the language. Only the visitor sets it (picker, "Make this my city", "Use my location"); place pages and search filters explore without changing it. A saved place that is disabled later is ignored (its still-public country is kept).
 - **Location detection (2, owner's choice):** only after the visitor presses "Use my location": the browser's position → nearest public city (`GET /api/geo/nearest`), nothing stored. Fallback by internet address (`POST /api/geo/locate`) from a local MaxMind-format database (`HK_GEOIP_DB`), offered only when the `discovery.ip_location` setting is on (off by default) and the file exists; the address isn't stored or logged.
 - **Map (2, owner's choice):** MapLibre GL (BSD-3), loaded only on pages with a map; the tile style URL is the `map.style_url` setting, empty by default (the map then says it isn't available and the places stay listed).
+- **Directory (3, owner's choices):** ownership is proven by a code texted to the listing's phone (Twilio, off until `HK_SMS_BACKEND=twilio` and its keys are set) or by documents a reviewer checks; the phone method is only for unclaimed listings whose number an administrator entered (`phone_by_admin`), never a number the claimant typed. New businesses and reviews wait for a moderator while `directory.business_pre_approval` / `directory.review_pre_approval` are on (both on by default); edits to published businesses go live. The average rating shows from `directory.rating_min_reviews` (3) published reviews. Verification is separate from the plan (`businesses.plan` is always "free" until Phase 6).
+- **Directory data (3):** `app/models/directory.py`, migration `0004`. Categories two levels deep, nothing seeded. A business has its own name (never translated, plus `name_alt` in the other script) and both-language texts; locations (primary one drives search and the map), weekly and dated hours in the city's timezone, services, service areas, gallery (`business_media`). Per-business access in `business_members` (owner / manager); `services/directory.managed()` answers 404 to anyone else unless they hold `directory.manage`. Invitations and transfers are hashed single-use tokens (7 days). Duplicates (pg_trgm on the normalized name in the same city, phone digits, website host) are flagged for administrators. Daily counters (`business_stats_daily`) hold no personal data.
+- **Directory in search and moderation (3):** `business` and `category` register themselves in `SEARCHABLE` and `business`, `review`, `review_reply`, `offer` in `MODERATABLE` (`services/directory.py`, `services/reviews.py`); adapters gained `on_change` (re-index the business, notify), `summary` and `on_report`. `search_documents.attributes` carries `mode:*`, `status:*`, `offer:active`; "open now" is a SQL subquery on each location's hours in its city's timezone, and result cards recompute it in the browser from `data.hours`. Permanently closed businesses leave search but keep their page.
+- **Reviews (3):** one live review per person and business (partial unique index), author account older than `directory.review_min_account_hours`, business members refused, rate-limited; repeated text or more than two links always waits for a moderator; every edit keeps a `review_revisions` row; the author deletes (archives) their own; businesses reply (one public reply) or report, never delete.
+- **Offers (3):** shown only between `starts_at` and `ends_at`; the hourly `expire_offers` job archives ended ones. Optional code. Moderators can suspend an offer.
+- **Background jobs (3):** "Rebuild search index" now runs as the `reindex_search` job; `refresh_geoip` (weekly, only with MaxMind keys) downloads, checks and swaps the GeoLite2 file.
 - **SEO (2):** server-rendered place pages with localized titles and descriptions, canonical URL and `fa`/`en`/`x-default` hreflang on every public page (`src/lib/seo.ts`); `/sitemap.xml` (both languages with alternates, every public country and city) and `/robots.txt`.
 
 ## Progress log
@@ -1494,6 +1501,11 @@ This section is kept up to date by every development session. Read it before sta
   - **API:** searchable-content registry and `search_documents` (migration `0003`, `pg_trgm`); Persian/English normalization; `GET /api/search` (query, kind, country, region, city, dates, languages, categories, verified, distance with radius, five sorts, pages, facets, separate sponsored list) and `/api/search/suggest`, both rate-limited; home page section registry with admin order and switches, admin-picked popular cities; `GET /api/discover/home`, `/discover/map`, `/discover/sitemap`; public country and city detail, nearest city, consent-only IP location; saved place on the account (`PUT /api/me/location`); permissions `homepage.manage`, `search.manage`; settings `map.style_url`, `search.sponsored_per_page`, `discovery.ip_location`; search rebuild from the admin screen; places re-indexed on every change and on start.
   - **Web:** new home page (night hero with the search, place button and quick links; sections in the administrators' order with empty states; entry points for businesses and organizers; the slogan); search page (filters, sort, near me, map toggle, sponsored block, pagination, three kinds of empty state; everything in the address); suggestions as a keyboard-accessible combobox; place picker (country, city, "Use my location" with an explanation first, IP option when allowed); place chip in the header and discovery links (businesses and events links appear with their features); countries page, country and city pages (server-rendered, "Make this my city", listings, map, other cities, breadcrumbs); map page; sitemap and robots; administration "Home page and search"; "My city" on the account.
   - **Verified:** 122 API tests (33 new: normalization table; search in both languages, with Arabic letters, ZWNJ variants and typos; exact matches first; filters, sorts, pages, facets; disabled places, regions and countries never appear, including after toggles and renames; unavailable kinds return nothing; sponsored items must match and are capped; suggestions; rate limit; public country/city pages; nearest city; IP location needs the file and the setting and stores nothing; saved place validation and fallback; home sections without content; popular cities; reordering and hiding with audit rows; 401/403 for guests, members and moderators; reindex). ruff; `alembic upgrade`, `alembic check`, downgrade/upgrade on an empty database. ESLint, TypeScript, `npm run i18n` (883 messages), production build. 24 Playwright tests (5 new) against the real API, worker and Redis: Persian search with ZWNJ/alef and Arabic-letter variants, suggestions by keyboard, canonical and hreflang, saving and exploring cities, empty states, map-off state, sitemap; English filters, picker, disabled city; admin sections and popular cities; the account's city on a new device; "Use my location" with browser permission. Screenshots of home, search, city, places and map in Persian and English, Rooz and Shab, 1280 and 390 px, plus the admin screen: no horizontal scroll anywhere.
+
+- 2026-12-01 — Phase 3 built and verified (owner approved the start; phone code by Twilio plus documents and manual review; businesses and reviews reviewed before publishing by default; rating from 3 reviews; RTL map plugin and setup guides for map tiles and GeoLite2):
+  - **API:** categories (admin CRUD, translate, reorder, disable, delete only when unused); businesses (create, profile in both languages, locations, weekly and holiday hours, services, service areas, logo/cover/gallery from the owner's uploads, social links, languages, in person/online/hybrid, closure statuses, submit/archive/restore); unclaimed listings by administrators; claims by SMS code or documents; verification requests; administrators' claims queue, verification and owner assignment; duplicate detection and queue; managers by email invitation; ownership transfer with acceptance; reviews with moderation, history, protections and replies; reports of wrong information and of reviews; offers with dates, terms, codes and automatic expiry; statistics; search registration with open-now, language, mode, offer, verified and distance filters; sitemap entries; notifications and emails in both languages; five new permissions and the `business_owner` role filled; settings group `directory`; migration `0004`.
+  - **Web:** directory front door, category pages and business pages (server-rendered, JSON-LD `LocalBusiness`, Open Graph), BusinessCard rows in search, home and place pages, business filters on the search page, review and claim panels, report dialogs, share; owner dashboard (overview with completeness ring and statistics, profile, locations and hours, photos, services and areas, reviews, offers, team and transfer, verification, plan); "List your business" with a duplicate check; my reviews; invitation and transfer pages; administration of categories, businesses, claims and duplicates; moderation queue by content type; footer attribution for GeoLite2 when on; MapLibre RTL text plugin served from `public/vendor`.
+  - **Verified:** 161 API tests (39 new: categories, approval on and off, drafts and closed businesses kept out of search, search in both languages and scripts, every business filter, open now across timezones, holidays and overnight hours, 404 for another owner on every route, 401/403, unclaimed listings, media ownership, duplicates, statistics, phone claims with wrong codes, attempts and resend, documents with private files, rejection with reasons, verification, managers and invitations, transfers, administrator assignment, reviews with approval, minimum, suspicious text, manipulation rules, rate limit, history, author deletion, owner reply and no deletion, reports, feature switch, offers with dates, codes, expiry job and suspension). ruff; `alembic upgrade`, `alembic check`, downgrade/upgrade. ESLint, TypeScript, `npm run i18n` (1437 messages), production build. 28 Playwright tests (4 new) against the real API, worker and Redis: Persian category creation, listing a business, hours, review queue, search with Persian-speaking, open-now and online filters, city and category pages; English offer with a code, review, reply without deletion, share, offers and verified filters; claims by SMS code and by documents; manager invitation and transfer. Screenshots of 12 directory screens in Persian and English, Rooz and Shab, 1280 and 390 px: no horizontal scroll anywhere.
 
 ## Known issues and technical debt
 
@@ -1516,12 +1528,30 @@ This section is kept up to date by every development session. Read it before sta
 - **Map tiles (2):** no tile provider is chosen, so `map.style_url` is empty and maps show "not available yet". Choose a provider (MapTiler, Stadia, Protomaps/self-hosted, …), set the style URL and check Persian labels: Persian place names on vector tiles may need MapLibre's RTL text plugin (`setRTLTextPlugin`, not added yet). The map with real tiles is unverified.
 - **IP location (2):** off by default. Before switching on `discovery.ip_location`: get a GeoLite2 (or other) database and accept its licence (MaxMind requires an account, attribution and updates within 30 days), set `HK_GEOIP_DB`, keep the file updated, and confirm the legal basis (an IP address is personal data under GDPR; it is used only on the visitor's request and not stored) and mention it in the privacy policy (Phase 11).
 - Search runs in PostgreSQL with `pg_trgm` (a trusted extension; the database owner can create it). Distances use the haversine formula in SQL, without PostGIS; fine for city-sized result sets, revisit with many thousands of items per query.
-- "Rebuild search index" runs inside the request; move it to a background job when the index grows (Phase 3).
+- "Rebuild search index" runs as a background job since Phase 3.
 - Search pages are client-rendered (results aren't in the server HTML); the place pages, which carry the SEO, are server-rendered.
 - The home page shows content sections even while their features are off (as "Coming soon"); administrators can hide them.
 - The header shows the place with a server call per page view (uncached so disabled places disappear at once).
+- **Directory (3):**
+  - Only a business's primary location is in search and on the map; other locations are listed on its page. Indexing each location separately is left for later.
+  - The business page is rendered for visitors; owners preview a draft from their dashboard's data, not on the public page (which answers "not found" until it is published).
+  - Phone claims need Twilio credentials and sender registration in some countries; untested against the real provider here (the memory backend was used).
+  - Twilio and GeoLite2 downloads were not exercised against the real services from this container.
+  - "Open now" ignores daylight-saving edge cases inside an interval that crosses the change (rare).
+  - Duplicate detection is heuristic (similar name in the same city, phone, website); confirming archives one listing but doesn't merge reviews or owners.
+  - Business statistics are simple daily counters (views, calls, website, directions, shares); richer analytics are Phase 9.
+  - Reviewer and owner moderation actions are in the activity log, but the reasons for review rejections are the shared fixed list (configurable reasons: Phase 5).
+  - The Persian copy of the directory needs a native editor's review, like the rest.
 
-## Notes for Phase 3
+## Notes for Phase 4
+
+- Register `event` and `organizer` in `SEARCHABLE` (feature "events") and in `MODERATABLE` the way `app/services/directory.py` and `app/services/reviews.py` do it: loaders return None unless published and in a public place; adapters with `on_change` re-index. The search page already hides business filters unless `kind=business`; add event filters the same way.
+- Organizer teams follow `business_members`: a membership table checked by a helper like `directory.managed()` (404 for everyone else), invitations and transfers as hashed tokens. Give the `event_organizer` role the dashboard permission and add it automatically like `directory.sync_role()`.
+- Reuse the dashboard frame (`components/owner.tsx`: tabs as `/[id]/[[...tab]]`), `MediaPicker`, `ReportDialog`, the hours helpers (`lib/hours.ts`) for event times in the city's timezone, and the Persian date picker still owed by Phase 1A.
+- Venues can link to businesses (a business location) where it helps.
+- Phase 6 hooks: `directory.membership()` (plan, `paid_available`), `businesses.plan`, `FEATURED_SOURCES` / `SPONSORED_SOURCES` (empty), and the dashboard's "Plan" tab with "not available yet" cards for paid plans, promotion and invoices.
+
+## Notes for Phase 3 (kept for reference)
 
 - Register `business` and `category` in `SEARCHABLE` (`apps/api/app/services/search.py`) with `feature="directory"`: the loader must return None unless the business is `published` and its city is public; put names in both languages, the description and keywords in `text`, `languages`, `category_keys`, `verified`, coordinates, and display fields (image id, rating) in `data`. Call `search.index(db, "business", id)` in every route and moderation transition that changes a business, in the same transaction.
 - The home sections "Categories", "Featured businesses" and "Recently added businesses", the country/city listings, map pins, suggestions and filters then work without further changes. "Featured" needs a source in `FEATURED_SOURCES` (`services/homepage.py`); paid placements are Phase 6.
