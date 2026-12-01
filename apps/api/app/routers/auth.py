@@ -1,0 +1,195 @@
+from fastapi import APIRouter, Request, Response
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.core import ratelimit
+from app.core.config import get_settings
+from app.core.deps import Db, client_ip, load_session
+from app.core.errors import ApiError
+from app.core.security import hash_password, needs_rehash, verify_password
+from app.models import User
+from app.models.base import utcnow
+from app.schemas import EmailIn, LoginIn, RegisterIn, ResetIn, TokenIn, UserOut
+from app.services import email as mail
+from app.services.audit import audit
+from app.services.auth import (
+    check_password,
+    clear_session_cookie,
+    consume_email_token,
+    issue_email_token,
+    revoke_sessions,
+    start_session,
+)
+from app.services.rbac import grant_default_roles
+from app.services.users import user_out
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+# One answer whether or not an account exists, so these endpoints can't be used to discover accounts.
+SENT = {"status": "sent"}
+
+
+async def _send_verification(user: User, token: str) -> None:
+    """Call after the commit that stored the token."""
+    await mail.send(
+        user.email,
+        "verify",
+        user.locale,
+        name=user.display_name,
+        link=mail.link(f"/verify-email?token={token}", user.locale),
+        hours=get_settings().verify_token_ttl_hours,
+    )
+
+
+@router.post("/register", status_code=202)
+async def register(body: RegisterIn, request: Request, db: Db):
+    s = get_settings()
+    await ratelimit.hit(f"register:{client_ip(request)}", s.rl_register)
+    check_password(body.password)
+    email = body.email.lower()
+    existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if existing is not None:
+        # Already registered: an unverified account gets a fresh link; a verified one gets nothing. Same answer.
+        if not existing.is_verified:
+            token = await issue_email_token(db, existing, "verify")
+            await db.commit()
+            await _send_verification(existing, token)
+        return SENT
+    user = User(email=email, password_hash=hash_password(body.password), display_name=body.display_name, locale=body.locale)
+    db.add(user)
+    try:
+        await db.flush()
+    except IntegrityError:  # registered at the same moment by another request
+        await db.rollback()
+        return SENT
+    await grant_default_roles(db, user.id)
+    token = await issue_email_token(db, user, "verify")
+    audit(db, "user.registered", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request))
+    await db.commit()
+    await _send_verification(user, token)
+    return SENT
+
+
+@router.post("/resend-verification", status_code=202)
+async def resend_verification(body: EmailIn, request: Request, db: Db):
+    s = get_settings()
+    email = body.email.lower()
+    await ratelimit.hit(f"email:ip:{client_ip(request)}", s.rl_email)
+    await ratelimit.hit(f"email:verify:{email}", s.rl_email)
+    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if user is not None and not user.is_verified and user.status == "active":
+        token = await issue_email_token(db, user, "verify")
+        await db.commit()
+        await _send_verification(user, token)
+    return SENT
+
+
+@router.post("/verify-email", response_model=UserOut)
+async def verify_email(body: TokenIn, request: Request, response: Response, db: Db):
+    row = await consume_email_token(db, body.token, "verify")
+    user = await db.get(User, row.user_id, with_for_update=True)
+    if user.status != "active":
+        raise ApiError(403, "account_suspended", "This account is suspended.")
+    if not user.is_verified:
+        user.email_verified_at = utcnow()
+        audit(db, "user.email_verified", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request))
+    await start_session(db, request, response, user)
+    await db.commit()
+    return await user_out(db, user)
+
+
+@router.post("/login", response_model=UserOut)
+async def login(body: LoginIn, request: Request, response: Response, db: Db):
+    s = get_settings()
+    email = body.email.lower()
+    await ratelimit.hit(f"login:ip:{client_ip(request)}", s.rl_login)
+    locked = await ratelimit.login_locked(email)
+    if locked:
+        raise ApiError(429, "account_locked", "Too many failed attempts. Try again later.", retry_after=locked)
+    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if not verify_password(body.password, user.password_hash if user else None):
+        await ratelimit.record_login_failure(email)
+        if user is not None:
+            audit(db, "user.login_failed", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request))
+            await db.commit()
+        raise ApiError(401, "invalid_credentials", "The email or password is wrong.")
+    if user.status != "active":
+        raise ApiError(403, "account_suspended", "This account is suspended.")
+    await ratelimit.clear_login_failures(email)
+    if needs_rehash(user.password_hash):
+        user.password_hash = hash_password(body.password)
+    await start_session(db, request, response, user)
+    audit(db, "user.login", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request))
+    await db.commit()
+    return await user_out(db, user)
+
+
+@router.post("/logout", status_code=204)
+async def logout(request: Request, response: Response, db: Db):
+    loaded = await load_session(request, db)
+    if loaded is not None:
+        loaded[0].revoked_at = utcnow()
+        await db.commit()
+    clear_session_cookie(response)
+    response.status_code = 204
+    return response
+
+
+@router.post("/forgot-password", status_code=202)
+async def forgot_password(body: EmailIn, request: Request, db: Db):
+    s = get_settings()
+    email = body.email.lower()
+    await ratelimit.hit(f"email:ip:{client_ip(request)}", s.rl_email)
+    await ratelimit.hit(f"email:reset:{email}", s.rl_email)
+    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if user is not None and user.status == "active":
+        token = await issue_email_token(db, user, "reset")
+        audit(db, "user.password_reset_requested", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request))
+        await db.commit()
+        await mail.send(
+            user.email,
+            "reset",
+            user.locale,
+            name=user.display_name,
+            link=mail.link(f"/reset-password?token={token}", user.locale),
+            minutes=s.reset_token_ttl_minutes,
+        )
+    return SENT
+
+
+@router.post("/reset-password", status_code=204)
+async def reset_password(body: ResetIn, request: Request, db: Db):
+    check_password(body.password)
+    row = await consume_email_token(db, body.token, "reset")
+    user = await db.get(User, row.user_id, with_for_update=True)
+    if user.status != "active":
+        raise ApiError(403, "account_suspended", "This account is suspended.")
+    user.password_hash = hash_password(body.password)
+    user.password_changed_at = utcnow()
+    # The link proves control of the inbox, so it also confirms the address.
+    if not user.is_verified:
+        user.email_verified_at = utcnow()
+    await revoke_sessions(db, user.id)
+    await ratelimit.clear_login_failures(user.email)
+    audit(db, "user.password_reset", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request))
+    await db.commit()
+    await mail.send(user.email, "password_changed", user.locale, name=user.display_name)
+
+
+@router.post("/confirm-email-change", response_model=UserOut)
+async def confirm_email_change(body: TokenIn, request: Request, db: Db):
+    row = await consume_email_token(db, body.token, "email_change")
+    user = await db.get(User, row.user_id, with_for_update=True)
+    if user.status != "active":
+        raise ApiError(403, "account_suspended", "This account is suspended.")
+    new_email = (row.new_email or "").lower()
+    taken = (await db.execute(select(User.id).where(User.email == new_email, User.id != user.id))).first()
+    if not new_email or taken:
+        raise ApiError(409, "email_taken", "This address is already used by another account.")
+    old_email = user.email
+    user.email = new_email
+    user.email_verified_at = utcnow()
+    audit(db, "user.email_changed", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request))
+    await db.commit()
+    await mail.send(old_email, "email_changed", user.locale, name=user.display_name, new_email=new_email)
+    return await user_out(db, user)
