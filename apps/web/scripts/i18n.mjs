@@ -1,0 +1,111 @@
+// Checks the two interface languages (run in CI):
+//  1. fa.json and en.json have exactly the same keys, and each key has the same {placeholders} in both.
+//  2. Every key the code uses — t("…") — exists, including the families built from data: errors.<code>,
+//     permission.<key>, role.<key> and role.<key>.desc (read from the API's permission catalogue).
+//  3. No value is empty.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const en = JSON.parse(readFileSync(join(root, "src/i18n/locales/en.json"), "utf8"));
+const fa = JSON.parse(readFileSync(join(root, "src/i18n/locales/fa.json"), "utf8"));
+const problems = [];
+
+const forms = (v) => (typeof v === "string" ? [v] : Object.values(v));
+const holes = (v) => [...new Set(forms(v).flatMap((s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1])))].filter((h) => h !== "count").sort().join(",");
+
+for (const k of Object.keys(en)) if (!(k in fa)) problems.push(`fa.json is missing "${k}"`);
+for (const k of Object.keys(fa)) if (!(k in en)) problems.push(`en.json is missing "${k}" (only in fa.json)`);
+for (const [k, v] of Object.entries(en)) {
+  if (forms(v).some((s) => !s.trim())) problems.push(`en "${k}" is empty`);
+  if (k in fa) {
+    if (forms(fa[k]).some((s) => !s.trim())) problems.push(`fa "${k}" is empty`);
+    if (holes(v) !== holes(fa[k])) problems.push(`"${k}" placeholders differ: en {${holes(v)}} fa {${holes(fa[k])}}`);
+  }
+}
+
+function* files(dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) yield* files(p);
+    else if (/\.(tsx?|mjs)$/.test(name)) yield p;
+  }
+}
+const used = new Set();
+for (const f of files(join(root, "src"))) {
+  const src = readFileSync(f, "utf8");
+  for (const m of src.matchAll(/\bt\(\s*"([^"]+)"/g)) used.add(m[1]);
+  for (const m of src.matchAll(/\bt\(\s*`([^`$]+)`/g)) used.add(m[1]);
+}
+
+// Families built from data.
+const catalogue = readFileSync(join(root, "../api/app/services/permissions.py"), "utf8");
+for (const m of catalogue.matchAll(/Permission\("([a-z_.]+)"/g)) used.add(`permission.${m[1]}`);
+for (const m of catalogue.matchAll(/SystemRole\(\s*\n?\s*"?([A-Za-z_]+)"?,/g)) {
+  const key = m[1] === "MEMBER" ? "member" : m[1] === "SUPER_ADMIN" ? "super_admin" : m[1];
+  used.add(`role.${key}`);
+  used.add(`role.${key}.desc`);
+}
+const errorsTs = readFileSync(join(root, "src/lib/errors.ts"), "utf8");
+const known = errorsTs.slice(errorsTs.indexOf("new Set(["), errorsTs.indexOf("]);"));
+for (const m of known.matchAll(/"([a-z_]+)"/g)) used.add(`errors.${m[1]}`);
+for (const r of ["too_short", "too_long", "needs_letter_and_digit"]) used.add(`password.rule.${r}`);
+for (const f of ["email", "display_name", "password", "new_email", "key", "name_en", "name_fa"]) used.add(`field.invalid.${f}`);
+for (const o of ["light", "dark", "system"]) used.add(`chrome.theme.${o}`);
+// Every action the API writes to the activity log has a label, and every filter group in the audit page.
+const apiDir = join(root, "../api/app");
+const walkPy = function* (dir) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) yield* walkPy(p);
+    else if (name.endsWith(".py")) yield p;
+  }
+};
+for (const f of walkPy(apiDir)) for (const m of readFileSync(f, "utf8").matchAll(/audit\(\s*db,\s*"([a-z_.]+)"/g)) used.add(`audit.action.${m[1]}`);
+const auditPage = readFileSync(join(root, "src/app/[locale]/(app)/admin/audit/page.tsx"), "utf8");
+const groups = auditPage.match(/ACTION_GROUPS = \[([^\]]+)\]/)[1];
+for (const m of groups.matchAll(/"([a-z_.]+)"/g)) used.add(`audit.group.${m[1]}`);
+
+// Phase 1B registries (read from the API code, like the permission catalogue).
+const registry = readFileSync(join(root, "../api/app/services/registry.py"), "utf8");
+for (const m of registry.matchAll(/Setting\("([a-z_.]+)",\s*"\w+",\s*[^,]+,\s*"([a-z_]+)"/g)) {
+  used.add(`setting.${m[1]}`);
+  used.add(`setting.${m[1]}.help`);
+  used.add(`settings.group.${m[2]}`);
+}
+for (const m of registry.matchAll(/Feature\("([a-z_]+)"/g)) {
+  used.add(`feature.${m[1]}`);
+  used.add(`feature.${m[1]}.desc`);
+}
+const notif = readFileSync(join(root, "../api/app/services/notifications.py"), "utf8");
+for (const m of notif.matchAll(/Category\("([a-z_]+)"/g)) {
+  used.add(`notification.category.${m[1]}`);
+  used.add(`notification.category.${m[1]}.desc`);
+}
+for (const m of notif.matchAll(/NotificationKind\("([a-z_.]+)"/g)) {
+  if (m[1] === "admin.announcement") continue; // its text is the administrator's own, in both languages
+  used.add(`notification.${m[1]}.title`);
+  used.add(`notification.${m[1]}.body`);
+}
+const moderation = readFileSync(join(root, "../api/app/services/moderation.py"), "utf8");
+const tuple = (name) => [...moderation.match(new RegExp(`${name}: tuple\\[str, \\.\\.\\.\\] = \\(([^)]*)\\)`))[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+for (const st of tuple("STATUSES")) used.add(`moderation.status.${st}`);
+for (const r of [...tuple("REASONS"), ...tuple("REPORT_REASONS")]) used.add(`moderation.reason.${r}`);
+for (const to of ["published", "rejected", "suspended"]) for (const f of ["to", "done", "confirm"]) used.add(`moderation.${f}.${to}`);
+for (const to of ["draft", "pending", "published", "archived"]) for (const f of ["move", "moved"]) used.add(`media.${f}.${to}`);
+for (const v of ["public", "private"]) used.add(`media.visibility.${v}`);
+for (const v of ["queued", "sent", "failed"]) used.add(`emailLog.status.${v}`);
+for (const v of ["open", "resolved", "dismissed"]) used.add(`reports.status.${v}`);
+for (const v of ["fa", "en"]) used.add(`announce.locale.${v}`);
+for (const v of ["in_app", "email"]) used.add(`notifications.channel.${v}`);
+used.add("errors.invalid_field");
+
+for (const k of [...used].sort()) if (!(k in en)) problems.push(`code uses "${k}", which en.json doesn't have`);
+
+if (problems.length) {
+  console.error(problems.join("\n"));
+  console.error(`\n${problems.length} problem(s).`);
+  process.exit(1);
+}
+console.log(`i18n: ${Object.keys(en).length} messages, same keys and placeholders in fa and en; all ${used.size} used keys exist.`);

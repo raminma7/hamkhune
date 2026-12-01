@@ -1,0 +1,92 @@
+import json
+
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from app.core.config import get_settings
+from app.routers import admin, auth, config, geo, me, media, moderation, notifications
+from app.services import email as mail
+
+UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def create_app() -> FastAPI:
+    s = get_settings()
+    app = FastAPI(
+        title="Hamkhuneh API",
+        version="0.1.0",
+        docs_url="/api/docs" if s.is_dev else None,
+        openapi_url="/api/openapi.json" if s.is_dev else None,
+    )
+
+    @app.middleware("http")
+    async def origin_check(request: Request, call_next):
+        # Session cookies are SameSite=Lax; this also refuses cross-site writes from browsers that send Origin.
+        origin = request.headers.get("origin")
+        if request.method in UNSAFE and origin and origin not in s.allowed_origins:
+            return JSONResponse({"detail": {"code": "bad_origin", "message": "Cross-site request refused."}}, status_code=403)
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def validation(request: Request, exc: RequestValidationError):
+        errors = exc.errors()
+        first = errors[0] if errors else {}
+        loc = first.get("loc", ())
+        field = str(loc[-1]) if loc else ""
+        return JSONResponse(
+            {
+                "detail": {
+                    "code": "invalid_input",
+                    "message": "Check the highlighted field.",
+                    "field": field,
+                    "errors": [{"field": str(e["loc"][-1]) if e.get("loc") else "", "type": e.get("type")} for e in errors],
+                }
+            },
+            status_code=422,
+        )
+
+    api = APIRouter(prefix="/api")
+    for r in (
+        auth.router,
+        me.router,
+        admin.router,
+        geo.public,
+        geo.admin,
+        config.public,
+        config.admin,
+        media.router,
+        moderation.router,
+        notifications.router,
+    ):
+        api.include_router(r)
+
+    @api.get("/health")
+    async def health():
+        return {"status": "ok"}
+
+    if s.is_dev:
+        dev = APIRouter(prefix="/dev", tags=["dev"])
+
+        @dev.get("/outbox")
+        async def outbox(to: str | None = None):
+            """Development only: mail sent with the memory backend by any process (API or worker), newest last."""
+            from app.core.ratelimit import get_redis
+
+            try:
+                rows = [json.loads(x) for x in await get_redis().lrange(mail.DEV_OUTBOX_KEY, 0, -1)]
+            except Exception:  # noqa: BLE001 - no Redis: this process's own mail
+                rows = [m.__dict__ for m in mail.OUTBOX]
+            return [m for m in rows if to is None or m["to"] == to.lower()][-20:]
+
+        api.include_router(dev)
+
+    app.include_router(api)
+    return app
+
+
+app = create_app()

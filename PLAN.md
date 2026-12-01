@@ -295,32 +295,32 @@ Phase 1 is delivered in two parts so each can be built, tested in both languages
 ### Phase 1A — Core platform, identity and bilingual interface
 
 - [ ] Repository skeleton, local stack (docker-compose), CI, separate dev/test/production configuration.
-- [ ] Hamkhuneh design system ported to the web app (tokens, stylesheet, core components, app shell).
-- [ ] English and Persian localization.
-- [ ] Automatic RTL and LTR handling.
-- [ ] Persistent language preferences.
-- [ ] User registration and authentication.
-- [ ] Email verification.
-- [ ] Password recovery.
-- [ ] Account and profile management.
-- [ ] Account security and session management.
-- [ ] Multiple roles per account.
-- [ ] Granular role-based permissions.
-- [ ] Email communication infrastructure.
-- [ ] Administrative activity logging.
-- [ ] Basic administration functionality (users, roles and permissions, activity log).
+- [x] Hamkhuneh design system ported to the web app (tokens, stylesheet, core components, app shell).
+- [x] English and Persian localization.
+- [x] Automatic RTL and LTR handling.
+- [x] Persistent language preferences.
+- [x] User registration and authentication.
+- [x] Email verification.
+- [x] Password recovery.
+- [x] Account and profile management.
+- [x] Account security and session management.
+- [x] Multiple roles per account.
+- [x] Granular role-based permissions.
+- [x] Email communication infrastructure.
+- [x] Administrative activity logging.
+- [x] Basic administration functionality (users, roles and permissions, activity log).
 
 ### Phase 1B — Platform configuration and shared infrastructure
 
-- [ ] Country, region, and city management.
-- [ ] Currency management.
-- [ ] Timezone management.
-- [ ] Media upload and management.
-- [ ] Platform-wide settings.
-- [ ] Feature enablement and disablement.
-- [ ] Content moderation infrastructure.
-- [ ] Notification infrastructure.
-- [ ] Administration screens for all of the above.
+- [x] Country, region, and city management.
+- [x] Currency management.
+- [x] Timezone management.
+- [x] Media upload and management.
+- [x] Platform-wide settings.
+- [x] Feature enablement and disablement.
+- [x] Content moderation infrastructure.
+- [x] Notification infrastructure.
+- [x] Administration screens for all of the above.
 
 ### Expected Outcome
 
@@ -1441,9 +1441,10 @@ This section is kept up to date by every development session. Read it before sta
 
 | Phase | Scope | State |
 |---|---|---|
-| 1A | Core platform, identity, bilingual interface | In progress |
-| 1B | Geography, currencies, timezones, media, settings, feature flags, moderation and notification infrastructure | Not started |
-| 2–12 | See the phases above | Not started |
+| 1A | Core platform, identity, bilingual interface | Done (one item open: see Known issues) |
+| 1B | Geography, currencies, timezones, media, settings, feature flags, moderation and notification infrastructure | Done; awaiting review in the pull request with 1A |
+| 2 | Public website and discovery | Next; needs the owner's approval to start |
+| 3–12 | See the phases above | Not started |
 
 ## Technical decisions
 
@@ -1458,16 +1459,56 @@ This section is kept up to date by every development session. Read it before sta
 - **Accounts:** one account holds many roles. Roles are rows; permissions are a catalogue in code (`apps/api/app/services/permissions.py`). Every protected route checks a permission on the server. Resource-level access (managers of one business, members of one organizer team) will be separate membership tables in Phases 3 and 4.
 - **Sessions:** an opaque random token in an `httpOnly`, `SameSite=Lax` cookie; only its SHA-256 is stored. Passwords use Argon2id.
 - **Commerce:** nothing commercial is seeded or activated. The first administrator is created from environment variables only.
+- **Places and money as data (1B):** countries, regions, cities, currencies and timezones are rows administrators add, with names in both languages as columns (`name_en`, `name_fa`). Nothing is seeded. Timezones can only be IANA names from the server's database. Public lists show only enabled rows whose parents are enabled; rows in use can't be deleted (disable instead).
+- **Registries in code, values in the database (1B):** platform settings and feature switches (`apps/api/app/services/registry.py`), notification kinds and categories (`services/notifications.py`) and moderation statuses, transitions and reasons (`services/moderation.py`) are defined in code so the server knows types and rules; `npm run i18n` reads these files and requires a label in both languages for each key. Paid features are refused (`commercial_not_configured`) until Phase 6 implements `commercial_ready()`.
+- **Files (1B):** a `Storage` interface with a local backend (`HK_MEDIA_ROOT`, a private volume on the API server, decided with the owner). Types are detected from content; images are re-encoded (no EXIF/GPS); PDFs with active content are refused and are always private downloads. An S3-compatible backend can be added behind the same interface.
+- **Moderation (1B):** one status column (`ModeratedMixin`) and one `transition()` for every content type, registered in `MODERATABLE`; history in `moderation_events`, reports in `content_reports`. Media is the first type.
+- **Notifications (1B):** in-app rows rendered by the web app from kind + params; email through the existing templates and queue; every email recorded in `email_log`.
 
 ## Progress log
 
-- 2026-12-01 — Phase 1 split into 1A and 1B. Phase 1A started.
+- 2026-12-01 — Phase 1 split into 1A and 1B. Phase 1A built and verified:
+  - **API** (`apps/api`): registration with emailed single-use confirmation links; sign-in and sign-out; password recovery; email change confirmed from the new inbox; profile (name, language); session list and sign-out of single or all other devices; Redis rate limits and lockout after five wrong passwords; same answer for existing and unknown addresses; Argon2id; hashed session and link tokens; foreign-origin writes refused. Roles and permissions: catalogue in code, six system roles, custom roles, many roles per account, `require(...)` on every protected route, anti-escalation rules. Activity log for admin actions and security events. Bilingual email templates (Persian digits), queued through SAQ with retries. Alembic migration `0001`.
+  - **Web** (`apps/web`): Hamkhuneh tokens and stylesheet, typed component ports, self-hosted fonts; `/fa` and `/en` routes with `lang`/`dir`, language negotiation (cookie, then browser, never country), language switch saved on device and account; Rooz/Shab theme switch; home placeholder with the slogan; sign-up, sign-in, confirm email, forgot and reset password, confirm new email; account profile and security (password, devices); administration overview, users (search, filters, detail, roles, suspend with confirmation), roles and permissions (custom roles in both languages), activity log (filters by kind, person, dates). Loading, empty, success and error states throughout.
+  - **Verified:** 43 API tests (auth, enumeration safety, token expiry and reuse, lockout, sessions, cross-account access, RBAC escalation attempts, audit content, email language); ruff; ESLint; TypeScript; `npm run i18n` (273 messages, identical keys and placeholders); production build; 11 Playwright end-to-end tests in Persian and English against the real API, worker and Redis queue; screenshots checked in both directions, both themes and at phone width (no horizontal scroll). GitHub Actions CI green on all three jobs.
+
+- 2026-12-01 — Phase 1B built and verified (owner approved the start; files stay on the API server's private volume; images and PDFs accepted):
+  - **API:** geography (countries, optional regions, cities with address names, coordinates and timezones; enable/disable; hierarchy rules; public lists of enabled places), currencies, IANA timezones with live UTC offsets; typed platform settings (sign-ups open, upload limits, per-person space, review before publishing, report limit, notification email switch, contact email) with `GET /api/config`; feature switches with optional country limits, `require_feature()` on the server, paid features locked; media uploads (content detection, Pillow re-encoding, PDF active-content check, size, quota and rate limits, private documents, owner-only changes, admin list with uploader); moderation (statuses, transition table for owners and reviewers, reasons, history, queue, reports with duplicate and daily limits, resolve with suspension, dismiss); notifications (in-app list, unread count, mark read, preferences with mandatory account security, announcements fanned out by the worker, email log with sent/failed and attempts). Overview shows items waiting for review and open reports. Eleven new permissions in the catalogue and system roles. Alembic migration `0002`.
+  - **Web:** administration screens for countries and cities (with country page, regions and cities), currencies, timezones, settings, features, files, moderation queue with history, reports, announcements with bilingual preview and the email log; account screens for notifications, notification settings and my files (upload, space used, status and reasons, descriptions in both languages); a notification bell in the header; a public page for a published file with a Report dialog. Activity log filters and labels for every new action. Everything in Persian and English (686 messages).
+  - **Verified:** 89 API tests (46 new: hierarchy and visibility rules, validation, in-use protection, IANA-only timezones, settings validation and public subset, sign-ups closed, features and paid lock, `require_feature`, real JPEG/PNG/WebP with EXIF/GPS removed, disguised files, unsafe PDFs, private documents, ownership (404 for others), size and quota, every transition for owners and reviewers, reasons, history, reports, preferences, mandatory notices, announcement fan-out, email log on failure; 401/403 for guests, members and moderators); ruff; `alembic upgrade`, `alembic check` and downgrade/upgrade on an empty database; ESLint; TypeScript; `npm run i18n`; production build; 19 Playwright tests (8 new) in Persian and English against the real API, worker and Redis; uploads of 9.9 MB pass through the Next.js proxy and 12 MB is refused cleanly; screenshots in both directions and both themes; no horizontal scroll at 390px on any new screen in either language.
+- 2026-12-01 — Fonts committed: the PR's first web CI run failed when Google Fonts gave `next/font` a bad response during the build. The four faces (six subset files, 300 KB, with their OFL licences) now live in `apps/web/public/fonts` and `src/design/fonts.css`, written by `scripts/fetch-fonts.mjs`; the Persian and English pages preload their first face, and font files are cached as immutable. The build no longer needs the network for fonts.
 
 ## Known issues and technical debt
 
-- None recorded yet.
+- **Not verified here:** `docker compose up` and the Docker images (no Docker daemon in the build container), and delivery to a real SMTP server (the memory backend and the worker queue were tested). CI on GitHub Actions is green (API, web and Persian/English end-to-end jobs). The Phase 1A box "Repository skeleton, local stack, CI" stays open only until `docker compose up` has been run once.
+- The Persian copy was written during development in the informal Hamkhuneh voice; have a native editor review it before launch.
+- The activity log's date filters use the browser's own date picker (Gregorian). A Persian (Solar Hijri) date picker belongs with the event dates of Phase 4.
+- The header shows "My account" whenever a session cookie exists, even an expired one; the account page then sends the visitor to sign-in.
+- The home page is a placeholder (what Hamkhuneh is, the slogan, the way in) until Phase 2.
+- Business owner and Event organizer roles have no permissions yet; Phases 3 and 4 add them (and resource-level membership tables).
+- Files are kept on the API server's volume (`HK_MEDIA_ROOT`): back it up with the database. Running more than one API server, or a CDN, needs the S3-compatible storage backend (not built yet).
+- PDF checks are pattern-based (active-content keywords, hex-escaped names); content hidden in compressed object streams isn't inspected, and there is no virus scanner. PDFs are therefore always private downloads with a sandboxing CSP.
+- Only in-app and email notification channels exist; push comes with the mobile app. Notification frequency (digests) and marketing consent are Phase 8 and 11.
+- Announcements are sent to every matching account at once; there is no scheduling or cancelling yet.
+- Moderation reasons and report reasons are a fixed list in code (with labels in both languages), not yet editable by administrators ("configurable moderation requirements", Phase 5).
+- The bell polls the unread count every minute; there is no live push.
+- Countries have one default currency; several currencies per country and per-country commercial settings belong to Phase 10.
+- `docker compose up` (with the new media volume) is still unverified here (no Docker daemon).
+- Two-factor authentication for administrators ("secure administrative authentication", Phase 5) is not built yet.
+- Account deletion and personal data export are Phase 11.
+
+## Notes for Phase 2
+
+- New permissions, audit actions, settings, features, notification kinds and moderation reasons all need labels in both dictionaries; `npm run i18n` reads the Python registries and fails on a missing one.
+- Discovery must use only enabled places: the public `/api/geo/...` routes already apply the "enabled with enabled parents" rule; reuse it (or its query) rather than reading the tables directly.
+- Gate new public modules with `require_feature("directory")` / `require_feature("events")` on the server and hide their navigation using `GET /api/config`; the switches exist and are off by default.
+- Content that needs review should use `ModeratedMixin` and register an `Adapter` in `MODERATABLE`; the queue, history, reports and owner notifications then work for it. Only `published` items may appear in public lists.
+- Images for businesses and events are `media` rows: link them by id, show only published public ones, and use `alt_fa` / `alt_en`.
+- Show times in the city's timezone (each city has one) and dates with the existing formatters (Solar Hijri plus Gregorian in Persian).
+- Notify through `notify()` + `send_outgoing()` after the commit; add a kind to `KINDS` (and an email template if it emails).
 
 ## External dependencies and requirements
 
 - PostgreSQL 16, Redis 7, an SMTP server for email (Mailpit in development).
-- Fonts load from Google Fonts at build time (Lalezar, Vazirmatn, Inter, Bricolage Grotesque).
+- Fonts (Lalezar, Vazirmatn, Inter, Bricolage Grotesque; SIL Open Font License) are committed in `apps/web/public/fonts` and served by the app itself. Neither visitors' browsers nor the build call Google. To refresh them, run `node scripts/fetch-fonts.mjs` (needs fonts.googleapis.com, fonts.gstatic.com and raw.githubusercontent.com), then update the two preload paths in `src/app/[locale]/layout.tsx` if the file versions changed.
+- Python 3.12+ and Node.js 22.

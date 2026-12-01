@@ -1,0 +1,181 @@
+"""System email in English and Persian. Each template returns (subject, text) for one language; the recipient's
+language decides which. Persian copy uses the friendly register of the Hamkhuneh voice and Persian digits."""
+
+from collections.abc import Callable
+
+from app.core.config import LOCALES
+
+FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+
+
+def fa_num(n: int | str) -> str:
+    return str(n).translate(FA_DIGITS)
+
+
+def _verify(lang: str, *, name: str, link: str, hours: int) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "ایمیلت رو تأیید کن",
+            f"سلام {name}،\n\nبه هم‌خونه خوش اومدی! برای تأیید ایمیلت روی این لینک بزن:\n\n{link}\n\n"
+            f"این لینک تا {fa_num(hours)} ساعت و فقط یک بار کار می‌کنه. اگه تو ثبت‌نام نکردی، این ایمیل رو نادیده بگیر.",
+        )
+    return (
+        "Confirm your email",
+        f"Hi {name},\n\nWelcome to Hamkhuneh. Confirm your email address with this link:\n\n{link}\n\n"
+        f"It works once, for {hours} hours. If you didn't sign up, you can ignore this email.",
+    )
+
+
+def _reset(lang: str, *, name: str, link: str, minutes: int) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "رمز عبور تازه بساز",
+            f"سلام {name}،\n\nیکی درخواست داده رمز عبور حساب هم‌خونه‌ت عوض بشه. برای ساختن رمز تازه روی این لینک بزن:\n\n{link}\n\n"
+            f"این لینک تا {fa_num(minutes)} دقیقه و فقط یک بار کار می‌کنه. اگه درخواست از طرف تو نبوده، کاری لازم نیست؛ رمزت عوض نمی‌شه.",
+        )
+    return (
+        "Reset your password",
+        f"Hi {name},\n\nSomeone asked to reset the password of your Hamkhuneh account. Choose a new one here:\n\n{link}\n\n"
+        f"The link works once, for {minutes} minutes. If it wasn't you, do nothing: your password stays the same.",
+    )
+
+
+def _email_change(lang: str, *, name: str, link: str, hours: int) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "ایمیل تازه‌ت رو تأیید کن",
+            f"سلام {name}،\n\nبرای اینکه این آدرس ایمیل حساب هم‌خونه‌ت بشه، روی این لینک بزن:\n\n{link}\n\n"
+            f"این لینک تا {fa_num(hours)} ساعت کار می‌کنه. تا تأییدش نکنی، ایمیل قبلی سر جاشه.",
+        )
+    return (
+        "Confirm your new email",
+        f"Hi {name},\n\nTo make this address the email of your Hamkhuneh account, open this link:\n\n{link}\n\n"
+        f"It works for {hours} hours. Until you confirm it, your current address stays in place.",
+    )
+
+
+def _email_changed(lang: str, *, name: str, new_email: str) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "ایمیل حسابت عوض شد",
+            f"سلام {name}،\n\nایمیل حساب هم‌خونه‌ت به {new_email} تغییر کرد. اگه این کار رو تو نکردی، همین الان با پشتیبانی تماس بگیر.",
+        )
+    return (
+        "Your account email changed",
+        f"Hi {name},\n\nThe email of your Hamkhuneh account is now {new_email}. If you didn't do this, contact support right away.",
+    )
+
+
+def _password_changed(lang: str, *, name: str) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "رمز عبورت عوض شد",
+            f"سلام {name}،\n\nرمز عبور حساب هم‌خونه‌ت همین الان عوض شد و بقیه‌ی دستگاه‌ها از حساب خارج شدن. "
+            "اگه این کار رو تو نکردی، از صفحه‌ی ورود «رمز رو فراموش کردم» رو بزن.",
+        )
+    return (
+        "Your password changed",
+        f"Hi {name},\n\nThe password of your Hamkhuneh account was just changed, and other devices were signed out. "
+        "If this wasn't you, use “Forgot password” on the sign-in page.",
+    )
+
+
+# Labels for moderation reasons in email (the web app has its own copies under moderation.reason.<code>).
+REASONS = {
+    "spam": ("Spam or advertising", "اسپم یا تبلیغ"),
+    "offensive": ("Offensive or hateful", "توهین‌آمیز یا نفرت‌پراکن"),
+    "wrong_info": ("Wrong or misleading information", "اطلاعات غلط یا گمراه‌کننده"),
+    "fraud": ("Fraud or scam", "کلاهبرداری"),
+    "copyright": ("Someone else's work used without permission", "استفاده از کار دیگران بدون اجازه"),
+    "low_quality": ("Doesn't meet the content guidelines", "با قواعد محتوا جور نیست"),
+    "other": ("Other", "دلیل دیگه"),
+}
+
+
+def reason_label(code: str | None, lang: str) -> str:
+    en, fa = REASONS.get(code or "other", REASONS["other"])
+    return fa if lang == "fa" else en
+
+
+def _note(lang: str, note: str | None) -> str:
+    if not note:
+        return ""
+    return f"\n\nتوضیح تیم هم‌خونه: {note}" if lang == "fa" else f"\n\nNote from the Hamkhuneh team: {note}"
+
+
+def _content_approved(lang: str, *, name: str, item: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return ("محتوات منتشر شد", f"سلام {name}،\n\n«{item}» بررسی و منتشر شد.\n\n{link}".rstrip())
+    return ("Your content is published", f"Hi {name},\n\n“{item}” was reviewed and is now published.\n\n{link}".rstrip())
+
+
+def _content_rejected(
+    lang: str, *, name: str, item: str, reason: str | None = None, note: str = "", link: str = "", **_
+) -> tuple[str, str]:
+    r = reason_label(reason, lang)
+    if lang == "fa":
+        return (
+            "محتوات منتشر نشد",
+            f"سلام {name}،\n\n«{item}» منتشر نشد. دلیل: {r}.{_note(lang, note)}\n\nمی‌تونی درستش کنی و دوباره بفرستی:\n\n{link}".rstrip(),
+        )
+    return (
+        "Your content wasn't published",
+        f"Hi {name},\n\n“{item}” wasn't published. Reason: {r}.{_note(lang, note)}\n\n"
+        f"You can correct it and send it again:\n\n{link}".rstrip(),
+    )
+
+
+def _content_suspended(
+    lang: str, *, name: str, item: str, reason: str | None = None, note: str = "", link: str = "", **_
+) -> tuple[str, str]:
+    r = reason_label(reason, lang)
+    if lang == "fa":
+        return (
+            "محتوات موقتاً پنهان شد",
+            f"سلام {name}،\n\n«{item}» موقتاً از دید بقیه پنهان شد. دلیل: {r}.{_note(lang, note)}\n\n{link}".rstrip(),
+        )
+    return (
+        "Your content was suspended",
+        f"Hi {name},\n\n“{item}” is hidden from others for now. Reason: {r}.{_note(lang, note)}\n\n{link}".rstrip(),
+    )
+
+
+def _content_reinstated(lang: str, *, name: str, item: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return ("محتوات دوباره منتشر شد", f"سلام {name}،\n\n«{item}» دوباره برای همه نمایش داده می‌شه.\n\n{link}".rstrip())
+    return ("Your content is back", f"Hi {name},\n\n“{item}” is visible to everyone again.\n\n{link}".rstrip())
+
+
+def _report_resolved(lang: str, *, name: str, item: str, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return ("گزارشت بررسی شد", f"سلام {name}،\n\nممنون که «{item}» رو گزارش دادی. تیم هم‌خونه بررسیش کرد و اقدام لازم انجام شد.")
+    return ("Your report was reviewed", f"Hi {name},\n\nThanks for reporting “{item}”. The Hamkhuneh team reviewed it and took action.")
+
+
+def _announcement(lang: str, *, name: str, title: str, body: str, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (title, f"سلام {name}،\n\n{body}\n\nاین پیام رو چون عضو هم‌خونه‌ای گرفتی. از تنظیمات اعلان‌ها می‌تونی خاموشش کنی.")
+    return (
+        title,
+        f"Hi {name},\n\n{body}\n\nYou're receiving this as a Hamkhuneh member. You can turn these off in your notification settings.",
+    )
+
+
+TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
+    "verify": _verify,
+    "reset": _reset,
+    "email_change": _email_change,
+    "email_changed": _email_changed,
+    "password_changed": _password_changed,
+    "content_approved": _content_approved,
+    "content_rejected": _content_rejected,
+    "content_suspended": _content_suspended,
+    "content_reinstated": _content_reinstated,
+    "report_resolved": _report_resolved,
+    "announcement": _announcement,
+}
+
+
+def render(template: str, locale: str, **params) -> tuple[str, str]:
+    lang = locale if locale in LOCALES else "en"
+    return TEMPLATES[template](lang, **params)

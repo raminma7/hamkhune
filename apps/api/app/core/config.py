@@ -1,0 +1,80 @@
+from functools import lru_cache
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LOCALES = ("fa", "en")
+
+
+class Settings(BaseSettings):
+    """All configuration comes from HK_* environment variables. Development, test and production stay separate:
+    `env` selects the behaviour, and production refuses the development defaults."""
+
+    model_config = SettingsConfigDict(env_prefix="HK_", env_file=".env", extra="ignore")
+
+    env: str = "dev"  # dev | test | prod
+    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/hamkhuneh"
+    redis_url: str = "redis://localhost:6379/0"
+
+    # Public URL of the web app (email links) and the origins allowed to send writes.
+    app_url: str = "http://localhost:3000"
+    allowed_origins: list[str] = ["http://localhost:3000"]
+    # X-Forwarded-For is only believed from these networks (the Next.js server proxies /api).
+    trusted_proxies: list[str] = ["127.0.0.1/32", "::1/128"]
+
+    session_cookie: str = "hk_session"
+    session_ttl_hours: int = 24 * 30
+    session_cookie_secure: bool = False
+
+    verify_token_ttl_hours: int = 24
+    reset_token_ttl_minutes: int = 60
+    email_change_ttl_hours: int = 24
+
+    # Email: "smtp" (Mailpit in development), "console" or "memory" (tests and end-to-end runs).
+    email_backend: str = "smtp"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_tls: bool = False
+    email_from: str = "Hamkhuneh <no-reply@hamkhuneh.local>"
+
+    # Rate limits: "<count>/<seconds>"
+    rl_login: str = "10/60"
+    rl_register: str = "5/600"
+    rl_email: str = "3/600"
+    rl_upload: str = "30/600"
+    rl_report: str = "20/600"
+    login_max_failures: int = 5
+    login_lockout_seconds: int = 900
+
+    # The first super administrator, created by `python -m app.seed` when both are set. Nothing else is seeded.
+    admin_email: str | None = None
+    admin_password: str | None = None
+
+    # Uploaded files: a private folder outside the web root, served only through the API (see app/services/storage).
+    storage_backend: str = "local"
+    media_root: str = "var/media"
+
+    # Background jobs: "saq" (Redis queue, `python -m app.worker`) or "inline" (tests: run immediately).
+    queue: str = "saq"
+
+    @property
+    def is_dev(self) -> bool:
+        return self.env in ("dev", "test")
+
+    @model_validator(mode="after")
+    def _production_safety(self) -> "Settings":
+        if self.env == "prod":
+            if not self.session_cookie_secure:
+                raise ValueError("HK_SESSION_COOKIE_SECURE must be true in production.")
+            if self.email_backend in ("memory", "console"):
+                raise ValueError("HK_EMAIL_BACKEND must be smtp in production.")
+            if self.queue != "saq":
+                raise ValueError("HK_QUEUE must be saq in production.")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
