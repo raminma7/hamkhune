@@ -67,6 +67,40 @@ const auditPage = readFileSync(join(root, "src/app/[locale]/(app)/admin/audit/pa
 const groups = auditPage.match(/ACTION_GROUPS = \[([^\]]+)\]/)[1];
 for (const m of groups.matchAll(/"([a-z_.]+)"/g)) used.add(`audit.group.${m[1]}`);
 
+// Phase 1B registries (read from the API code, like the permission catalogue).
+const registry = readFileSync(join(root, "../api/app/services/registry.py"), "utf8");
+for (const m of registry.matchAll(/Setting\("([a-z_.]+)",\s*"\w+",\s*[^,]+,\s*"([a-z_]+)"/g)) {
+  used.add(`setting.${m[1]}`);
+  used.add(`setting.${m[1]}.help`);
+  used.add(`settings.group.${m[2]}`);
+}
+for (const m of registry.matchAll(/Feature\("([a-z_]+)"/g)) {
+  used.add(`feature.${m[1]}`);
+  used.add(`feature.${m[1]}.desc`);
+}
+const notif = readFileSync(join(root, "../api/app/services/notifications.py"), "utf8");
+for (const m of notif.matchAll(/Category\("([a-z_]+)"/g)) {
+  used.add(`notification.category.${m[1]}`);
+  used.add(`notification.category.${m[1]}.desc`);
+}
+for (const m of notif.matchAll(/NotificationKind\("([a-z_.]+)"/g)) {
+  if (m[1] === "admin.announcement") continue; // its text is the administrator's own, in both languages
+  used.add(`notification.${m[1]}.title`);
+  used.add(`notification.${m[1]}.body`);
+}
+const moderation = readFileSync(join(root, "../api/app/services/moderation.py"), "utf8");
+const tuple = (name) => [...moderation.match(new RegExp(`${name}: tuple\\[str, \\.\\.\\.\\] = \\(([^)]*)\\)`))[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+for (const st of tuple("STATUSES")) used.add(`moderation.status.${st}`);
+for (const r of [...tuple("REASONS"), ...tuple("REPORT_REASONS")]) used.add(`moderation.reason.${r}`);
+for (const to of ["published", "rejected", "suspended"]) for (const f of ["to", "done", "confirm"]) used.add(`moderation.${f}.${to}`);
+for (const to of ["draft", "pending", "published", "archived"]) for (const f of ["move", "moved"]) used.add(`media.${f}.${to}`);
+for (const v of ["public", "private"]) used.add(`media.visibility.${v}`);
+for (const v of ["queued", "sent", "failed"]) used.add(`emailLog.status.${v}`);
+for (const v of ["open", "resolved", "dismissed"]) used.add(`reports.status.${v}`);
+for (const v of ["fa", "en"]) used.add(`announce.locale.${v}`);
+for (const v of ["in_app", "email"]) used.add(`notifications.channel.${v}`);
+used.add("errors.invalid_field");
+
 for (const k of [...used].sort()) if (!(k in en)) problems.push(`code uses "${k}", which en.json doesn't have`);
 
 if (problems.length) {

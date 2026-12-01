@@ -11,7 +11,23 @@ import { type AuditEntry, type Page } from "@/lib/api";
 import { errorText } from "@/lib/errors";
 import { useData } from "@/lib/use-data";
 
-const ACTION_GROUPS = ["admin.", "user.login", "user.password", "user.email", "user.session", "user.registered"];
+const ACTION_GROUPS = [
+  "admin.",
+  "user.login",
+  "user.password",
+  "user.email",
+  "user.session",
+  "user.registered",
+  "geo.",
+  "currency.",
+  "timezone.",
+  "settings.",
+  "feature.",
+  "media.",
+  "moderation.",
+  "report.",
+  "notification.",
+];
 
 function AuditLog() {
   const { t, locale, dateTime } = useI18n();
@@ -44,7 +60,13 @@ function AuditLog() {
     const parts: string[] = [];
     if (Array.isArray(d.added) && d.added.length) parts.push(`${t("audit.added")}: ${(d.added as string[]).map((k) => t(`role.${k}`)).join("، ")}`);
     if (Array.isArray(d.removed) && d.removed.length) parts.push(`${t("audit.removed")}: ${(d.removed as string[]).map((k) => t(`role.${k}`)).join("، ")}`);
-    if (typeof d.reason === "string") parts.push(`${t("admin.user.reason")}: ${d.reason}`);
+    if (typeof d.status_from === "string" && typeof d.status_to === "string")
+      parts.push(`${t(`moderation.status.${d.status_from}`)} → ${t(`moderation.status.${d.status_to}`)}`);
+    if (typeof d.reason === "string") parts.push(`${t("admin.user.reason")}: ${e.action.startsWith("moderation.") ? t(`moderation.reason.${d.reason}`) : d.reason}`);
+    if (typeof d.code === "string") parts.push(d.code);
+    if (typeof d.title === "string") parts.push(d.title);
+    if (typeof d.recipients === "number") parts.push(t("audit.recipients", { count: d.recipients }));
+    if (d.changes && typeof d.changes === "object") parts.push(Object.keys(d.changes as object).join(", "));
     if (typeof d.key === "string") parts.push(String(d.key));
     return parts.join(" · ");
   };

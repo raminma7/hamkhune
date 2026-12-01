@@ -6,7 +6,7 @@ import { useI18n } from "@/i18n/client";
 import { errorText } from "@/lib/errors";
 import { useData } from "@/lib/use-data";
 
-type Overview = { users: number; verified: number; suspended: number; new_7d: number };
+type Overview = { users: number; verified: number; suspended: number; new_7d: number; pending_moderation: number; open_reports: number };
 
 export default function AdminOverview() {
   const { t, number } = useI18n();
@@ -22,6 +22,8 @@ export default function AdminOverview() {
           <StatCard label={t("admin.overview.verified")} icon="check" value={number(data.verified)} tone="firuzeh" />
           <StatCard label={t("admin.overview.new7d")} icon="sparkle" value={number(data.new_7d)} tone="zafaran" />
           <StatCard label={t("admin.overview.suspended")} icon="x" value={number(data.suspended)} tone="lajvard" />
+          <StatCard label={t("admin.overview.pending")} icon="eye" value={number(data.pending_moderation)} tone="zafaran" />
+          <StatCard label={t("admin.overview.reports")} icon="chat" value={number(data.open_reports)} tone="brand" />
         </div>
       ) : null}
     </>

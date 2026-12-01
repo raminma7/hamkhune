@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { type Locale } from "@/i18n/config";
 import { makeT } from "@/i18n/translate";
 
+import { NotificationBell } from "./notifications";
 import { LanguageSwitch, ThemeSwitch } from "./switches";
 import { ButtonLink, GirihPattern, Logo } from "./ui";
 
@@ -21,6 +22,7 @@ export function SiteHeader({ locale, signedIn }: { locale: Locale; signedIn: boo
           <Suspense>
             <LanguageSwitch onNight />
           </Suspense>
+          {signedIn ? <NotificationBell /> : null}
           {signedIn ? (
             <ButtonLink href={`/${locale}/account`} variant="light" size="sm" icon="user">
               {t("chrome.myAccount")}

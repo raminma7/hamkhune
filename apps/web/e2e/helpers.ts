@@ -43,3 +43,16 @@ export async function signIn(page: Page, email: string, password = PASSWORD, loc
   await page.locator('input[name="password"]').fill(password);
   await page.locator('form button[type="submit"]').click();
 }
+
+/** A small valid PNG for upload tests. */
+export const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAAAHElEQVR4nGPcLGTPQA3ARBVTRg0aNWjUoBFsEADueAEkSUF9hwAAAABJRU5ErkJggg==", "base64");
+
+export function tag() {
+  return `${Date.now() % 1_000_000}${Math.floor(Math.random() * 1000)}`;
+}
+
+/** Signs in as the administrator and waits for the account page. */
+export async function signInAdmin(page: Page, locale: "fa" | "en" = "en") {
+  await signIn(page, ADMIN.email, ADMIN.password, locale);
+  await expect(page).toHaveURL(/\/account$/);
+}

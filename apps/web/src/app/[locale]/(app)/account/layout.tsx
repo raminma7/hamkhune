@@ -16,6 +16,8 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
         items={[
           { href: base, label: t("account.nav.profile"), icon: "user", exact: true },
           { href: `${base}/security`, label: t("account.nav.security"), icon: "eye" },
+          { href: `${base}/notifications`, label: t("account.nav.notifications"), icon: "bell" },
+          { href: `${base}/media`, label: t("account.nav.media"), icon: "sparkle", perm: "media.upload" },
           { href: `/${locale}/admin`, label: t("admin.title"), icon: "chart", perm: "admin.access" },
         ]}
       >

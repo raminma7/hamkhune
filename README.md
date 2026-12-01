@@ -81,8 +81,9 @@ Everything is configured by environment variables with the `HK_` prefix (`apps/a
 | `HK_SMTP_HOST`, `HK_SMTP_PORT`, `HK_SMTP_USER`, `HK_SMTP_PASSWORD`, `HK_SMTP_TLS`, `HK_EMAIL_FROM` | Outgoing email |
 | `HK_ADMIN_EMAIL`, `HK_ADMIN_PASSWORD` | The first super administrator (optional after the first start) |
 | `HK_API_URL` (web, build and run time), `HK_SITE_URL` (web) | Where Next.js reaches the API; the canonical site address |
+| `HK_MEDIA_ROOT` | Private folder for uploaded files (a volume shared by the API and the worker, outside the web root). Back it up with the database. |
 
-No prices, plans, offers, businesses or events are seeded, in any environment.
+No prices, plans, offers, businesses, events, countries, cities or currencies are seeded, in any environment.
 
 ## How the important parts work
 
@@ -101,3 +102,13 @@ No prices, plans, offers, businesses or events are seeded, in any environment.
 **Email.** `services/email` renders each template in the recipient's language (plain text plus a simple branded HTML version) and queues it; the worker sends it and retries with backoff. Backends: `smtp`, `console`, `memory`.
 
 **Activity log.** Administrative actions and security events (sign-ins, failed sign-ins, password and email changes, sessions signed out, role changes, suspensions) are recorded in the same transaction as the change, with the actor and address, never with passwords or links. Administrators with `audit.read` filter it by kind, person and date.
+
+**Places, currencies and timezones.** Administrators add countries (ISO code, names in both languages, default currency and timezone), optional regions, and cities (address name, region, timezone, coordinates), and enable or disable each. Public lists (`/api/geo/...`, `/api/currencies`, `/api/timezones`) show only what is enabled, together with its parents. Timezones are picked from the server's IANA database. Anything still in use can't be deleted; disable it instead.
+
+**Settings and features.** Both are registries in code (`apps/api/app/services/registry.py`) with stored values. Settings are typed and validated (for example sign-ups open, upload limits, review before publishing). Features are switched on and off, optionally for some countries, and are checked on the server with `require_feature("key")` or `is_enabled(...)`. Paid features can't be switched on until the commercial configuration exists. `GET /api/config` gives the public settings and the features that are on.
+
+**Files.** `POST /api/media` (multipart). The type is detected from the bytes: JPEG, PNG and WebP are decoded and re-encoded with Pillow, which drops EXIF/GPS data and anything hidden after the image (with a pixel limit against decompression bombs). PDFs must look like PDFs and may not contain JavaScript, launch actions or embedded files; they stay private and download as attachments. Files are stored under random names behind a storage interface (`services/storage`, local folder today) and served only by the API, with `nosniff` and a sandboxing CSP. Each file records who uploaded it; owners manage their own, and `media.manage` sees everyone's. Size, per-person space and an upload rate limit apply.
+
+**Moderation.** Every moderated content type has a status: draft, waiting for review, published, rejected, suspended or archived (`services/moderation.py`). A table says which changes the owner may make and which need a reviewer; rejecting and suspending need a reason. Each change is kept in the history and the activity log, and the owner is notified. Members report published items (one open report each, with a daily limit); resolving a report can suspend the item and tells the reporters. Media is the first moderated type; businesses and events plug in later through the same registry.
+
+**Notifications.** In-app notifications and email, by category, following each person's preferences (account security can't be switched off). The kinds are a registry in `services/notifications.py`; the web app writes their text in the reader's language. Administrators send announcements in both languages to everyone or to chosen roles and languages; the worker sends them in batches. Every email goes into an email log (queued, sent or failed, with attempts), without its text.

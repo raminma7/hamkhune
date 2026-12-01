@@ -20,12 +20,13 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   let res: Response;
+  const form = typeof FormData !== "undefined" && body instanceof FormData;
   try {
     res = await fetch(`/api${path}`, {
       method,
       credentials: "same-origin",
-      headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers: body !== undefined && !form ? { "Content-Type": "application/json" } : undefined,
+      body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
       cache: "no-store",
     });
   } catch {
@@ -53,6 +54,8 @@ export const api = {
   put: <T,>(path: string, body?: unknown) => request<T>("PUT", path, body ?? {}),
   patch: <T,>(path: string, body?: unknown) => request<T>("PATCH", path, body ?? {}),
   del: <T,>(path: string) => request<T>("DELETE", path),
+  /** multipart/form-data (file uploads); the browser sets the boundary. */
+  upload: <T,>(path: string, form: FormData) => request<T>("POST", path, form),
 };
 
 export type RoleRef = { id: string; key: string; name_en: string; name_fa: string; is_system: boolean };
@@ -90,4 +93,120 @@ export type AuditEntry = {
   data: Record<string, unknown>;
   ip: string | null;
   created_at: string;
+};
+
+export type Named = { name_en: string; name_fa: string };
+export type Timezone = { name: string; label_en: string; label_fa: string; enabled: boolean; offset: number; used?: number };
+export type Currency = Named & { id: string; code: string; symbol: string; minor_units: number; enabled: boolean; countries?: number };
+export type Country = Named & {
+  id: string;
+  code: string;
+  enabled: boolean;
+  sort_order: number;
+  default_currency_id: string | null;
+  default_currency: string | null;
+  default_timezone: string | null;
+  regions: number;
+  cities: number;
+};
+export type Region = Named & { id: string; country_id: string; code: string; enabled: boolean; sort_order: number; cities: number };
+export type City = Named & {
+  id: string;
+  country_id: string;
+  region_id: string | null;
+  slug: string;
+  timezone: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  enabled: boolean;
+  sort_order: number;
+};
+export type SettingRow = {
+  key: string;
+  type: "bool" | "int" | "email" | "text";
+  group: string;
+  public: boolean;
+  min: number | null;
+  max: number | null;
+  default: unknown;
+  value: unknown;
+  updated_at: string | null;
+};
+export type FeatureRow = { key: string; paid: boolean; commercial_ready: boolean; enabled: boolean; country_codes: string[] | null; updated_at: string | null };
+export type ModerationStatus = "draft" | "pending" | "published" | "rejected" | "suspended" | "archived";
+export type Media = {
+  id: string;
+  kind: "image" | "document";
+  mime: string;
+  size: number;
+  width: number | null;
+  height: number | null;
+  original_name: string;
+  visibility: "public" | "private";
+  status: ModerationStatus;
+  status_changed_at: string;
+  status_reason: string | null;
+  status_note: string;
+  alt_en: string;
+  alt_fa: string;
+  created_at: string;
+  url: string;
+  owner_id?: string;
+  owner_email?: string;
+  owner_name?: string;
+};
+export type MyMedia = Page<Media> & { used_bytes: number; quota_bytes: number; pre_approval: boolean };
+export type QueueItem = {
+  type: string;
+  id: string;
+  label: string;
+  status: ModerationStatus;
+  status_changed_at: string;
+  kind?: string;
+  mime?: string;
+  url?: string;
+  owner_email: string;
+  owner_name: string;
+};
+export type Queue = Page<QueueItem> & { pending: Record<string, number>; types: string[] };
+export type HistoryEntry = {
+  id: string;
+  from_status: ModerationStatus;
+  to_status: ModerationStatus;
+  reason: string | null;
+  note: string;
+  actor_email: string | null;
+  actor_name: string | null;
+  created_at: string;
+};
+export type Report = {
+  id: string;
+  target_type: string;
+  target_id: string;
+  target: Omit<QueueItem, "owner_email" | "owner_name"> | null;
+  reason: string;
+  details: string;
+  status: "open" | "resolved" | "dismissed";
+  reporter_email: string | null;
+  reporter_name: string | null;
+  resolution_note: string;
+  resolved_by_email: string | null;
+  open_reports: number;
+  created_at: string;
+  resolved_at: string | null;
+};
+export type AppNotification = { id: string; kind: string; params: Record<string, string | null>; link: string | null; read_at: string | null; created_at: string };
+export type NotificationPage = Page<AppNotification> & { unread: number };
+export type PreferenceRow = { category: string; mandatory: boolean; channels: Record<"in_app" | "email", boolean> };
+export type EmailLogEntry = {
+  id: string;
+  to: string;
+  template: string;
+  locale: string;
+  subject: string;
+  status: "queued" | "sent" | "failed";
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  sent_at: string | null;
 };
