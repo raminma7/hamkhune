@@ -1,6 +1,7 @@
 from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.config import FeatureFlag, PlatformSetting
+from app.models.discovery import HomepageCity, HomepageSection, SearchDocument
 from app.models.geo import City, Country, Currency, Region, Timezone
 from app.models.media import Media
 from app.models.moderation import ContentReport, ModerationEvent
@@ -18,6 +19,8 @@ __all__ = [
     "EmailLog",
     "EmailToken",
     "FeatureFlag",
+    "HomepageCity",
+    "HomepageSection",
     "Media",
     "ModerationEvent",
     "Notification",
@@ -25,6 +28,7 @@ __all__ = [
     "PlatformSetting",
     "Region",
     "Role",
+    "SearchDocument",
     "Session",
     "Timezone",
     "User",

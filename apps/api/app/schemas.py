@@ -79,6 +79,8 @@ class UserOut(BaseModel):
     created_at: datetime
     roles: list[RoleRef] = []
     permissions: list[str] = []
+    # The place the person chose (None when unset, or when it is no longer public).
+    home_place: dict | None = None
 
 
 class SessionOut(BaseModel):

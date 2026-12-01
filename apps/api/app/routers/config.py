@@ -12,6 +12,7 @@ from app.core.errors import ApiError, not_found
 from app.models import Country, FeatureFlag, PlatformSetting
 from app.models.base import utcnow
 from app.services.audit import audit
+from app.services.geoip import get_geoip
 from app.services.registry import (
     FEATURES,
     FEATURES_BY_KEY,
@@ -34,6 +35,8 @@ async def config(db: Db):
         "locales": list(LOCALES),
         "settings": {s.key: values[s.key] for s in SETTINGS if s.public},
         "features": [f.key for f in FEATURES if await is_enabled(db, f.key)],
+        # Whether "find my city from my internet address" can be offered (the setting is on and a database exists).
+        "ip_location": bool(values["discovery.ip_location"]) and get_geoip() is not None,
     }
 
 

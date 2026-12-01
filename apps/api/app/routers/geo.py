@@ -5,6 +5,7 @@ each needs its own permission. Nothing is seeded: administrators add what the pl
 something else uses can't be deleted (409 in_use); disable it instead.
 """
 
+import math
 import uuid
 import zoneinfo
 from datetime import datetime
@@ -12,16 +13,21 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Select, func, or_, select
 
+from app.core import ratelimit
+from app.core.config import get_settings
 from app.core.deps import Db, Principal, client_ip, require
 from app.core.errors import ApiError, not_found
 from app.models import City, Country, Currency, FeatureFlag, Region, Timezone
 from app.models.base import utcnow
 from app.routers.common import NamesIn, NamesPatch, like, page_bounds, paged
+from app.services import search
 from app.services.audit import audit
+from app.services.geoip import GeoIp, get_geoip
+from app.services.registry import get_setting
 
 public = APIRouter(tags=["geo"])
 admin = APIRouter(prefix="/admin", tags=["admin-geo"])
@@ -147,18 +153,115 @@ async def public_regions(code: str, db: Db):
 @public.get("/geo/countries/{code}/cities")
 async def public_cities(code: str, db: Db, region: uuid.UUID | None = None):
     c = await _public_country(db, code)
-    stmt = (
-        select(City)
-        .outerjoin(Region, Region.id == City.region_id)
-        .where(City.country_id == c.id, City.enabled, or_(City.region_id.is_(None), Region.enabled))
-        .order_by(City.sort_order, City.name_en)
-    )
+    stmt = search.visible_cities().where(City.country_id == c.id).order_by(City.sort_order, City.name_en)
     if region:
         stmt = stmt.where(City.region_id == region)
     return [
         {"id": x.id, "slug": x.slug, "region_id": x.region_id, "name_en": x.name_en, "name_fa": x.name_fa, "timezone": x.timezone}
         for x in (await db.execute(stmt)).scalars()
     ]
+
+
+@public.get("/geo/countries/{code}")
+async def public_country(code: Annotated[str, Path(pattern=r"^[A-Za-z]{2}$")], db: Db):
+    """One country's public page: names, currency, timezone, regions and the number of public cities."""
+    c = await _public_country(db, code)
+    cur = (await db.get(Currency, c.default_currency_id)) if c.default_currency_id else None
+    regions = (
+        await db.execute(select(Region).where(Region.country_id == c.id, Region.enabled).order_by(Region.sort_order, Region.name_en))
+    ).scalars()
+    cities = await db.scalar(select(func.count()).select_from(search.visible_cities().where(City.country_id == c.id).subquery()))
+    return {
+        "code": c.code,
+        "name_en": c.name_en,
+        "name_fa": c.name_fa,
+        "default_currency": cur.code if cur and cur.enabled else None,
+        "default_timezone": c.default_timezone,
+        "regions": [{"id": r.id, "code": r.code, "name_en": r.name_en, "name_fa": r.name_fa} for r in regions],
+        "cities": cities or 0,
+        "updated_at": c.updated_at,
+    }
+
+
+def city_public(city: City, country: Country, region: Region | None) -> dict:
+    return {
+        "id": city.id,
+        "slug": city.slug,
+        "name_en": city.name_en,
+        "name_fa": city.name_fa,
+        "timezone": city.timezone,
+        "latitude": float(city.latitude) if city.latitude is not None else None,
+        "longitude": float(city.longitude) if city.longitude is not None else None,
+        "country": {"code": country.code, "name_en": country.name_en, "name_fa": country.name_fa},
+        "region": {"id": region.id, "name_en": region.name_en, "name_fa": region.name_fa} if region else None,
+    }
+
+
+@public.get("/geo/countries/{code}/cities/{slug}")
+async def public_city(
+    code: Annotated[str, Path(pattern=r"^[A-Za-z]{2}$")],
+    slug: Annotated[str, Path(max_length=80, pattern=r"^[A-Za-z0-9-]+$")],
+    db: Db,
+):
+    row = (
+        await db.execute(
+            search.visible_cities().add_columns(Country, Region).where(Country.code == code.upper(), City.slug == slug.lower())
+        )
+    ).first()
+    if row is None:
+        raise not_found("City")
+    city, country, region = row
+    return city_public(city, country, region) | {"updated_at": city.updated_at}
+
+
+def haversine(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2
+    return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(a)))
+
+
+async def nearest(db, lat: float, lng: float, country: str | None = None) -> dict | None:
+    """The public city with coordinates nearest to (lat, lng), optionally within one country."""
+    stmt = search.visible_cities().add_columns(Country, Region).where(City.latitude.is_not(None), City.longitude.is_not(None))
+    if country:
+        stmt = stmt.where(Country.code == country)
+    best, best_d = None, None
+    for city, co, r in (await db.execute(stmt)).all():
+        d = haversine(lat, lng, float(city.latitude), float(city.longitude))
+        if best_d is None or d < best_d:
+            best, best_d = city_public(city, co, r), d
+    if best is None or best_d is None:
+        return None
+    return best | {"distance_km": round(best_d, 1)}
+
+
+@public.get("/geo/nearest")
+async def nearest_city(db: Db, lat: Annotated[float, Query(ge=-90, le=90)], lng: Annotated[float, Query(ge=-180, le=180)]):
+    """The public city nearest to the point the visitor's browser gave, with their consent. Nothing is stored."""
+    city = await nearest(db, lat, lng)
+    if city is None:
+        raise ApiError(404, "no_nearby_city", "No city with a location is available yet.")
+    return city
+
+
+@public.post("/geo/locate")
+async def locate_by_ip(request: Request, db: Db, reader: Annotated[GeoIp | None, Depends(get_geoip)]):
+    """An approximate city from the visitor's internet address, only when they ask for it (a deliberate POST). Uses a
+    local database; the address and the answer are neither stored nor logged."""
+    if reader is None or not await get_setting(db, "discovery.ip_location"):
+        raise ApiError(404, "geoip_unavailable", "Finding a city from the internet address isn't available.")
+    ip = client_ip(request) or ""
+    await ratelimit.hit(f"locate:{ip}", get_settings().rl_locate)
+    found = reader.lookup(ip)
+    country = None
+    if found is not None and found.country_code:
+        country = (await db.execute(select(Country).where(Country.code == found.country_code, Country.enabled))).scalar_one_or_none()
+    if found is None or country is None:
+        raise ApiError(404, "location_unknown", "We couldn't tell where this address is.")
+    city = None
+    if found.latitude is not None and found.longitude is not None:
+        city = await nearest(db, found.latitude, found.longitude, country.code)
+    return {"country": {"code": country.code, "name_en": country.name_en, "name_fa": country.name_fa}, "city": city}
 
 
 @public.get("/currencies")
@@ -291,6 +394,7 @@ async def create_country(body: CountryIn, request: Request, db: Db, p: Principal
     db.add(c)
     await db.flush()
     audit(db, "geo.country_created", actor_id=p.user.id, target_type="country", target_id=c.id, ip=client_ip(request), code=c.code)
+    await search.index_places(db, country_id=c.id)
     await db.commit()
     return await _country_full(db, c)
 
@@ -323,6 +427,7 @@ async def update_country(country_id: uuid.UUID, body: CountryPatch, request: Req
             code=c.code,
             changes=diff,
         )
+        await search.index_places(db, country_id=c.id)
         await db.commit()
     return await _country_full(db, c)
 
@@ -400,6 +505,7 @@ async def update_region(region_id: uuid.UUID, body: RegionPatch, request: Reques
     diff = _apply(r, body.model_dump(exclude_none=True))
     if diff:
         audit(db, "geo.region_updated", actor_id=p.user.id, target_type="region", target_id=r.id, ip=client_ip(request), changes=diff)
+        await search.index_places(db, region_id=r.id)
         await db.commit()
     cities = await db.scalar(select(func.count(City.id)).where(City.region_id == r.id))
     return region_out(r, cities=cities)
@@ -505,6 +611,7 @@ async def create_city(country_id: uuid.UUID, body: CityIn, request: Request, db:
     audit(
         db, "geo.city_created", actor_id=p.user.id, target_type="city", target_id=x.id, ip=client_ip(request), country=c.code, slug=x.slug
     )
+    await search.index_places(db, city_id=x.id)
     await db.commit()
     return city_out(x)
 
@@ -532,6 +639,7 @@ async def update_city(city_id: uuid.UUID, body: CityPatch, request: Request, db:
     diff = _apply(x, changes)
     if diff:
         audit(db, "geo.city_updated", actor_id=p.user.id, target_type="city", target_id=x.id, ip=client_ip(request), changes=jsonish(diff))
+        await search.index_places(db, city_id=x.id)
         await db.commit()
     return city_out(x)
 

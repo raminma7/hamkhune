@@ -35,6 +35,8 @@ CATALOGUE: tuple[Permission, ...] = (
     Permission("reports.manage", "moderation", sensitive=True),
     Permission("notifications.send", "notifications"),
     Permission("email_log.read", "notifications", sensitive=True),
+    Permission("homepage.manage", "discovery"),
+    Permission("search.manage", "discovery"),
 )
 
 KEYS: frozenset[str] = frozenset(p.key for p in CATALOGUE)
@@ -116,6 +118,8 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "reports.manage",
             "notifications.send",
             "email_log.read",
+            "homepage.manage",
+            "search.manage",
         ),
     ),
     SystemRole(

@@ -13,7 +13,9 @@ from app.core.db import SessionLocal
 from app.core.security import hash_password, password_problem
 from app.models import Role, User, UserRole
 from app.models.base import utcnow
+from app.services.homepage import sync_sections
 from app.services.permissions import MEMBER, SUPER_ADMIN, SYSTEM_ROLES
+from app.services.search import PLACE_KINDS, reindex
 
 
 async def seed() -> None:
@@ -28,7 +30,12 @@ async def seed() -> None:
             role.description_en, role.description_fa = sr.description_en, sr.description_fa
             role.is_system = True
             role.permissions = list(sr.permissions)
+        await sync_sections(db)
         await db.flush()
+        # Places are few, so their search documents are rebuilt on every start (other kinds: the admin's
+        # "Rebuild search index", or as they change).
+        for kind in PLACE_KINDS:
+            await reindex(db, kind)
 
         if s.admin_email and s.admin_password:
             problem = password_problem(s.admin_password)
