@@ -1,0 +1,1473 @@
+# Hamkhuneh (هم‌خونه) — Global Iranian Community Platform — Project Plan
+
+## 1. Project Vision
+
+Build a comprehensive global community and discovery platform specifically for Iranians living outside Iran.
+
+The platform should help people discover Iranian businesses, Persian-speaking professional services, concerts, celebrations, cultural events, and local communities based on their country and city.
+
+The long-term vision is to become the primary destination for Iranians worldwide to discover local services, attend events, support Iranian businesses, and connect with their communities.
+
+The platform must provide value to three main groups:
+
+- Individuals looking for Iranian businesses, services, and events.
+- Business owners looking to attract customers and grow their businesses.
+- Event organizers looking to promote events and sell tickets.
+
+The platform must be capable of operating internationally without requiring architectural changes for each new country or city.
+
+The current objective is to implement the complete platform before making commercial launch, pricing, marketing, or customer acquisition decisions.
+
+---
+
+## 2. Core Business Principles
+
+- Public browsing must always be free.
+- Visitors must be able to browse without registration.
+- Basic business listings must remain free.
+- Basic event publishing must remain free.
+- Revenue must come from optional paid services.
+- Business verification must remain independent of paid membership.
+- Sponsored content must be clearly identified.
+- Support multiple countries, cities, currencies, and timezones.
+- All functionality must be available in English and Persian.
+- Commercial rules must be configurable by administrators.
+- Prioritize security, privacy, reliability, and community trust.
+- Implement the complete platform, not only an MVP.
+- Do not assume any commercial launch strategy.
+
+---
+
+## 3. Language and Localization
+
+The entire platform must be fully bilingual from the beginning:
+
+- English — Left-to-right (LTR).
+- Persian / Farsi — Right-to-left (RTL).
+
+Bilingual support is a mandatory core requirement throughout every implementation phase.
+
+### Localization Requirements
+
+- All public pages must support both languages.
+- All user dashboards must support both languages.
+- Business owner and event organizer dashboards must support both languages.
+- The entire administration dashboard must support both languages.
+- Navigation, buttons, forms, labels, and validation messages must be translatable.
+- Notifications and email templates must support both languages.
+- Users must be able to switch languages at any time.
+- Language preferences must persist across sessions.
+- Layout direction must automatically adapt to the selected language.
+- Business and event content must support separate English and Persian values.
+- User-generated content may be submitted in either language without requiring both.
+- Categories, countries, cities, and platform-managed content must support both languages.
+- Search must work with English and Persian content.
+- Persian search must support character normalization and common spelling variations.
+- Support localized dates, numbers, currencies, and time formats.
+- Support Gregorian and Persian calendar presentation where appropriate.
+- Public pages must support multilingual SEO.
+- Missing content translations must use an appropriate fallback.
+- Do not automatically translate user-generated content without consent.
+- Do not hardcode user-facing interface text.
+
+A feature is not considered complete until it works correctly in both languages and layout directions.
+
+---
+
+## 4. User Roles and Permissions
+
+A single account must be able to have multiple roles and manage multiple businesses or events.
+
+Permissions must be enforced at the server level.
+
+### Guest
+
+- Browse businesses and events without registration.
+- Search and filter content.
+- Select a country and city.
+- View business profiles and event details.
+- Access publicly available contact information.
+- Share businesses and events.
+
+### Registered Member
+
+- Manage personal profile and preferences.
+- Save favorite businesses and events.
+- Submit reviews and ratings.
+- Follow businesses and event organizers.
+- Receive relevant notifications.
+- Report incorrect or inappropriate content.
+- Purchase and manage event tickets.
+- Manage personal orders and payment history.
+
+### Business Owner
+
+- Create and manage multiple businesses.
+- Claim existing unclaimed business listings.
+- Update business information.
+- Manage opening hours, services, and contact information.
+- Upload images and promotional content.
+- Respond to customer reviews.
+- Publish special offers.
+- Purchase memberships and promotional placements.
+- Manage subscriptions and payments.
+- View business performance statistics.
+
+### Event Organizer
+
+- Create and manage multiple events.
+- Manage organizer profiles.
+- Publish free and paid events.
+- Add external ticket purchase links.
+- Sell tickets directly through the platform.
+- Promote events through paid placements.
+- Manage attendees and event check-ins.
+- View event statistics and financial reports.
+- Manage refunds and payouts.
+
+### Administrator
+
+- Manage users, roles, and permissions.
+- Manage businesses, organizers, and events.
+- Approve and moderate content.
+- Manage ownership claims and verification requests.
+- Manage reports and reviews.
+- Configure pricing, memberships, and commissions.
+- Manage advertisements and promotional placements.
+- Manage transactions, refunds, and payouts.
+- Monitor revenue and platform performance.
+- Manage platform-wide settings.
+
+Support granular administrative permissions so responsibilities can be assigned without granting unrestricted access.
+
+---
+
+## 5. Monetization Strategy
+
+The platform must support a flexible freemium business model.
+
+Core discovery features remain free, while businesses and event organizers can purchase optional services.
+
+All commercial features must be configurable and individually enabled or disabled through the administration dashboard.
+
+### 5.1 Free Business Listings
+
+Every eligible business should be able to create a basic listing without payment.
+
+Free listing capabilities may include:
+
+- Business name and description.
+- Category and services.
+- Location and address.
+- Contact information.
+- Opening hours.
+- Images.
+- Website and social media links.
+- Customer reviews and ratings.
+- Standard search visibility.
+
+Administrators must be able to configure listing limits and available features.
+
+Free listings must not expire simply because the owner does not purchase a membership.
+
+### 5.2 Paid Business Memberships
+
+Support configurable paid membership plans.
+
+Possible membership benefits include:
+
+- Additional images and media.
+- Enhanced business profiles.
+- Advanced performance statistics.
+- Special offers and promotions.
+- Increased visibility.
+- Additional profile functionality.
+- Promotional opportunities.
+
+Requirements:
+
+- Support multiple membership tiers.
+- Support monthly and yearly subscriptions.
+- Allow administrators to create and modify plans.
+- Allow configurable feature limits.
+- Associate memberships with individual businesses.
+- Support upgrades, downgrades, and cancellations.
+- Automatically return expired memberships to the free plan.
+
+Do not create predefined paid membership prices or commercial packages.
+
+### 5.3 Featured Business Placements
+
+Allow businesses to purchase additional visibility in:
+
+- Homepage sections.
+- Country pages.
+- City pages.
+- Category pages.
+- Sponsored search results.
+- Other configurable promotional areas.
+
+Support configurable placement availability, duration, location targeting, pricing, and display priority.
+
+Sponsored listings must be clearly labeled.
+
+### 5.4 Event Promotion
+
+Allow event organizers to purchase promotional services.
+
+Possible promotional placements include:
+
+- Homepage sections.
+- Featured event sections.
+- Country-specific pages.
+- City-specific pages.
+- Category-specific pages.
+- Newsletters.
+- Relevant user notifications.
+
+Publishing standard events must remain free.
+
+### 5.5 Ticket Sales Commission
+
+The platform must support commission-based revenue from native ticket sales.
+
+Administrators must be able to configure:
+
+- Percentage-based commissions.
+- Fixed transaction fees.
+- Combined commission models.
+- Country-specific commissions.
+- Organizer-specific commission agreements.
+- Applicable payment processing fees.
+- Commission calculation rules.
+
+All applicable fees must be clearly communicated before transactions are completed.
+
+No commission rate should be predefined.
+
+### 5.6 Advertising and Sponsorships
+
+Support additional commercial opportunities:
+
+- Sponsored advertisements.
+- Corporate partnerships.
+- Newsletter sponsorships.
+- Seasonal advertising.
+- Sponsored cultural events.
+- Location-specific advertising.
+- Category-specific advertising.
+- Business lead generation where appropriate.
+
+### 5.7 Commercial Configuration
+
+Administrators must be able to configure:
+
+- Membership plans and benefits.
+- Membership prices.
+- Listing limitations.
+- Advertising prices.
+- Promotion packages.
+- Ticketing commissions.
+- Supported currencies.
+- Billing intervals.
+- Country-specific pricing.
+- Discount codes.
+- Optional free trials.
+- Promotional campaign rules.
+- Feature availability.
+
+The platform may support discounts and promotional offers as configurable functionality.
+
+However, no initial offers, automatic discounts, free premium memberships, or early customer incentives should be created or activated by default.
+
+All commercial decisions will be made by the platform owner after development is completed.
+
+---
+
+# Implementation Phases
+
+## Phase 1 — Platform Foundation
+
+Establish the core functionality required by all future modules.
+
+Phase 1 is delivered in two parts so each can be built, tested in both languages and reviewed on its own.
+
+### Phase 1A — Core platform, identity and bilingual interface
+
+- [ ] Repository skeleton, local stack (docker-compose), CI, separate dev/test/production configuration.
+- [ ] Hamkhuneh design system ported to the web app (tokens, stylesheet, core components, app shell).
+- [ ] English and Persian localization.
+- [ ] Automatic RTL and LTR handling.
+- [ ] Persistent language preferences.
+- [ ] User registration and authentication.
+- [ ] Email verification.
+- [ ] Password recovery.
+- [ ] Account and profile management.
+- [ ] Account security and session management.
+- [ ] Multiple roles per account.
+- [ ] Granular role-based permissions.
+- [ ] Email communication infrastructure.
+- [ ] Administrative activity logging.
+- [ ] Basic administration functionality (users, roles and permissions, activity log).
+
+### Phase 1B — Platform configuration and shared infrastructure
+
+- [ ] Country, region, and city management.
+- [ ] Currency management.
+- [ ] Timezone management.
+- [ ] Media upload and management.
+- [ ] Platform-wide settings.
+- [ ] Feature enablement and disablement.
+- [ ] Content moderation infrastructure.
+- [ ] Notification infrastructure.
+- [ ] Administration screens for all of the above.
+
+### Expected Outcome
+
+A secure, bilingual, and extensible foundation capable of supporting all future platform modules and international operation.
+
+---
+
+## Phase 2 — Public Website and Discovery
+
+Build the main public-facing experience.
+
+### Homepage
+
+- [ ] Country and city selector.
+- [ ] Main search functionality.
+- [ ] Popular business categories.
+- [ ] Featured businesses.
+- [ ] Recently added businesses.
+- [ ] Upcoming events.
+- [ ] Featured events.
+- [ ] Popular cities.
+- [ ] Business registration entry point.
+- [ ] Event publishing entry point.
+- [ ] Configurable homepage content sections.
+
+Administrators should be able to control relevant homepage content and section availability.
+
+### Search and Filtering
+
+Users should be able to search by:
+
+- Business name.
+- Event name.
+- Organizer name.
+- Category.
+- Keywords.
+- Country.
+- Region.
+- City.
+- Date range.
+- Supported languages.
+- Verification status.
+- Distance where location data is available.
+
+Search requirements:
+
+- [ ] English and Persian search.
+- [ ] Persian text normalization.
+- [ ] Search suggestions.
+- [ ] Relevant result ranking.
+- [ ] Configurable sorting.
+- [ ] Location-based filtering.
+- [ ] Search pagination.
+- [ ] Clearly labeled sponsored results.
+- [ ] Appropriate empty-result handling.
+
+Sponsored content must not make unrelated results appear relevant.
+
+### Geographic Discovery
+
+- [ ] Dedicated country pages.
+- [ ] Dedicated city pages.
+- [ ] Location-specific business listings.
+- [ ] Location-specific events.
+- [ ] Persistent location preferences.
+- [ ] Optional location detection with consent.
+- [ ] Ability to explore other cities without changing saved preferences.
+- [ ] Map-based discovery.
+- [ ] Location-specific search engine optimization.
+
+### Expected Outcome
+
+Visitors can easily discover relevant businesses, services, and events anywhere in the supported geographic locations without creating an account.
+
+---
+
+## Phase 3 — Business Directory
+
+Build a comprehensive directory of Iranian businesses and Persian-speaking professional services.
+
+### Business Categories
+
+Support configurable categories and subcategories, including:
+
+- Restaurants and cafes.
+- Grocery stores.
+- Healthcare professionals.
+- Legal services.
+- Immigration services.
+- Real estate.
+- Beauty and wellness.
+- Education.
+- Travel services.
+- Financial services.
+- Professional services.
+- Construction and home services.
+- Automotive services.
+- Retail stores.
+- Online businesses.
+
+Administrators must be able to create, edit, translate, reorder, and disable categories.
+
+### Business Profiles
+
+Each business should support:
+
+- [ ] Business name.
+- [ ] English and Persian descriptions.
+- [ ] Logo and cover image.
+- [ ] Image gallery.
+- [ ] Categories and subcategories.
+- [ ] Products and services.
+- [ ] Country, city, and address.
+- [ ] Map location.
+- [ ] Phone number.
+- [ ] Email address.
+- [ ] Website.
+- [ ] Social media links.
+- [ ] Opening hours.
+- [ ] Holiday opening hours.
+- [ ] Supported languages.
+- [ ] Service areas.
+- [ ] Physical, online, or hybrid business type.
+- [ ] Multiple business locations where applicable.
+- [ ] Special offers.
+- [ ] Reviews and ratings.
+- [ ] Verification status.
+- [ ] Membership status.
+- [ ] Business sharing functionality.
+
+### Business Ownership
+
+- [ ] Allow owners to create multiple businesses.
+- [ ] Allow administrators to create unclaimed listings.
+- [ ] Allow owners to claim existing listings.
+- [ ] Implement ownership verification.
+- [ ] Detect and review duplicate listings.
+- [ ] Support verified ownership transfers.
+- [ ] Support multiple authorized business managers.
+- [ ] Support permanent and temporary closure statuses.
+- [ ] Allow owners to report incorrect business information.
+
+Administrators may create unclaimed listings using appropriate publicly available business information.
+
+Ownership verification must remain independent of paid membership.
+
+### Business Owner Dashboard
+
+- [ ] Manage business information.
+- [ ] Manage business locations.
+- [ ] Manage images and media.
+- [ ] Manage opening hours.
+- [ ] Manage products and services.
+- [ ] Manage authorized team members.
+- [ ] Respond to reviews.
+- [ ] Manage special offers.
+- [ ] View business statistics.
+- [ ] Manage memberships.
+- [ ] Purchase promotional placements.
+- [ ] View invoices and payment history.
+
+### Reviews and Ratings
+
+- [ ] Registered users can submit reviews.
+- [ ] Users can edit or delete their own reviews.
+- [ ] Business owners can respond to reviews.
+- [ ] Users can report inappropriate reviews.
+- [ ] Administrators can moderate reviews.
+- [ ] Prevent spam and duplicate reviews.
+- [ ] Prevent rating manipulation.
+- [ ] Maintain review moderation history.
+
+Business owners must not be able to directly delete legitimate negative reviews.
+
+### Special Offers
+
+- [ ] Create business-specific offers.
+- [ ] Configure offer start and end dates.
+- [ ] Configure offer terms and conditions.
+- [ ] Display active offers on business profiles.
+- [ ] Automatically expire outdated offers.
+- [ ] Support optional discount or redemption codes.
+
+### Expected Outcome
+
+A complete business directory where businesses can manage their presence, promote services, build trust, and reach potential customers.
+
+---
+
+## Phase 4 — Events and Cultural Activities
+
+Build a comprehensive event discovery and publishing system.
+
+### Event Categories
+
+- Concerts.
+- Nowruz celebrations.
+- Yalda celebrations.
+- Cultural festivals.
+- Parties.
+- Exhibitions.
+- Workshops.
+- Networking events.
+- Community gatherings.
+- Educational events.
+- Theater and artistic performances.
+- Sports and recreational events.
+
+Event categories must be configurable and translatable.
+
+### Event Details
+
+Each event should support:
+
+- [ ] Event title.
+- [ ] English and Persian descriptions.
+- [ ] Cover image and gallery.
+- [ ] Event category.
+- [ ] Organizer information.
+- [ ] Artists and performers.
+- [ ] Start and end date.
+- [ ] Start and end time.
+- [ ] Local timezone.
+- [ ] Country and city.
+- [ ] Venue name and address.
+- [ ] Map location.
+- [ ] Event capacity.
+- [ ] Free or paid event status.
+- [ ] Ticket prices and currencies.
+- [ ] External ticket purchase links.
+- [ ] Native ticketing configuration.
+- [ ] Age restrictions where applicable.
+- [ ] Accessibility information.
+- [ ] Contact information.
+- [ ] Event cancellation policy.
+- [ ] Event status.
+- [ ] Featured promotion status.
+- [ ] Sharing functionality.
+
+### Event Discovery
+
+- [ ] Upcoming events.
+- [ ] Calendar view.
+- [ ] Country-based event discovery.
+- [ ] City-based event discovery.
+- [ ] Category filters.
+- [ ] Date filters.
+- [ ] Free and paid event filters.
+- [ ] Featured events.
+- [ ] Related events.
+- [ ] Save and share functionality.
+- [ ] Seasonal event collections.
+
+### Organizer Profiles
+
+- [ ] Organizer name and description.
+- [ ] Profile images.
+- [ ] Contact information.
+- [ ] Website and social media links.
+- [ ] Upcoming events.
+- [ ] Previous events.
+- [ ] Verification status.
+- [ ] Organizer followers.
+
+### Organizer Dashboard
+
+Organizers should be able to:
+
+- Create and edit events.
+- Save unpublished drafts.
+- Submit events for approval.
+- Publish approved events.
+- Duplicate previous events.
+- Manage recurring events.
+- Reschedule or cancel events.
+- Promote events.
+- Manage external ticket purchase links.
+- Manage native ticketing.
+- View event performance statistics.
+- Manage authorized organizer team members.
+
+Past events should be archived automatically rather than deleted.
+
+Canceled, postponed, and rescheduled events must clearly display their current status.
+
+### Expected Outcome
+
+A complete event discovery and management system supporting cultural activities, concerts, celebrations, and both external and native ticket sales.
+
+---
+
+## Phase 5 — Administration and Trust
+
+Build comprehensive administration and moderation functionality.
+
+### Administration Modules
+
+- [ ] Administrative overview.
+- [ ] User management.
+- [ ] Role and permission management.
+- [ ] Business management.
+- [ ] Event management.
+- [ ] Organizer management.
+- [ ] Country and city management.
+- [ ] Category management.
+- [ ] Translation management.
+- [ ] Media management.
+- [ ] Business ownership claims.
+- [ ] Verification requests.
+- [ ] Review moderation.
+- [ ] User reports.
+- [ ] Duplicate content management.
+- [ ] Account suspension.
+- [ ] Homepage content management.
+- [ ] Platform settings.
+- [ ] Feature availability management.
+- [ ] Administrative activity logs.
+
+### Content Statuses
+
+Support appropriate publishing statuses:
+
+- Draft.
+- Pending approval.
+- Published.
+- Rejected.
+- Suspended.
+- Archived.
+
+Event lifecycle statuses must be managed separately:
+
+- Upcoming.
+- Ongoing.
+- Completed.
+- Postponed.
+- Rescheduled.
+- Canceled.
+
+### Moderation and Verification
+
+- [ ] Business ownership verification.
+- [ ] Organizer verification.
+- [ ] Business approval workflows.
+- [ ] Event approval workflows.
+- [ ] Review moderation workflows.
+- [ ] Configurable moderation requirements.
+- [ ] Content reporting.
+- [ ] Rejection reasons.
+- [ ] Moderation history.
+- [ ] Appeal or correction requests.
+- [ ] Suspicious activity management.
+- [ ] Spam prevention.
+- [ ] Fraud prevention.
+
+### Administrative Security
+
+- [ ] Granular administrative permissions.
+- [ ] Restricted access to sensitive information.
+- [ ] Administrative activity tracking.
+- [ ] Confirmation for destructive actions.
+- [ ] Audit logs for important changes.
+- [ ] Secure administrative authentication.
+
+Basic moderation must be implemented alongside business and event publishing rather than postponed entirely to this phase.
+
+### Expected Outcome
+
+Administrators can manage the entire platform, maintain content quality, prevent abuse, and enforce platform policies without directly modifying stored data.
+
+---
+
+## Phase 6 — Monetization and Subscriptions
+
+Implement the complete commercial infrastructure.
+
+### Membership Management
+
+- [ ] Configurable free and paid membership plans.
+- [ ] Multiple membership tiers.
+- [ ] Configurable membership benefits.
+- [ ] Configurable feature limitations.
+- [ ] Monthly and yearly subscriptions.
+- [ ] Optional free trial functionality.
+- [ ] Subscription upgrades.
+- [ ] Subscription downgrades.
+- [ ] Subscription cancellation.
+- [ ] Membership expiration.
+- [ ] Renewal notifications.
+- [ ] Payment history.
+- [ ] Invoices.
+- [ ] Failed renewal handling.
+- [ ] Configurable grace periods.
+
+Expired premium memberships must return to the free plan without deleting business listings.
+
+### Advertising and Promotions
+
+- [ ] Featured business placements.
+- [ ] Featured event placements.
+- [ ] Country-specific advertising.
+- [ ] City-specific advertising.
+- [ ] Category-specific advertising.
+- [ ] Homepage advertising.
+- [ ] Newsletter sponsorships.
+- [ ] Configurable campaign durations.
+- [ ] Placement availability.
+- [ ] Advertisement approval workflows.
+- [ ] Advertisement performance statistics.
+- [ ] Automatic campaign expiration.
+- [ ] Configurable placement limits.
+- [ ] Campaign scheduling.
+
+### Discount and Promotion Management
+
+- [ ] Configurable discount codes.
+- [ ] Fixed and percentage-based discounts.
+- [ ] Usage limitations.
+- [ ] Expiration dates.
+- [ ] Eligibility rules.
+- [ ] Optional trial periods.
+- [ ] Campaign enablement and disablement.
+
+Do not create or activate any promotional campaigns by default.
+
+### Payment Management
+
+- [ ] Secure payment processing.
+- [ ] Multiple currencies.
+- [ ] Payment confirmation.
+- [ ] Failed payment handling.
+- [ ] Refund management.
+- [ ] Transaction records.
+- [ ] Payment reconciliation.
+- [ ] Applicable tax and invoicing requirements.
+- [ ] Prevention of duplicate charges.
+- [ ] Payment dispute handling.
+- [ ] Subscription payment management.
+
+Paid features must activate only after verified payment confirmation or an explicitly authorized administrative action.
+
+### Commercial Administration
+
+Administrators must be able to manage:
+
+- Membership plans.
+- Feature availability.
+- Pricing.
+- Billing intervals.
+- Advertisements.
+- Promotional packages.
+- Discounts.
+- Subscriptions.
+- Refunds.
+- Transactions.
+- Tax-related configuration.
+- Supported currencies.
+
+Do not hardcode commercial prices, membership benefits, fees, or commission rates.
+
+### Expected Outcome
+
+A complete commercial infrastructure capable of generating revenue through subscriptions, advertisements, and paid promotions whenever the platform owner decides to activate them.
+
+---
+
+## Phase 7 — Native Ticketing System
+
+Allow event organizers to sell tickets directly through the platform.
+
+Native ticketing is a required part of the complete platform and must not be treated as an optional future feature.
+
+### Ticket Management
+
+- [ ] Multiple ticket types.
+- [ ] Configurable ticket prices.
+- [ ] Ticket quantities.
+- [ ] Early-bird ticket functionality.
+- [ ] VIP ticket functionality.
+- [ ] Free and paid tickets.
+- [ ] Discount codes.
+- [ ] Sales start and end dates.
+- [ ] Ticket availability management.
+- [ ] Purchase limits.
+- [ ] Ticket reservation expiration.
+- [ ] Prevention of ticket overselling.
+- [ ] Configurable ticket fees.
+- [ ] Event capacity management.
+- [ ] Sold-out status.
+
+### Customer Experience
+
+- [ ] Secure checkout.
+- [ ] Clear ticket price and fee breakdown.
+- [ ] Order confirmation.
+- [ ] Digital tickets.
+- [ ] Unique QR codes.
+- [ ] Personal ticket history.
+- [ ] Ticket delivery by email.
+- [ ] Downloadable tickets.
+- [ ] Cancellation requests.
+- [ ] Refund requests.
+- [ ] Event update notifications.
+- [ ] Event cancellation notifications.
+
+### Organizer Features
+
+- [ ] Ticket sales dashboard.
+- [ ] Attendee management.
+- [ ] QR code validation.
+- [ ] Check-in management.
+- [ ] Prevention of duplicate ticket check-ins.
+- [ ] Ticket sales reports.
+- [ ] Attendee exports.
+- [ ] Revenue reports.
+- [ ] Refund management.
+- [ ] Event capacity monitoring.
+
+### Financial Management
+
+- [ ] Configurable platform commissions.
+- [ ] Fixed and percentage-based fees.
+- [ ] Organizer payouts.
+- [ ] Organizer identity verification where required.
+- [ ] Refund calculations.
+- [ ] Transaction records.
+- [ ] Payment dispute handling.
+- [ ] Financial reconciliation.
+- [ ] Payout status tracking.
+- [ ] Organizer financial statements.
+- [ ] Applicable tax and consumer protection requirements.
+
+Actual payment and payout availability must depend on supported countries, providers, and applicable legal requirements.
+
+### Ticketing Security
+
+- [ ] Prevent ticket duplication.
+- [ ] Prevent unauthorized ticket access.
+- [ ] Prevent duplicate purchases caused by repeated requests.
+- [ ] Validate ticket ownership.
+- [ ] Maintain ticket validation history.
+- [ ] Protect attendee information.
+- [ ] Handle concurrent purchases safely.
+
+### Expected Outcome
+
+A complete and secure ticketing marketplace supporting ticket sales, customer orders, event attendance, organizer payouts, and configurable commission-based revenue.
+
+---
+
+## Phase 8 — Community and User Engagement
+
+Introduce functionality that encourages users to return and interact with the platform regularly.
+
+### User Engagement
+
+- [ ] Favorite businesses.
+- [ ] Favorite events.
+- [ ] Follow businesses.
+- [ ] Follow event organizers.
+- [ ] Personalized recommendations.
+- [ ] Upcoming event reminders.
+- [ ] City-specific notifications.
+- [ ] Weekly newsletters.
+- [ ] Business discounts and offers.
+- [ ] Referral functionality.
+- [ ] Community announcements.
+- [ ] Seasonal event collections.
+- [ ] Local community groups.
+
+### Community Groups
+
+- [ ] Country-based groups.
+- [ ] City-based groups.
+- [ ] Group membership.
+- [ ] Group announcements.
+- [ ] Group discussions.
+- [ ] Group moderation.
+- [ ] Community reporting.
+- [ ] Group privacy settings.
+- [ ] Administrative controls.
+
+### Notification System
+
+Support notifications for:
+
+- Upcoming events.
+- Saved event reminders.
+- Event rescheduling and cancellation.
+- New events from followed organizers.
+- Updates from followed businesses.
+- Business offers.
+- Ownership claim updates.
+- Content approval and rejection.
+- Subscription renewals.
+- Payment confirmations.
+- Ticket purchases.
+- Refund and payout updates.
+- Administrative announcements.
+
+### Notification Preferences
+
+Users must be able to control:
+
+- Preferred language.
+- Preferred countries and cities.
+- Favorite categories.
+- Event reminders.
+- Business promotions.
+- Newsletter subscriptions.
+- Marketing consent.
+- Notification channels.
+- Notification frequency.
+
+Marketing communications must respect consent and unsubscribe preferences.
+
+### Expected Outcome
+
+A regularly used community platform rather than a static directory of businesses and events.
+
+---
+
+## Phase 9 — Analytics and Business Intelligence
+
+Build comprehensive analytics for administrators, business owners, and event organizers.
+
+### Platform Analytics
+
+- [ ] Total registered users.
+- [ ] Active users.
+- [ ] Returning users.
+- [ ] User retention.
+- [ ] New businesses.
+- [ ] New events.
+- [ ] Active organizers.
+- [ ] Most popular countries and cities.
+- [ ] Most popular categories.
+- [ ] Search behavior.
+- [ ] Search conversion rates.
+- [ ] Revenue growth.
+- [ ] Membership conversion rates.
+- [ ] Content engagement.
+
+### Business Analytics
+
+- [ ] Profile views.
+- [ ] Contact interactions.
+- [ ] Phone number clicks.
+- [ ] Website clicks.
+- [ ] Map and direction interactions.
+- [ ] Search appearances.
+- [ ] Advertisement performance.
+- [ ] Special offer engagement.
+- [ ] Favorite counts.
+- [ ] Follower counts.
+- [ ] Review statistics.
+
+### Event Analytics
+
+- [ ] Event page views.
+- [ ] External ticket purchase link clicks.
+- [ ] Saved events.
+- [ ] Event shares.
+- [ ] Promotion performance.
+- [ ] Ticket sales.
+- [ ] Ticket revenue.
+- [ ] Attendance statistics.
+- [ ] Refund statistics.
+- [ ] Sales conversion rates.
+
+### Financial Analytics
+
+- [ ] Monthly recurring revenue.
+- [ ] Membership revenue.
+- [ ] Advertising revenue.
+- [ ] Event promotion revenue.
+- [ ] Ticketing commission revenue.
+- [ ] Refund totals.
+- [ ] Failed payments.
+- [ ] Organizer payouts.
+- [ ] Subscription cancellations.
+- [ ] Revenue by country and city.
+- [ ] Revenue by commercial feature.
+
+### Reporting
+
+- [ ] Configurable date ranges.
+- [ ] Country and city filters.
+- [ ] Business and event filters.
+- [ ] Historical comparisons.
+- [ ] Exportable reports.
+- [ ] Appropriate data visualization.
+- [ ] Role-specific reporting permissions.
+
+### Privacy Requirements
+
+- Collect only necessary analytics data.
+- Respect user privacy preferences.
+- Prevent unauthorized access.
+- Avoid exposing sensitive personal information.
+- Business owners must only access their own business analytics.
+- Organizers must only access their own event analytics.
+- Financial reports must respect currency differences.
+- Clearly define how analytics and financial metrics are calculated.
+
+### Expected Outcome
+
+Provide measurable value to businesses and organizers while helping administrators understand platform activity and financial performance.
+
+---
+
+## Phase 10 — Internationalization and Geographic Management
+
+Ensure the complete platform can operate across multiple countries without requiring custom development for each location.
+
+### Geographic Management
+
+- [ ] Enable or disable individual countries.
+- [ ] Enable or disable individual cities.
+- [ ] Manage geographic hierarchies.
+- [ ] Support country-specific categories where needed.
+- [ ] Support localized country and city names.
+- [ ] Support country-specific address formats.
+- [ ] Support international phone number formats.
+- [ ] Support location-specific content.
+
+### Commercial Localization
+
+- [ ] Country-specific currencies.
+- [ ] Country-specific membership prices.
+- [ ] Country-specific advertisement prices.
+- [ ] Country-specific ticketing fees.
+- [ ] Country-specific tax configuration.
+- [ ] Country-specific payment availability.
+- [ ] Country-specific feature availability.
+- [ ] Country-specific commercial policies.
+
+### International Operation
+
+- [ ] Correct timezone handling.
+- [ ] Localized date and time presentation.
+- [ ] International payment compatibility.
+- [ ] Geographic access restrictions where required.
+- [ ] Country-specific legal document support.
+- [ ] Configurable regional requirements.
+
+The platform must not assume a specific initial country, city, currency, or commercial market.
+
+### Expected Outcome
+
+An internationally capable platform with geographic and commercial configuration managed through the administration dashboard.
+
+---
+
+## Phase 11 — Security, Privacy and Compliance
+
+Implement comprehensive security and privacy functionality throughout the entire platform.
+
+Security must be addressed during every phase, with this phase providing a complete final review.
+
+### Security
+
+- [ ] Secure authentication.
+- [ ] Session management.
+- [ ] Rate limiting.
+- [ ] Abuse prevention.
+- [ ] Input validation.
+- [ ] Secure media uploads.
+- [ ] Protection against unauthorized resource access.
+- [ ] Protection against common application vulnerabilities.
+- [ ] Secure handling of sensitive information.
+- [ ] Secure payment confirmation.
+- [ ] Administrative audit logs.
+- [ ] Suspicious activity monitoring.
+- [ ] Account recovery protection.
+
+### Privacy
+
+- [ ] Privacy policy management.
+- [ ] Terms and conditions management.
+- [ ] Cookie preferences.
+- [ ] Marketing consent management.
+- [ ] Personal data export.
+- [ ] Account deletion requests.
+- [ ] Data retention configuration.
+- [ ] Consent history.
+- [ ] Notification preference management.
+- [ ] Location permission management.
+
+### Compliance
+
+- [ ] Support applicable GDPR requirements.
+- [ ] Support applicable consumer protection requirements.
+- [ ] Support country-specific legal requirements.
+- [ ] Support applicable tax and invoicing requirements.
+- [ ] Support payment provider compliance requirements.
+- [ ] Support organizer verification requirements.
+- [ ] Support configurable refund and cancellation policies.
+
+Legal and financial requirements must be validated before commercial activation in each applicable jurisdiction.
+
+### Expected Outcome
+
+A secure and privacy-conscious platform with the necessary controls for international operation.
+
+---
+
+## Phase 12 — Testing and Production Readiness
+
+Complete all testing, integration, and operational requirements.
+
+### Functional Testing
+
+- [ ] User authentication.
+- [ ] Account management.
+- [ ] User roles and permissions.
+- [ ] Business registration and management.
+- [ ] Business ownership claims.
+- [ ] Event publishing and management.
+- [ ] Search and filtering.
+- [ ] Reviews and ratings.
+- [ ] Administration workflows.
+- [ ] Membership management.
+- [ ] Subscription management.
+- [ ] Advertising and promotions.
+- [ ] Payment processing.
+- [ ] Native ticketing.
+- [ ] Refunds and payouts.
+- [ ] Community functionality.
+- [ ] Notifications.
+- [ ] Analytics and reporting.
+
+### Technical Testing
+
+- [ ] Unit testing.
+- [ ] Integration testing.
+- [ ] End-to-end testing.
+- [ ] Authorization testing.
+- [ ] Security testing.
+- [ ] Performance testing.
+- [ ] Concurrent transaction testing.
+- [ ] Data integrity testing.
+- [ ] Payment failure testing.
+- [ ] Error recovery testing.
+- [ ] Mobile and desktop testing.
+- [ ] Accessibility testing.
+
+### Bilingual Testing
+
+- [ ] English language testing.
+- [ ] Persian language testing.
+- [ ] LTR layout testing.
+- [ ] RTL layout testing.
+- [ ] Multilingual search testing.
+- [ ] Translation completeness.
+- [ ] Language fallback testing.
+- [ ] Localized email testing.
+- [ ] Localized notification testing.
+- [ ] Currency and date formatting testing.
+
+### Production Readiness
+
+- [ ] Data backup procedures.
+- [ ] Data recovery procedures.
+- [ ] Error monitoring.
+- [ ] Security monitoring.
+- [ ] Application logging.
+- [ ] Performance monitoring.
+- [ ] Search engine optimization.
+- [ ] Multilingual SEO.
+- [ ] Sitemap management.
+- [ ] Deployment procedures.
+- [ ] Environment configuration.
+- [ ] Operational documentation.
+- [ ] Administrator documentation.
+- [ ] Business owner documentation.
+- [ ] Event organizer documentation.
+- [ ] Final integration verification.
+
+### Expected Outcome
+
+A complete, tested, secure, bilingual, and production-ready platform containing all functionality described in this project plan.
+
+Production readiness does not mean automatic commercial activation or public launch.
+
+---
+
+# Commercial Launch Restrictions
+
+The current objective is development and implementation only.
+
+The following decisions will be made separately by the platform owner after development is completed:
+
+- Initial launch countries.
+- Initial launch cities.
+- Commercial launch date.
+- Customer acquisition strategy.
+- Membership pricing.
+- Membership benefits.
+- Advertising pricing.
+- Event promotion pricing.
+- Ticketing commission rates.
+- Promotional offers.
+- Free trial availability and duration.
+- Early customer incentives.
+- Marketing strategy.
+- Corporate partnership strategy.
+- Geographic expansion strategy.
+
+Do not make assumptions about these decisions.
+
+Do not create predefined commercial campaigns, initial customer offers, automatic discounts, or special early membership benefits.
+
+Do not activate paid services using invented prices or commission rates.
+
+Development must provide the necessary functionality and configuration controls without deciding the commercial strategy.
+
+---
+
+# Full Implementation Scope
+
+This project must not be limited to an MVP.
+
+All implementation phases are required parts of the complete platform:
+
+- Platform foundation.
+- Public discovery.
+- Business directory.
+- Events and cultural activities.
+- Administration and moderation.
+- Memberships and subscriptions.
+- Advertising and promotions.
+- Native ticketing.
+- Organizer payouts.
+- Community functionality.
+- User engagement.
+- Analytics and reporting.
+- International operation.
+- Security and privacy.
+- Production readiness.
+
+Do not skip or postpone planned functionality based on assumed market demand.
+
+Do not require commercial validation before implementing planned features.
+
+The platform owner will determine which completed features should be commercially available and when they should be activated.
+
+---
+
+# Development Guidelines
+
+## Planning
+
+- Do not select or assume a technology stack.
+- Technical requirements will be provided separately.
+- Inspect the existing project before making architectural decisions.
+- Identify dependencies between implementation phases.
+- Break each phase into smaller actionable tasks.
+- Identify potential conflicts or missing requirements.
+- Avoid unnecessary complexity and overengineering.
+- Do not introduce unrelated features.
+
+## Implementation
+
+- Implement one phase at a time.
+- Implement shared functionality in the appropriate foundational phase.
+- Build reusable and maintainable modules.
+- Keep commercial rules configurable.
+- Do not hardcode pricing or commissions.
+- Do not hardcode categories, countries, or cities.
+- Do not hardcode user-facing interface text.
+- Maintain full English and Persian compatibility.
+- Ensure all features support RTL and LTR.
+- Validate all user inputs.
+- Enforce authorization on the server side.
+- Protect sensitive and financial information.
+- Maintain clear resource ownership boundaries.
+- Include loading, empty, success, and error states.
+- Preserve existing working functionality.
+- Avoid unrelated changes.
+- Maintain consistent data structures and business rules.
+- Ensure future modules integrate correctly with existing functionality.
+
+## Quality and Security
+
+- Include appropriate automated tests.
+- Test authorization and resource ownership.
+- Test all payment-related functionality carefully.
+- Handle errors and edge cases.
+- Prevent unauthorized access.
+- Prevent duplicate operations where appropriate.
+- Protect uploaded files and personal information.
+- Maintain data integrity.
+- Respect privacy and consent requirements.
+- Test every feature in both English and Persian.
+- Do not use mock functionality as a replacement for completed features.
+- Clearly document any external service requirements.
+
+## Configuration
+
+- All commercial features must be individually configurable.
+- Administrators must be able to enable or disable features.
+- Unconfigured paid services must remain inactive.
+- No commercial pricing should be invented during development.
+- No promotional campaigns should be automatically activated.
+- Use development-only test data when necessary.
+- Do not include fake businesses, events, or transactions in production data.
+- Keep development, testing, and production configurations separate.
+
+## Progress Management
+
+- Use this PLAN.md as the main project roadmap.
+- Keep task checkboxes updated.
+- Mark tasks as completed only after implementation and verification.
+- Document important technical decisions.
+- Record incomplete tasks and known issues.
+- Record technical debt.
+- Record external dependencies and requirements.
+- Summarize completed work at the end of each phase.
+- Report blockers and unresolved requirements.
+- Request approval before moving to the next major phase.
+
+Do not mark a feature as complete unless it is functional, tested, secure, and available in both supported languages.
+
+---
+
+# Platform Success Metrics
+
+The platform must support measuring the following metrics after commercial activation.
+
+## Community Growth
+
+- Registered users.
+- Monthly active users.
+- Returning users.
+- Active countries and cities.
+- User retention.
+- Community engagement.
+
+## Business Growth
+
+- Total business listings.
+- Claimed businesses.
+- Verified businesses.
+- Active business owners.
+- Business profile engagement.
+- Free-to-paid conversion rates.
+- Membership retention.
+
+## Event Growth
+
+- Active event organizers.
+- Published events.
+- Event engagement.
+- External ticket purchase clicks.
+- Native ticket sales.
+- Repeat organizer activity.
+- Event attendance.
+
+## Financial Performance
+
+- Monthly recurring revenue.
+- Membership revenue.
+- Advertising revenue.
+- Event promotion revenue.
+- Ticketing commission revenue.
+- Customer acquisition cost.
+- Customer lifetime value.
+- Subscription cancellation rates.
+- Revenue by country and city.
+- Revenue by commercial feature.
+
+These metrics are reporting capabilities, not predefined commercial targets.
+
+---
+
+# Final Acceptance Criteria
+
+The project is considered complete when:
+
+- All implementation phases have been completed.
+- All required modules are fully functional.
+- The entire platform supports English and Persian.
+- All functionality works correctly in RTL and LTR.
+- User roles and permissions are properly enforced.
+- Businesses and organizers can manage their resources independently.
+- Administrators can manage the platform without code changes for supported configuration tasks.
+- Memberships, subscriptions, advertising, and promotions are functional.
+- Native ticketing, refunds, and organizer payouts are implemented.
+- Commercial rules are configurable.
+- No predefined launch offers or commercial prices are active.
+- Geographic expansion does not require architectural changes.
+- Security and privacy requirements have been addressed.
+- Automated and manual testing has been completed.
+- Required documentation is available.
+- External dependencies and jurisdiction-specific limitations are documented.
+- The platform is ready for production deployment.
+- The platform owner retains full control over commercial activation and launch decisions.
+
+---
+
+# Long-Term Goal
+
+Build the leading global digital ecosystem connecting Iranian communities, businesses, professional services, and cultural events worldwide.
+
+The platform should be capable of becoming a sustainable and profitable international business while keeping its core discovery services free and accessible to everyone.
+
+The development objective is to deliver the complete product and its commercial capabilities.
+
+All pricing, marketing, promotional, customer acquisition, and launch decisions remain under the control of the platform owner.
+
+---
+
+# Implementation Record
+
+This section is kept up to date by every development session. Read it before starting work.
+
+## Phase status
+
+| Phase | Scope | State |
+|---|---|---|
+| 1A | Core platform, identity, bilingual interface | In progress |
+| 1B | Geography, currencies, timezones, media, settings, feature flags, moderation and notification infrastructure | Not started |
+| 2–12 | See the phases above | Not started |
+
+## Technical decisions
+
+- **Stack** (chosen by the platform owner: the same as the Verity project):
+  - `apps/api`: Python 3.12+, FastAPI, SQLAlchemy 2 (async), Alembic, PostgreSQL 16, Redis (rate limits and the SAQ job queue).
+  - `apps/web`: Next.js 15 (App Router), TypeScript, React 19.
+  - The browser only talks to Next.js; `/api/*` is proxied to FastAPI so the session cookie stays first-party.
+  - Local stack: `docker-compose.yml` (Postgres, Redis, Mailpit, API, worker, web). CI: GitHub Actions (ruff + pytest, lint + typecheck + i18n check + build, Playwright end-to-end).
+- **Platforms:** web first (responsive). A mobile app comes in a later phase and will reuse the same API.
+- **Design system:** the **Hamkhuneh** design system artifact (https://claude.ai/artifact/YYP2RB8NJP4X39eE8JwfPn) is the source of truth. `apps/web/src/design/tokens.json` is copied from it unchanged; `npm run tokens` generates `tokens.css`. `hamkhuneh.css` is its component stylesheet; `src/components/ui.tsx` ports its components to typed React with the same `hk-` classes. Screens the design system does not have yet are built only from its tokens and rules (`app.css`).
+- **Languages:** Persian (`fa`, RTL) and English (`en`, LTR). Every URL is prefixed (`/fa/...`, `/en/...`). The chosen language is stored in the `hk_lang` cookie and, for signed-in users, on the account; the account wins. With no choice yet, the browser's `Accept-Language` decides, never the country. The API returns stable error codes; the web app translates them. Persian digits and the Solar Hijri calendar (with Gregorian) in Persian; Gregorian in English.
+- **Accounts:** one account holds many roles. Roles are rows; permissions are a catalogue in code (`apps/api/app/services/permissions.py`). Every protected route checks a permission on the server. Resource-level access (managers of one business, members of one organizer team) will be separate membership tables in Phases 3 and 4.
+- **Sessions:** an opaque random token in an `httpOnly`, `SameSite=Lax` cookie; only its SHA-256 is stored. Passwords use Argon2id.
+- **Commerce:** nothing commercial is seeded or activated. The first administrator is created from environment variables only.
+
+## Progress log
+
+- 2026-12-01 — Phase 1 split into 1A and 1B. Phase 1A started.
+
+## Known issues and technical debt
+
+- None recorded yet.
+
+## External dependencies and requirements
+
+- PostgreSQL 16, Redis 7, an SMTP server for email (Mailpit in development).
+- Fonts load from Google Fonts at build time (Lalezar, Vazirmatn, Inter, Bricolage Grotesque).
