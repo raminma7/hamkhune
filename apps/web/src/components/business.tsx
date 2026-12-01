@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/client";
 import { type Locale } from "@/i18n/config";
 import { api, ApiError, type Claim, type Hours, type Media, type Offer, type PublicBusiness, type ReviewPage, type Review, type SearchItem, type SpecialHours, type User } from "@/lib/api";
 import { errorText, fieldError } from "@/lib/errors";
+import { categoryIcon, ratingText } from "@/lib/biz";
 import { clockText, fromDoc, isOpen, languageName, weekdayNames } from "@/lib/hours";
 import { useData } from "@/lib/use-data";
 
@@ -15,7 +16,7 @@ import { Check, FormDialog, SelectField, StatusBadge, TextArea, useAction } from
 import { MediaPicker } from "./media-picker";
 import { REPORT_REASONS } from "./moderation";
 import { Alert, ConfirmDialog, Empty, Pager } from "./states";
-import { ArchImage, Badge, Button, Field, Icon, type IconName } from "./ui";
+import { ArchImage, Badge, Button, Field, Icon } from "./ui";
 
 /* ---------- small pieces ---------- */
 
@@ -29,16 +30,6 @@ export function Rating({ value, count }: { value: string; count?: string }) {
       {count ? <span>({count})</span> : null}
     </span>
   );
-}
-
-export function ratingText(avg: number | null | undefined, locale: Locale): string {
-  if (avg == null) return "";
-  return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(avg);
-}
-
-const ICONS = new Set<string>(["store", "food", "health", "law", "briefcase", "home", "globe", "sparkle", "music", "chart", "user", "ticket", "compass", "map", "chat", "heart", "star", "phone", "calendar", "edit"]);
-export function categoryIcon(icon: string | null | undefined): IconName {
-  return (icon && ICONS.has(icon) ? icon : "store") as IconName;
 }
 
 /** "Open now" / "Closed now", computed in the business's timezone after the page loads (so it is never stale). */

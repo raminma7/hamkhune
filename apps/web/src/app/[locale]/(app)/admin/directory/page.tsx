@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { categoryIcon } from "@/components/business";
+import { categoryIcon } from "@/lib/biz";
 import { Check, FormDialog, OnOffBadge, SelectField, useAction } from "@/components/kit";
 import { Alert, ConfirmDialog, Empty, Loading } from "@/components/states";
 import { Button, Field, Icon, SectionHead } from "@/components/ui";

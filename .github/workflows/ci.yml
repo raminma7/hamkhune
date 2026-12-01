@@ -56,12 +56,18 @@ jobs:
       HK_ENV: dev
       HK_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/hamkhuneh
       HK_EMAIL_BACKEND: memory
+      # Phone codes for claims go to GET /api/dev/sms instead of a provider.
+      HK_SMS_BACKEND: memory
       HK_ADMIN_EMAIL: admin@example.com
       HK_ADMIN_PASSWORD: Admin-pass-123
       # Every spec signs up from one address within a minute.
       HK_RL_REGISTER: "50/600"
       HK_RL_EMAIL: "30/600"
       HK_RL_LOGIN: "100/60"
+      HK_RL_REVIEW: "100/3600"
+      HK_RL_BUSINESS: "100/86400"
+      HK_RL_CLAIM: "50/86400"
+      HK_RL_SMS: "20/3600"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

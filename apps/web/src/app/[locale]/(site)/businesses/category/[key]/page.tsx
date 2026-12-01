@@ -3,13 +3,13 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { categoryIcon } from "@/components/business";
 import { ResultRow } from "@/components/discovery";
 import { Breadcrumbs } from "@/components/place-sections";
 import { Badge, ButtonLink, GirihPattern, Icon, SectionHead } from "@/components/ui";
 import { isLocale, type Locale } from "@/i18n/config";
 import { makeT } from "@/i18n/translate";
 import { type CategoryPage, type SearchResponse } from "@/lib/api";
+import { categoryIcon } from "@/lib/biz";
 import { localName } from "@/lib/names";
 import { parsePlace, PLACE_COOKIE } from "@/lib/place";
 import { resolvePlace, serverGet, serverTry } from "@/lib/server-api";

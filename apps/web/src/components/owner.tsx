@@ -24,7 +24,9 @@ import { languageName, weekdayNames } from "@/lib/hours";
 import { localName } from "@/lib/names";
 import { useData } from "@/lib/use-data";
 
-import { categoryIcon, ClosureBadge, ratingText } from "./business";
+import { categoryIcon, ratingText } from "@/lib/biz";
+
+import { ClosureBadge } from "./business";
 import { Check, FormDialog, SelectField, StatusBadge, TextArea, useAction } from "./kit";
 import { MediaPicker } from "./media-picker";
 import { Alert, ConfirmDialog, Empty, Loading } from "./states";

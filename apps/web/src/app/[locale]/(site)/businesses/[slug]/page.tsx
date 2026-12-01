@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 
-import { ClaimPanel, ClosureBadge, HoursTable, OfferCard, OpenBadge, QuickActions, Rating, ratingText, ReportInfo, ReviewsSection, TrackView } from "@/components/business";
+import { ClaimPanel, ClosureBadge, HoursTable, OfferCard, OpenBadge, QuickActions, Rating, ReportInfo, ReviewsSection, TrackView } from "@/components/business";
 import { Breadcrumbs } from "@/components/place-sections";
 import { ArchImage, Badge, GirihPattern, Icon } from "@/components/ui";
 import { isLocale, type Locale } from "@/i18n/config";
 import { makeT } from "@/i18n/translate";
 import { type Business, type PublicConfig } from "@/lib/api";
+import { ratingText } from "@/lib/biz";
 import { languageName } from "@/lib/hours";
 import { localName } from "@/lib/names";
 import { serverGet, serverTry } from "@/lib/server-api";
