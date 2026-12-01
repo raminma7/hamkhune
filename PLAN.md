@@ -295,20 +295,20 @@ Phase 1 is delivered in two parts so each can be built, tested in both languages
 ### Phase 1A — Core platform, identity and bilingual interface
 
 - [ ] Repository skeleton, local stack (docker-compose), CI, separate dev/test/production configuration.
-- [ ] Hamkhuneh design system ported to the web app (tokens, stylesheet, core components, app shell).
-- [ ] English and Persian localization.
-- [ ] Automatic RTL and LTR handling.
-- [ ] Persistent language preferences.
-- [ ] User registration and authentication.
-- [ ] Email verification.
-- [ ] Password recovery.
-- [ ] Account and profile management.
-- [ ] Account security and session management.
-- [ ] Multiple roles per account.
-- [ ] Granular role-based permissions.
-- [ ] Email communication infrastructure.
-- [ ] Administrative activity logging.
-- [ ] Basic administration functionality (users, roles and permissions, activity log).
+- [x] Hamkhuneh design system ported to the web app (tokens, stylesheet, core components, app shell).
+- [x] English and Persian localization.
+- [x] Automatic RTL and LTR handling.
+- [x] Persistent language preferences.
+- [x] User registration and authentication.
+- [x] Email verification.
+- [x] Password recovery.
+- [x] Account and profile management.
+- [x] Account security and session management.
+- [x] Multiple roles per account.
+- [x] Granular role-based permissions.
+- [x] Email communication infrastructure.
+- [x] Administrative activity logging.
+- [x] Basic administration functionality (users, roles and permissions, activity log).
 
 ### Phase 1B — Platform configuration and shared infrastructure
 
@@ -1441,8 +1441,8 @@ This section is kept up to date by every development session. Read it before sta
 
 | Phase | Scope | State |
 |---|---|---|
-| 1A | Core platform, identity, bilingual interface | In progress |
-| 1B | Geography, currencies, timezones, media, settings, feature flags, moderation and notification infrastructure | Not started |
+| 1A | Core platform, identity, bilingual interface | Done (one item open: see Known issues) |
+| 1B | Geography, currencies, timezones, media, settings, feature flags, moderation and notification infrastructure | Next; needs the owner's approval to start |
 | 2–12 | See the phases above | Not started |
 
 ## Technical decisions
@@ -1461,13 +1461,33 @@ This section is kept up to date by every development session. Read it before sta
 
 ## Progress log
 
-- 2026-12-01 — Phase 1 split into 1A and 1B. Phase 1A started.
+- 2026-12-01 — Phase 1 split into 1A and 1B. Phase 1A built and verified:
+  - **API** (`apps/api`): registration with emailed single-use confirmation links; sign-in and sign-out; password recovery; email change confirmed from the new inbox; profile (name, language); session list and sign-out of single or all other devices; Redis rate limits and lockout after five wrong passwords; same answer for existing and unknown addresses; Argon2id; hashed session and link tokens; foreign-origin writes refused. Roles and permissions: catalogue in code, six system roles, custom roles, many roles per account, `require(...)` on every protected route, anti-escalation rules. Activity log for admin actions and security events. Bilingual email templates (Persian digits), queued through SAQ with retries. Alembic migration `0001`.
+  - **Web** (`apps/web`): Hamkhuneh tokens and stylesheet, typed component ports, self-hosted fonts; `/fa` and `/en` routes with `lang`/`dir`, language negotiation (cookie, then browser, never country), language switch saved on device and account; Rooz/Shab theme switch; home placeholder with the slogan; sign-up, sign-in, confirm email, forgot and reset password, confirm new email; account profile and security (password, devices); administration overview, users (search, filters, detail, roles, suspend with confirmation), roles and permissions (custom roles in both languages), activity log (filters by kind, person, dates). Loading, empty, success and error states throughout.
+  - **Verified:** 43 API tests (auth, enumeration safety, token expiry and reuse, lockout, sessions, cross-account access, RBAC escalation attempts, audit content, email language); ruff; ESLint; TypeScript; `npm run i18n` (273 messages, identical keys and placeholders); production build; 11 Playwright end-to-end tests in Persian and English against the real API, worker and Redis queue; screenshots checked in both directions, both themes and at phone width (no horizontal scroll). GitHub Actions CI green on all three jobs.
 
 ## Known issues and technical debt
 
-- None recorded yet.
+- **Not verified here:** `docker compose up` and the Docker images (no Docker daemon in the build container), and delivery to a real SMTP server (the memory backend and the worker queue were tested). CI on GitHub Actions is green (API, web and Persian/English end-to-end jobs). The Phase 1A box "Repository skeleton, local stack, CI" stays open only until `docker compose up` has been run once.
+- The Persian copy was written during development in the informal Hamkhuneh voice; have a native editor review it before launch.
+- The activity log's date filters use the browser's own date picker (Gregorian). A Persian (Solar Hijri) date picker belongs with the event dates of Phase 4.
+- The header shows "My account" whenever a session cookie exists, even an expired one; the account page then sends the visitor to sign-in.
+- The home page is a placeholder (what Hamkhuneh is, the slogan, the way in) until Phase 2.
+- Business owner and Event organizer roles have no permissions yet; Phases 3 and 4 add them (and resource-level membership tables).
+- Email is not kept after sending (no delivery log); the notification infrastructure in Phase 1B can add one.
+- Two-factor authentication for administrators ("secure administrative authentication", Phase 5) is not built yet.
+- Account deletion and personal data export are Phase 11.
+
+## Notes for Phase 1B
+
+- New permissions go into `CATALOGUE` in `apps/api/app/services/permissions.py` (with labels `permission.<key>` in both dictionaries) and into the system roles that should have them; run `python -m app.seed` to update stored roles.
+- Every new audit action needs `audit.action.<action>` in both dictionaries; `npm run i18n` enforces it.
+- Countries, cities and categories need names in both languages as data (columns or a translations table), not interface messages.
+- Feature switches should be checked on the server, and paid features must stay off until the owner configures them.
+- Media uploads: check content (not just the extension), keep files outside the web root behind a storage interface, and record who uploaded what.
 
 ## External dependencies and requirements
 
 - PostgreSQL 16, Redis 7, an SMTP server for email (Mailpit in development).
-- Fonts load from Google Fonts at build time (Lalezar, Vazirmatn, Inter, Bricolage Grotesque).
+- Fonts are downloaded from Google Fonts when the web app is built (Lalezar, Vazirmatn, Inter, Bricolage Grotesque) and served by the app itself; visitors' browsers never call Google. The build needs network access to fonts.googleapis.com.
+- Python 3.12+ and Node.js 22.
