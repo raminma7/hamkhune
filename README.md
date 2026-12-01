@@ -7,7 +7,8 @@ The product plan, phase by phase, with what is done and what is next, is [`PLAN.
 | Phase | Scope | State |
 |---|---|---|
 | 1A | Accounts, email confirmation, password recovery, sessions, roles and permissions, bilingual interface and email, activity log, basic administration | Done |
-| 1B | Countries, regions and cities; currencies; timezones; media; platform settings; feature switches; moderation and notification infrastructure | Next |
+| 1B | Countries, regions and cities; currencies; timezones; media; platform settings; feature switches; moderation and notification infrastructure | Done |
+| 2 | Public home page, Persian/English search, country and city pages, saved city, location detection, map, sitemap | Done (content arrives with Phases 3–4; the map needs a tile provider) |
 
 ## Layout
 
@@ -81,6 +82,7 @@ Everything is configured by environment variables with the `HK_` prefix (`apps/a
 | `HK_SMTP_HOST`, `HK_SMTP_PORT`, `HK_SMTP_USER`, `HK_SMTP_PASSWORD`, `HK_SMTP_TLS`, `HK_EMAIL_FROM` | Outgoing email |
 | `HK_ADMIN_EMAIL`, `HK_ADMIN_PASSWORD` | The first super administrator (optional after the first start) |
 | `HK_API_URL` (web, build and run time), `HK_SITE_URL` (web) | Where Next.js reaches the API; the canonical site address |
+| `HK_GEOIP_DB` (optional) | A MaxMind-format database file for "find my city from my internet address". Off unless set and the `discovery.ip_location` setting is on; check its licence and the law first |
 | `HK_MEDIA_ROOT` | Private folder for uploaded files (a volume shared by the API and the worker, outside the web root). Back it up with the database. |
 
 No prices, plans, offers, businesses, events, countries, cities or currencies are seeded, in any environment.
@@ -110,5 +112,7 @@ No prices, plans, offers, businesses, events, countries, cities or currencies ar
 **Files.** `POST /api/media` (multipart). The type is detected from the bytes: JPEG, PNG and WebP are decoded and re-encoded with Pillow, which drops EXIF/GPS data and anything hidden after the image (with a pixel limit against decompression bombs). PDFs must look like PDFs and may not contain JavaScript, launch actions or embedded files; they stay private and download as attachments. Files are stored under random names behind a storage interface (`services/storage`, local folder today) and served only by the API, with `nosniff` and a sandboxing CSP. Each file records who uploaded it; owners manage their own, and `media.manage` sees everyone's. Size, per-person space and an upload rate limit apply.
 
 **Moderation.** Every moderated content type has a status: draft, waiting for review, published, rejected, suspended or archived (`services/moderation.py`). A table says which changes the owner may make and which need a reviewer; rejecting and suspending need a reason. Each change is kept in the history and the activity log, and the owner is notified. Members report published items (one open report each, with a daily limit); resolving a report can suspend the item and tells the reporters. Media is the first moderated type; businesses and events plug in later through the same registry.
+
+**Search and discovery.** Every public item is copied into one search index through a registry (`apps/api/app/services/search.py`); places are in it now, businesses and events join in Phases 3 and 4. Persian and English text is normalized (Arabic letter forms, ZWNJ, diacritics, digits) and matched in PostgreSQL with `pg_trgm` and full-text ranking. The home page's sections are switched on, off and reordered under Administration → Home page and search, where administrators also pick the popular cities. Visitors choose a city (kept on the device and the account), can let the browser find the nearest one (only when they press the button), and explore other cities without changing theirs. Maps use MapLibre with the tile style set in the `map.style_url` setting (empty: maps off). `/sitemap.xml` and `/robots.txt` list the public pages in both languages.
 
 **Notifications.** In-app notifications and email, by category, following each person's preferences (account security can't be switched off). The kinds are a registry in `services/notifications.py`; the web app writes their text in the reader's language. Administrators send announcements in both languages to everyone or to chosen roles and languages; the worker sends them in batches. Every email goes into an email log (queued, sent or failed, with attempts), without its text.

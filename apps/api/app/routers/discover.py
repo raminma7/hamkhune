@@ -83,7 +83,7 @@ async def search(
     co, ci = await _place(db, country, city, region)
     f = s.Filters(
         q=q.strip(),
-        kinds=[k for k in kind if k in s.SEARCHABLE],
+        kinds=[k[:32] for k in kind if k],
         country_id=co.id if co else None,
         region_id=region,
         city_id=ci.id if ci else None,

@@ -20,6 +20,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           { href: `${base}/moderation`, label: t("admin.nav.moderation"), icon: "eye", perm: "moderation.review" },
           { href: `${base}/reports`, label: t("admin.nav.reports"), icon: "chat", perm: "reports.manage" },
           { href: `${base}/media`, label: t("admin.nav.media"), icon: "sparkle", perm: "media.manage" },
+          { href: `${base}/homepage`, label: t("admin.nav.homepage"), icon: "home", perm: "homepage.manage" },
           { href: `${base}/geography`, label: t("admin.nav.geography"), icon: "map", perm: "geo.manage" },
           { href: `${base}/currencies`, label: t("admin.nav.currencies"), icon: "ticket", perm: "currencies.manage" },
           { href: `${base}/timezones`, label: t("admin.nav.timezones"), icon: "clock", perm: "timezones.manage" },

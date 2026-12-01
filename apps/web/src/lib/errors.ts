@@ -53,6 +53,11 @@ const KNOWN = new Set([
   "report_closed",
   "mandatory_notification",
   "unknown_role",
+  "place_not_found",
+  "geoip_unavailable",
+  "location_unknown",
+  "no_nearby_city",
+  "invalid_sections",
 ]);
 
 /** A sentence in the interface language for any error the API (or the network) can return. */

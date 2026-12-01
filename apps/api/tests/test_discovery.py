@@ -159,9 +159,11 @@ async def test_search_filters_sort_and_pages(admin, client):
 async def test_no_match_returns_nothing_and_unregistered_kinds_are_ignored(admin, client):
     await _world(admin)
     assert titles((await client.get("/api/search", params={"q": "zzzzqqq"})).json()) == []
-    # Businesses and events don't exist yet: asking for them returns every allowed kind's (empty) answer, not an error.
+    # Businesses and events don't exist yet: asking only for them finds nothing (not everything), without an error.
     body = (await client.get("/api/search", params={"q": "toronto", "kind": "business"})).json()
-    assert body["total"] >= 1 and "business" not in body["kinds"]
+    assert body["total"] == 0 and body["results"] == [] and "business" not in body["kinds"]
+    body = (await client.get("/api/search", params={"q": "toronto", "kind": ["business", "city"]})).json()
+    assert titles(body) == ["Toronto"]
 
 
 async def test_sponsored_results_must_match_the_query(admin, client, monkeypatch):

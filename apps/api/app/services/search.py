@@ -371,6 +371,7 @@ async def search(
 ) -> dict:
     d = SearchDocument
     allowed = await active_kinds(db, country_code)
+    # Asking only for kinds that aren't available (businesses before Phase 3) finds nothing, rather than everything.
     kinds = [k for k in f.kinds if k in allowed] if f.kinds else allowed
     conds = _where(f, kinds)
     q = normalize(f.q)
