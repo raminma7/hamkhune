@@ -130,3 +130,17 @@ def require(*perms: str):
         return p
 
     return Depends(check)
+
+
+async def optional_principal(request: Request, db: Db) -> Principal | None:
+    """The signed-in, active, verified account and its permissions, or None (for routes open to visitors)."""
+    loaded = await load_session(request, db)
+    if loaded is None:
+        return None
+    _, user = loaded
+    if user.status != "active" or not user.is_verified:
+        return None
+    return await principal(user, db)
+
+
+MaybePrincipal = Annotated[Principal | None, Depends(optional_principal)]

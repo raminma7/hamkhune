@@ -17,8 +17,9 @@ from sqlalchemy.orm import aliased
 
 from app.core.deps import Db, Principal, client_ip, require
 from app.core.errors import ApiError, forbidden, not_found
-from app.models import AuditLog, Role, Session, User, UserRole
+from app.models import AuditLog, ContentReport, Media, Role, Session, User, UserRole
 from app.models.base import utcnow
+from app.routers.common import like, page_bounds
 from app.schemas import RoleIn, RolePatch, SuspendIn, UserOut, UserRolesIn
 from app.services.audit import audit
 from app.services.auth import revoke_sessions
@@ -29,12 +30,8 @@ from app.services.users import user_out
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
-def _like(q: str) -> str:
-    return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-
-
-def _page(page: int, size: int) -> tuple[int, int]:
-    return (max(page, 1) - 1) * size, size
+_like = like
+_page = page_bounds
 
 
 async def _target(db, user_id: uuid.UUID) -> User:
@@ -59,7 +56,16 @@ async def overview(db: Db, p: Principal = require("admin.access")):
     verified = await db.scalar(select(func.count(User.id)).where(User.email_verified_at.is_not(None)))
     suspended = await db.scalar(select(func.count(User.id)).where(User.status == "suspended"))
     week = await db.scalar(select(func.count(User.id)).where(User.created_at > func.now() - func.make_interval(0, 0, 0, 7)))
-    return {"users": total, "verified": verified, "suspended": suspended, "new_7d": week}
+    pending = await db.scalar(select(func.count(Media.id)).where(Media.status == "pending"))
+    reports = await db.scalar(select(func.count(ContentReport.id)).where(ContentReport.status == "open"))
+    return {
+        "users": total,
+        "verified": verified,
+        "suspended": suspended,
+        "new_7d": week,
+        "pending_moderation": pending,
+        "open_reports": reports,
+    }
 
 
 # ---------- users ----------

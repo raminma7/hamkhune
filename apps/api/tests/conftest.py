@@ -1,4 +1,6 @@
 import os
+import shutil
+import tempfile
 
 os.environ.setdefault("HK_DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/hamkhuneh_test")
 os.environ["HK_ENV"] = "test"
@@ -6,6 +8,8 @@ os.environ["HK_EMAIL_BACKEND"] = "memory"
 os.environ["HK_QUEUE"] = "inline"
 os.environ["HK_ADMIN_EMAIL"] = "root@example.org"
 os.environ["HK_ADMIN_PASSWORD"] = "Admin-pass-123"
+os.environ["HK_MEDIA_ROOT"] = tempfile.mkdtemp(prefix="hk-media-")
+os.environ["HK_RL_UPLOAD"] = "1000/60"
 
 import re  # noqa: E402
 
@@ -41,9 +45,15 @@ async def clean(database):
     mail.OUTBOX.clear()
     yield
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE audit_log, email_tokens, sessions, user_roles, users CASCADE"))
+        await conn.execute(
+            text(
+                "TRUNCATE audit_log, email_tokens, sessions, user_roles, users, email_log, moderation_events, "
+                "cities, regions, countries, currencies, timezones, platform_settings, feature_flags CASCADE"
+            )
+        )
         await conn.execute(text("DELETE FROM roles WHERE NOT is_system"))
     await seed()
+    shutil.rmtree(os.environ["HK_MEDIA_ROOT"], ignore_errors=True)
 
 
 @pytest.fixture
@@ -100,3 +110,25 @@ async def admin_client() -> httpx.AsyncClient:
 async def role_id(c: httpx.AsyncClient, key: str) -> str:
     roles = (await c.get("/api/admin/roles")).json()
     return next(r["id"] for r in roles if r["key"] == key)
+
+
+async def member_client(email: str, name: str = "Shirin", locale: str = "en") -> httpx.AsyncClient:
+    """A signed-in, verified member (signing up signs in)."""
+    c = new_client()
+    await signup(c, email, name, locale)
+    return c
+
+
+async def client_with_role(email: str, role: str) -> httpx.AsyncClient:
+    """A signed-in member who also holds system role `role`."""
+    c = await member_client(email)
+    me = (await c.get("/api/me")).json()
+    a = await admin_client()
+    try:
+        member = await role_id(a, "member")
+        rid = await role_id(a, role)
+        r = await a.put(f"/api/admin/users/{me['id']}/roles", json={"role_ids": [member, rid]})
+        assert r.status_code == 200, r.text
+    finally:
+        await a.aclose()
+    return c

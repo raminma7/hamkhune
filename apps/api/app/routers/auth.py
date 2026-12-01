@@ -21,6 +21,7 @@ from app.services.auth import (
     start_session,
 )
 from app.services.rbac import grant_default_roles
+from app.services.registry import get_setting
 from app.services.users import user_out
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -45,6 +46,8 @@ async def _send_verification(user: User, token: str) -> None:
 async def register(body: RegisterIn, request: Request, db: Db):
     s = get_settings()
     await ratelimit.hit(f"register:{client_ip(request)}", s.rl_register)
+    if not await get_setting(db, "registration.open"):
+        raise ApiError(403, "registration_closed", "New sign-ups are closed for now.")
     check_password(body.password)
     email = body.email.lower()
     existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()

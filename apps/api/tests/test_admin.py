@@ -36,7 +36,15 @@ async def test_one_account_many_roles(admin):
     c, me = await _user("multi@example.com", "business_owner", "event_organizer", "moderator", admin=admin)
     mine = (await c.get("/api/me")).json()
     assert {r["key"] for r in mine["roles"]} == {"member", "business_owner", "event_organizer", "moderator"}
-    assert set(mine["permissions"]) == {"admin.access", "users.read", "users.suspend"}
+    assert set(mine["permissions"]) == {
+        "admin.access",
+        "users.read",
+        "users.suspend",
+        "media.upload",
+        "media.manage",
+        "moderation.review",
+        "reports.manage",
+    }
     # The moderator role lets them read users but not the activity log.
     assert (await c.get("/api/admin/users")).status_code == 200
     assert (await c.get("/api/admin/audit")).status_code == 403

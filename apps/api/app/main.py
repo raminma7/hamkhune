@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
-from app.routers import admin, auth, me
+from app.routers import admin, auth, config, geo, me, media, moderation, notifications
 from app.services import email as mail
 
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
@@ -51,7 +51,18 @@ def create_app() -> FastAPI:
         )
 
     api = APIRouter(prefix="/api")
-    for r in (auth.router, me.router, admin.router):
+    for r in (
+        auth.router,
+        me.router,
+        admin.router,
+        geo.public,
+        geo.admin,
+        config.public,
+        config.admin,
+        media.router,
+        moderation.router,
+        notifications.router,
+    ):
         api.include_router(r)
 
     @api.get("/health")

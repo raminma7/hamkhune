@@ -26,7 +26,16 @@ async def test_language_change_moves_future_email(client):
 
 
 def test_every_template_exists_in_both_languages():
-    params = {"name": "N", "link": "https://x.test/a", "hours": 1, "minutes": 1, "new_email": "a@b.c"}
+    params = {
+        "name": "N",
+        "link": "https://x.test/a",
+        "hours": 1,
+        "minutes": 1,
+        "new_email": "a@b.c",
+        "item": "I",
+        "title": "T",
+        "body": "B",
+    }
     for name, fn in TEMPLATES.items():
         import inspect
 

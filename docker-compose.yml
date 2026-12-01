@@ -16,6 +16,8 @@ x-api-env: &api-env
   HK_SMTP_PORT: "1025"
   HK_ADMIN_EMAIL: ${HK_ADMIN_EMAIL:-admin@example.com}
   HK_ADMIN_PASSWORD: ${HK_ADMIN_PASSWORD:-Admin-pass-123}
+  # Uploaded files: a private volume shared by the API and the worker, served only through the API. Back it up.
+  HK_MEDIA_ROOT: /data/media
 
 services:
   postgres:
@@ -43,15 +45,17 @@ services:
     build: apps/api
     environment: *api-env
     ports: ["8000:8000"]
+    volumes: [media:/data/media]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
 
-  # Sends email and runs the daily clean-up from the Redis queue.
+  # Sends email and announcements and runs the daily clean-up from the Redis queue.
   worker:
     build: apps/api
     command: python -m app.worker
     environment: *api-env
+    volumes: [media:/data/media]
     depends_on: [api]
 
   web:
@@ -67,3 +71,4 @@ services:
 
 volumes:
   pgdata:
+  media:

@@ -80,12 +80,99 @@ def _password_changed(lang: str, *, name: str) -> tuple[str, str]:
     )
 
 
+# Labels for moderation reasons in email (the web app has its own copies under moderation.reason.<code>).
+REASONS = {
+    "spam": ("Spam or advertising", "اسپم یا تبلیغ"),
+    "offensive": ("Offensive or hateful", "توهین‌آمیز یا نفرت‌پراکن"),
+    "wrong_info": ("Wrong or misleading information", "اطلاعات غلط یا گمراه‌کننده"),
+    "fraud": ("Fraud or scam", "کلاهبرداری"),
+    "copyright": ("Someone else's work used without permission", "استفاده از کار دیگران بدون اجازه"),
+    "low_quality": ("Doesn't meet the content guidelines", "با قواعد محتوا جور نیست"),
+    "other": ("Other", "دلیل دیگه"),
+}
+
+
+def reason_label(code: str | None, lang: str) -> str:
+    en, fa = REASONS.get(code or "other", REASONS["other"])
+    return fa if lang == "fa" else en
+
+
+def _note(lang: str, note: str | None) -> str:
+    if not note:
+        return ""
+    return f"\n\nتوضیح تیم هم‌خونه: {note}" if lang == "fa" else f"\n\nNote from the Hamkhuneh team: {note}"
+
+
+def _content_approved(lang: str, *, name: str, item: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return ("محتوات منتشر شد", f"سلام {name}،\n\n«{item}» بررسی و منتشر شد.\n\n{link}".rstrip())
+    return ("Your content is published", f"Hi {name},\n\n“{item}” was reviewed and is now published.\n\n{link}".rstrip())
+
+
+def _content_rejected(
+    lang: str, *, name: str, item: str, reason: str | None = None, note: str = "", link: str = "", **_
+) -> tuple[str, str]:
+    r = reason_label(reason, lang)
+    if lang == "fa":
+        return (
+            "محتوات منتشر نشد",
+            f"سلام {name}،\n\n«{item}» منتشر نشد. دلیل: {r}.{_note(lang, note)}\n\nمی‌تونی درستش کنی و دوباره بفرستی:\n\n{link}".rstrip(),
+        )
+    return (
+        "Your content wasn't published",
+        f"Hi {name},\n\n“{item}” wasn't published. Reason: {r}.{_note(lang, note)}\n\n"
+        f"You can correct it and send it again:\n\n{link}".rstrip(),
+    )
+
+
+def _content_suspended(
+    lang: str, *, name: str, item: str, reason: str | None = None, note: str = "", link: str = "", **_
+) -> tuple[str, str]:
+    r = reason_label(reason, lang)
+    if lang == "fa":
+        return (
+            "محتوات موقتاً پنهان شد",
+            f"سلام {name}،\n\n«{item}» موقتاً از دید بقیه پنهان شد. دلیل: {r}.{_note(lang, note)}\n\n{link}".rstrip(),
+        )
+    return (
+        "Your content was suspended",
+        f"Hi {name},\n\n“{item}” is hidden from others for now. Reason: {r}.{_note(lang, note)}\n\n{link}".rstrip(),
+    )
+
+
+def _content_reinstated(lang: str, *, name: str, item: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return ("محتوات دوباره منتشر شد", f"سلام {name}،\n\n«{item}» دوباره برای همه نمایش داده می‌شه.\n\n{link}".rstrip())
+    return ("Your content is back", f"Hi {name},\n\n“{item}” is visible to everyone again.\n\n{link}".rstrip())
+
+
+def _report_resolved(lang: str, *, name: str, item: str, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return ("گزارشت بررسی شد", f"سلام {name}،\n\nممنون که «{item}» رو گزارش دادی. تیم هم‌خونه بررسیش کرد و اقدام لازم انجام شد.")
+    return ("Your report was reviewed", f"Hi {name},\n\nThanks for reporting “{item}”. The Hamkhuneh team reviewed it and took action.")
+
+
+def _announcement(lang: str, *, name: str, title: str, body: str, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (title, f"سلام {name}،\n\n{body}\n\nاین پیام رو چون عضو هم‌خونه‌ای گرفتی. از تنظیمات اعلان‌ها می‌تونی خاموشش کنی.")
+    return (
+        title,
+        f"Hi {name},\n\n{body}\n\nYou're receiving this as a Hamkhuneh member. You can turn these off in your notification settings.",
+    )
+
+
 TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
     "verify": _verify,
     "reset": _reset,
     "email_change": _email_change,
     "email_changed": _email_changed,
     "password_changed": _password_changed,
+    "content_approved": _content_approved,
+    "content_rejected": _content_rejected,
+    "content_suspended": _content_suspended,
+    "content_reinstated": _content_reinstated,
+    "report_resolved": _report_resolved,
+    "announcement": _announcement,
 }
 
 

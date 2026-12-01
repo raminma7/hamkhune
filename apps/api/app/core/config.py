@@ -43,12 +43,18 @@ class Settings(BaseSettings):
     rl_login: str = "10/60"
     rl_register: str = "5/600"
     rl_email: str = "3/600"
+    rl_upload: str = "30/600"
+    rl_report: str = "20/600"
     login_max_failures: int = 5
     login_lockout_seconds: int = 900
 
     # The first super administrator, created by `python -m app.seed` when both are set. Nothing else is seeded.
     admin_email: str | None = None
     admin_password: str | None = None
+
+    # Uploaded files: a private folder outside the web root, served only through the API (see app/services/storage).
+    storage_backend: str = "local"
+    media_root: str = "var/media"
 
     # Background jobs: "saq" (Redis queue, `python -m app.worker`) or "inline" (tests: run immediately).
     queue: str = "saq"

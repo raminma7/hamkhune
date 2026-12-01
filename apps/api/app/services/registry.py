@@ -1,0 +1,135 @@
+"""Platform settings and feature switches.
+
+Both are registries in code, so the server knows each key's type, default and limits; administrators change the
+stored values. The web app holds every key's name in both languages (`setting.<key>`, `feature.<key>`).
+
+Paid features (memberships, advertising, ticketing, event promotion) can't be switched on until the commercial
+configuration of Phase 6 exists: `commercial_ready()` says so, and today it always answers no.
+"""
+
+import re
+from dataclasses import dataclass
+from typing import Annotated, Literal
+
+from fastapi import Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import get_db
+from app.core.errors import ApiError
+from app.models import FeatureFlag, PlatformSetting
+
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+@dataclass(frozen=True)
+class Setting:
+    key: str
+    type: Literal["bool", "int", "email", "text"]
+    default: object
+    group: str
+    public: bool = False  # shown to everyone through GET /api/config
+    min: int | None = None
+    max: int | None = None
+    max_length: int = 300
+
+
+SETTINGS: tuple[Setting, ...] = (
+    Setting("registration.open", "bool", True, "accounts", public=True),
+    Setting("contact.email", "email", "", "general", public=True),
+    Setting("media.max_upload_mb", "int", 10, "media", public=True, min=1, max=50),
+    Setting("media.user_quota_mb", "int", 200, "media", min=1, max=100_000),
+    Setting("moderation.media_pre_approval", "bool", False, "moderation"),
+    Setting("reports.max_per_day", "int", 20, "moderation", min=1, max=1000),
+    Setting("notifications.email_enabled", "bool", True, "notifications"),
+)
+SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
+
+
+@dataclass(frozen=True)
+class Feature:
+    key: str
+    paid: bool = False
+
+
+FEATURES: tuple[Feature, ...] = (
+    Feature("directory"),
+    Feature("events"),
+    Feature("reviews"),
+    Feature("community"),
+    Feature("memberships", paid=True),
+    Feature("advertising", paid=True),
+    Feature("event_promotion", paid=True),
+    Feature("ticketing", paid=True),
+)
+FEATURES_BY_KEY = {f.key: f for f in FEATURES}
+
+
+def commercial_ready(key: str) -> bool:
+    """Whether a paid feature has its commercial configuration (prices, payment provider). Phase 6 implements this;
+    until then nothing paid can be switched on."""
+    return False
+
+
+def clean_value(setting: Setting, value: object) -> object:
+    """Validates a value for `setting`, raising invalid_setting (422) with the key as the field."""
+
+    def bad() -> ApiError:
+        return ApiError(422, "invalid_setting", "This value isn't valid for the setting.", field=setting.key)
+
+    if setting.type == "bool":
+        if not isinstance(value, bool):
+            raise bad()
+        return value
+    if setting.type == "int":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise bad()
+        if (setting.min is not None and value < setting.min) or (setting.max is not None and value > setting.max):
+            raise bad()
+        return value
+    if not isinstance(value, str):
+        raise bad()
+    v = value.strip()
+    if len(v) > setting.max_length:
+        raise bad()
+    if setting.type == "email" and v and not EMAIL.match(v):
+        raise bad()
+    return v
+
+
+async def all_settings(db: AsyncSession) -> dict[str, object]:
+    stored = {r.key: r.value for r in (await db.execute(select(PlatformSetting))).scalars()}
+    return {s.key: stored.get(s.key, s.default) for s in SETTINGS}
+
+
+async def get_setting(db: AsyncSession, key: str):
+    s = SETTINGS_BY_KEY[key]
+    row = await db.get(PlatformSetting, key)
+    return s.default if row is None else row.value
+
+
+async def is_enabled(db: AsyncSession, key: str, country: str | None = None) -> bool:
+    """Whether feature `key` is on (for `country`, when the switch is limited to some countries)."""
+    feature = FEATURES_BY_KEY.get(key)
+    if feature is None:
+        return False
+    row = await db.get(FeatureFlag, key)
+    if row is None or not row.enabled:
+        return False
+    if feature.paid and not commercial_ready(key):
+        return False
+    if country and row.country_codes:
+        return country.upper() in row.country_codes
+    return True
+
+
+def require_feature(key: str):
+    """Route dependency: the feature must be on, or the route answers 404 feature_disabled."""
+    if key not in FEATURES_BY_KEY:
+        raise ValueError(f"unknown feature {key}")
+
+    async def check(db: Annotated[AsyncSession, Depends(get_db)]) -> None:
+        if not await is_enabled(db, key):
+            raise ApiError(404, "feature_disabled", "This feature isn't available.")
+
+    return Depends(check)

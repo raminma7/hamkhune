@@ -101,8 +101,16 @@ async def deliver(to: str, subject: str, text: str, locale: str) -> None:
 
 
 async def send(to: str, template: str, locale: str, **params) -> None:
-    """Renders `template` in `locale` and queues it. Call after the database commit that the email is about."""
+    """Renders `template` in `locale`, records it in the email log and queues it. Call after the database commit that
+    the email is about."""
+    from app.core.db import SessionLocal
     from app.jobs import enqueue
+    from app.models import EmailLog
 
     subject, text = render(template, locale, **params)
-    await enqueue("send_email", retries=5, to=to, subject=subject, text=text, locale=locale)
+    async with SessionLocal() as db:
+        row = EmailLog(to=to, template=template, locale=locale, subject=subject[:300])
+        db.add(row)
+        await db.commit()
+        log_id = str(row.id)
+    await enqueue("send_email", retries=5, to=to, subject=subject, text=text, locale=locale, log_id=log_id)

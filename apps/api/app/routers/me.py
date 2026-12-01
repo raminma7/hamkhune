@@ -14,6 +14,7 @@ from app.schemas import EmailChangeIn, PasswordIn, ProfileIn, SessionOut, UserOu
 from app.services import email as mail
 from app.services.audit import audit
 from app.services.auth import check_password, issue_email_token, revoke_sessions
+from app.services.notifications import notify
 from app.services.users import user_out
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -47,6 +48,7 @@ async def change_password(body: PasswordIn, request: Request, pair: CurrentSessi
     audit(
         db, "user.password_changed", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request), signed_out=signed_out
     )
+    await notify(db, user, "account.password_changed", link="/account/security")
     await db.commit()
     await mail.send(user.email, "password_changed", user.locale, name=user.display_name)
 

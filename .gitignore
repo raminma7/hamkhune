@@ -12,3 +12,4 @@ playwright-report/
 test-results/
 apps/web/e2e/.screens/
 dump.rdb
+apps/api/var/
