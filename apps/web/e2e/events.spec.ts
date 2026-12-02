@@ -86,6 +86,21 @@ async function liveEvent(owner: Page, admin: Page, w: World, title: string, extr
   return { org, e: (await (await owner.request.get(`/api/me/events/${e.id}`)).json()) as { id: string; slug: string; title: string } };
 }
 
+/** Opens a server-rendered page until `text` shows (the page is read fresh on each load), for up to 20 seconds; on
+    failure the page's text goes into the report, since only the default page gets a snapshot. */
+async function seeOnPage(page: Page, path: string, text: string) {
+  try {
+    await expect(async () => {
+      await page.goto(path);
+      await expect(page.getByText(text)).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  } catch (err) {
+    await test.info().attach("page", { body: (await page.locator("body").innerText()).slice(0, 4000), contentType: "text/plain" });
+    console.log(`--- ${path}\n${(await page.locator("main, body").first().innerText()).slice(0, 2000)}`);
+    throw err;
+  }
+}
+
 test.describe.configure({ mode: "serial" });
 
 // Leave the platform as the other specs expect it: events off again.
@@ -251,8 +266,7 @@ test("English: saving needs an account; followers and savers are told; cancel, r
   await cancel.getByLabel("Note (English)").fill("The hall is closed.");
   await cancel.getByRole("button", { name: "Cancel event" }).click();
   await expect(o.getByText("Marked as cancelled.")).toBeVisible();
-  await guest.goto(`/en/events/${e.slug}`);
-  await expect(guest.getByText("This event is cancelled.")).toBeVisible();
+  await seeOnPage(guest, `/en/events/${e.slug}`, "This event is cancelled.");
   await expect(guest.getByText("The hall is closed.")).toBeVisible();
   await expect.poll(async () => ((await (await fan.page.request.get("/api/me/notifications")).json()).items as { kind: string }[]).map((n) => n.kind)).toContain("event.saved_changed");
 
@@ -266,8 +280,7 @@ test("English: saving needs an account; followers and savers are told; cancel, r
   await re.getByLabel("Time").first().fill("20:00");
   await re.getByRole("button", { name: "Reschedule" }).click();
   await expect(o.getByText("New date saved.", { exact: false })).toBeVisible();
-  await guest.goto(`/en/events/${e.slug}`);
-  await expect(guest.getByText("This event has a new date.")).toBeVisible();
+  await seeOnPage(guest, `/en/events/${e.slug}`, "This event has a new date.");
   await expect(guest.getByText("It was planned for", { exact: false })).toBeVisible();
 
   // Weekly recurrence creates further dates in a series.
@@ -321,13 +334,15 @@ test("team and verification: a manager joins; documents and a phone code go to a
   const pick = o.getByRole("dialog");
   await pick.getByRole("button", { name: /registration/ }).click();
   await pick.getByRole("button", { name: /Use/ }).click();
-  await o.getByLabel("Phone").fill("+1 902 555 0147");
+  // A number of this run only: the development outbox keeps earlier runs' messages.
+  const phone = `+1902555${w.t.slice(-4).padStart(4, "0")}`;
+  await o.getByLabel("Phone").fill(phone);
   await o.getByRole("button", { name: "Send code" }).click();
   let code = "";
   await expect
     .poll(async () => {
       const rows = (await (await o.request.get("/api/dev/sms")).json()) as { to: string; text: string }[];
-      code = rows.reverse().find((r) => r.to === "+19025550147")?.text.match(/\b(\d{6})\b/)?.[1] ?? "";
+      code = rows.reverse().find((r) => r.to === phone)?.text.match(/\b(\d{6})\b/)?.[1] ?? "";
       return code;
     })
     .not.toBe("");
