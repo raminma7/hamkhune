@@ -61,6 +61,7 @@ async def test_public_config_shows_only_public_settings(admin):
         "directory.gallery_max",
         "events.default_duration_hours",
         "events.gallery_max",
+        "moderation.appeal_days",
     }
     assert cfg["features"] == [] and cfg["locales"] == ["fa", "en"]
 

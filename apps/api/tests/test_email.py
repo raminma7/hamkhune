@@ -42,6 +42,8 @@ def test_every_template_exists_in_both_languages():
         "event": "Ev",
         "when": "W",
         "change": "cancelled",
+        "code": "123456",
+        "outcome": "denied",
     }
     for name, fn in TEMPLATES.items():
         import inspect

@@ -50,7 +50,8 @@ async def clean(database):
             text(
                 "TRUNCATE audit_log, email_tokens, sessions, user_roles, users, email_log, moderation_events, "
                 "search_documents, homepage_cities, homepage_sections, business_categories, event_categories, event_collections, "
-                "cities, regions, countries, currencies, timezones, platform_settings, feature_flags CASCADE"
+                "cities, regions, countries, currencies, timezones, platform_settings, feature_flags, "
+                "moderation_reasons, moderation_rules, translation_overrides, risk_signals, network_events, content_fingerprints CASCADE"
             )
         )
         await conn.execute(text("DELETE FROM roles WHERE NOT is_system"))
@@ -102,10 +103,32 @@ async def login(c: httpx.AsyncClient, email: str, password: str = PASSWORD) -> h
     return await c.post("/api/auth/login", json={"email": email, "password": password})
 
 
+def last_code(to: str) -> str:
+    """The newest administrator code emailed to `to`."""
+    m = last_mail(to)
+    found = re.search(r"\b(\d{6})\b", m.text)
+    assert found, m.text
+    return found.group(1)
+
+
+async def confirm_code(c: httpx.AsyncClient, email: str, purpose: str = "sign_in") -> None:
+    """Completes an administrator's two-step sign-in (or a step-up) with the emailed code."""
+    me = (await c.get("/api/me")).json()
+    if purpose == "sign_in" and not me.get("mfa_pending"):
+        return
+    mine = [m for m in mail.OUTBOX if m.to == email]
+    if purpose == "step_up" or not mine or not re.search(r"\b\d{6}\b", mine[-1].subject):
+        r = await c.post("/api/auth/mfa/send", json={"purpose": purpose})
+        assert r.status_code == 202, r.text
+    r = await c.post("/api/auth/mfa/verify", json={"code": last_code(email), "purpose": purpose})
+    assert r.status_code == 200, r.text
+
+
 async def admin_client() -> httpx.AsyncClient:
     c = new_client()
     r = await login(c, *ADMIN)
     assert r.status_code == 200, r.text
+    await confirm_code(c, ADMIN[0])
     return c
 
 
@@ -133,4 +156,5 @@ async def client_with_role(email: str, role: str) -> httpx.AsyncClient:
         assert r.status_code == 200, r.text
     finally:
         await a.aclose()
+    await confirm_code(c, email)
     return c

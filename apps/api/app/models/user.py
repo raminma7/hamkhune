@@ -26,6 +26,8 @@ class User(Base):
     email_verified_at: Mapped[datetime | None]
     password_changed_at: Mapped[datetime | None]
     last_login_at: Mapped[datetime | None]
+    # Set when abuse signals point at this account: its new content waits for review and its limits are stricter.
+    risk_flagged_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
@@ -48,6 +50,8 @@ class Session(Base):
     last_seen_at: Mapped[datetime] = mapped_column(default=utcnow)
     expires_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]
+    # When this session last proved control of the inbox with an emailed code (administrators; Phase 5).
+    mfa_at: Mapped[datetime | None]
 
 
 class EmailToken(Base):

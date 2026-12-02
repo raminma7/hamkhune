@@ -49,9 +49,10 @@ from app.schemas import _clean_name
 from app.services import directory as d
 from app.services import moderation as mod
 from app.services import reviews as rv
-from app.services import sms
+from app.services import sms, trust
 from app.services.audit import audit
 from app.services.notifications import Outgoing, notify, send_outgoing
+from app.services.privacy import mask_email
 from app.services.registry import require_feature
 from app.services.textnorm import normalize
 
@@ -501,14 +502,17 @@ async def write_review(business_id: uuid.UUID, body: ReviewIn, request: Request,
     if b is None or not d.is_public(b):
         raise not_found("Business")
     await rv.check_author(db, p.user, b)
-    await ratelimit.hit(f"review:{p.user.id}", get_settings().rl_review)
+    await trust.limit(db, f"review:{p.user.id}", get_settings().rl_review, user=p.user, ip=client_ip(request))
     existing = await db.scalar(
         select(Review.id).where(Review.business_id == b.id, Review.owner_id == p.user.id, Review.status != "archived")
     )
     if existing is not None:
         raise ApiError(409, "already_reviewed", "You've already reviewed this business. Edit your review instead.")
-    held = await mod.needs_approval(db, mod.MODERATABLE["review"]) or await rv.suspicious(db, p.user.id, body.body)
+    rid = uuid.uuid4()
+    held = await mod.must_review(db, "review", p.user) or await rv.suspicious(db, p.user.id, body.body)
+    held = await trust.check_text(db, p.user, "review", rid, body.body) or held
     r = Review(
+        id=rid,
         business_id=b.id,
         owner_id=p.user.id,
         rating=body.rating,
@@ -555,12 +559,13 @@ async def edit_review(review_id: uuid.UUID, body: ReviewIn, request: Request, db
     r = await _own_review(db, review_id, p)
     if r.status == "suspended":
         raise ApiError(409, "invalid_transition", "A moderator hid this review; it can't be changed.")
-    await ratelimit.hit(f"review:{p.user.id}", get_settings().rl_review)
+    await trust.limit(db, f"review:{p.user.id}", get_settings().rl_review, user=p.user, ip=client_ip(request))
     if (r.rating, r.body) == (body.rating, body.body) and r.lang == body.lang:
         return await review_out(db, r, own=True)
     db.add(ReviewRevision(review_id=r.id, rating=r.rating, body=r.body))
     r.rating, r.body, r.norm_body, r.lang, r.edited_at = body.rating, body.body, normalize(body.body), body.lang, utcnow()
-    held = await mod.needs_approval(db, mod.MODERATABLE["review"]) or await rv.suspicious(db, p.user.id, body.body, exclude=r.id)
+    held = await mod.must_review(db, "review", p.user) or await rv.suspicious(db, p.user.id, body.body, exclude=r.id)
+    held = await trust.check_text(db, p.user, "review", r.id, body.body) or held
     frm = r.status
     to = "pending" if held else ("published" if frm in ("published", "pending", "rejected") else frm)
     if to != frm:
@@ -673,7 +678,8 @@ def claim_out(c: BusinessClaim, *, business: Business | None = None, user: User 
     if business is not None:
         out["business"] = {"id": business.id, "slug": business.slug, "name": business.name, "phone_masked": sms.mask(business.phone)}
     if user is not None:
-        out["user"] = {"id": user.id, "email": user.email, "name": user.display_name}
+        # Reviewers see the claimant's address masked (holders of pii.reveal can reveal it).
+        out["user"] = {"id": user.id, "email": mask_email(user.email), "name": user.display_name}
     return out
 
 
@@ -780,6 +786,7 @@ async def verify_code(claim_id: uuid.UUID, body: CodeIn, request: Request, db: D
         raise ApiError(410, "code_expired", "The code has expired. Ask for a new one.")
     c.attempts += 1
     if hash_token(f"{c.id}:{body.code}") != c.code_hash:
+        await trust.record_failure(db, p.user, "code_failed")
         await db.commit()
         raise ApiError(422, "wrong_code", "That code isn't right.", field="code", attempts_left=max(CODE_ATTEMPTS - c.attempts, 0))
     c.status, c.decided_at, c.code_hash = "approved", utcnow(), None
@@ -961,7 +968,8 @@ def summary_out(b: Business, *, city: City | None = None, owner: User | None = N
         "plan": b.plan,
         "city_en": city.name_en if city else None,
         "city_fa": city.name_fa if city else None,
-        "owner_email": owner.email if owner else None,
+        "owner_id": owner.id if owner else None,
+        "owner_email": mask_email(owner.email) if owner else None,
         "owner_name": owner.display_name if owner else None,
         "created_at": b.created_at,
         "updated_at": b.updated_at,
@@ -1176,13 +1184,11 @@ async def approve_claim(claim_id: uuid.UUID, body: DecideIn, request: Request, d
 @admin.post("/claims/{claim_id}/reject")
 async def reject_claim(claim_id: uuid.UUID, body: DecideIn, request: Request, db: Db, p: Principal = require("businesses.verify")):
     c, b, u = await _pending_claim(db, claim_id)
-    if body.reason not in mod.REASONS:
-        raise ApiError(422, "reason_required", "Choose a reason.", field="reason")
-    if body.reason == "other" and not body.note.strip():
-        raise ApiError(422, "note_required", "Explain the reason.", field="note")
+    labels = await mod.check_reason(db, "claim", "reject", body.reason, body.note.strip())
+    extra = {"reason_labels": labels} if labels else {}
     c.status, c.decided_at, c.reviewed_by, c.reason, c.note = "rejected", utcnow(), p.user.id, body.reason, body.note.strip()
     link = f"/businesses/{b.slug}" if c.kind == "claim" else rv.business_link(b.id, "verification")
-    out = await notify(db, u, "business.claim_rejected", link=link, business=b.name, reason=c.reason, note=c.note)
+    out = await notify(db, u, "business.claim_rejected", link=link, business=b.name, reason=c.reason, note=c.note, **extra)
     audit(
         db,
         "directory.claim_rejected",
@@ -1196,6 +1202,55 @@ async def reject_claim(claim_id: uuid.UUID, body: DecideIn, request: Request, db
     await db.commit()
     await send_outgoing(out)
     return claim_out(c, business=b, user=u)
+
+
+# ---------- administration: reviews ----------
+
+
+@admin.get("/reviews")
+async def admin_reviews(
+    db: Db,
+    p: Principal = require("moderation.review"),
+    q: Annotated[str, Query(max_length=120)] = "",
+    status: Annotated[str | None, Query(pattern="^(draft|pending|published|rejected|suspended|archived)$")] = None,
+    rating: Annotated[int | None, Query(ge=1, le=5)] = None,
+    business: uuid.UUID | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    size: Annotated[int, Query(ge=1, le=100)] = 25,
+):
+    """Every review, with its business and author, for review moderation."""
+    stmt = select(Review, Business, User).join(Business, Business.id == Review.business_id).join(User, User.id == Review.owner_id)
+    if q.strip():
+        stmt = stmt.where(or_(Review.body.ilike(like(q.strip())), Business.name.ilike(like(q.strip()))))
+    if status:
+        stmt = stmt.where(Review.status == status)
+    if rating:
+        stmt = stmt.where(Review.rating == rating)
+    if business:
+        stmt = stmt.where(Review.business_id == business)
+    total = await db.scalar(select(func.count()).select_from(stmt.subquery()))
+    off, lim = page_bounds(page, size)
+    rows = (await db.execute(stmt.order_by(Review.created_at.desc(), Review.id).offset(off).limit(lim))).all()
+    counts = dict((await db.execute(select(Review.status, func.count()).group_by(Review.status))).all())
+    items = [
+        {
+            "id": r.id,
+            "rating": r.rating,
+            "body": r.body,
+            "lang": r.lang,
+            "status": r.status,
+            "status_changed_at": r.status_changed_at,
+            "created_at": r.created_at,
+            "edited_at": r.edited_at,
+            "business": {"id": b.id, "slug": b.slug, "name": b.name},
+            "author_id": u.id,
+            "author_name": u.display_name,
+            "author_email": mask_email(u.email),
+            "author_flagged": u.risk_flagged_at is not None,
+        }
+        for r, b, u in rows
+    ]
+    return paged(items, total, page, size) | {"counts": counts}
 
 
 # ---------- administration: duplicates ----------

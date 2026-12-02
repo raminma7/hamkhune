@@ -253,7 +253,18 @@ async def archive_past_events(ctx) -> dict:
     return {"archived": n}
 
 
+async def purge_trust_data(ctx) -> dict:
+    """Deletes hashed network events and text fingerprints older than `trust.retention_days`."""
+    from app.services.trust import purge
+
+    async with SessionLocal() as db:
+        n = await purge(db)
+        await db.commit()
+    return {"deleted": n}
+
+
 FUNCTIONS = [
+    purge_trust_data,
     send_email,
     send_announcement,
     cleanup_expired,
@@ -269,4 +280,5 @@ CRON = [
     ("expire_offers", "4 * * * *"),
     ("archive_past_events", "9 * * * *"),
     ("refresh_geoip", "41 4 * * 2"),
+    ("purge_trust_data", "23 3 * * *"),
 ]

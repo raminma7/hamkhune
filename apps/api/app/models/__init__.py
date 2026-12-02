@@ -48,9 +48,27 @@ from app.models.media import Media
 from app.models.moderation import ContentReport, ModerationEvent
 from app.models.notification import EmailLog, Notification, NotificationPreference
 from app.models.rbac import Role, UserRole
+from app.models.trust import (
+    Appeal,
+    ContentFingerprint,
+    LoginCode,
+    ModerationReason,
+    ModerationRule,
+    NetworkEvent,
+    RiskSignal,
+    TranslationOverride,
+)
 from app.models.user import EmailToken, Session, User
 
 __all__ = [
+    "Appeal",
+    "ContentFingerprint",
+    "LoginCode",
+    "ModerationReason",
+    "ModerationRule",
+    "NetworkEvent",
+    "RiskSignal",
+    "TranslationOverride",
     "CollectionEvent",
     "Event",
     "EventCategory",

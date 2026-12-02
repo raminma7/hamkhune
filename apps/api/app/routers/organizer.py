@@ -54,7 +54,7 @@ from app.models.base import utcnow
 from app.routers.common import like, page_bounds, paged
 from app.routers.events import collection_out, event_out, event_summary, organizer_out, verification_out
 from app.schemas import _clean_name
-from app.services import directory, search, sms
+from app.services import directory, search, sms, trust
 from app.services import events as ev
 from app.services import moderation as mod
 from app.services.audit import audit
@@ -455,7 +455,7 @@ async def similar_organizers(db: Db, p: Principal = require("organizer.create"),
 
 @router.post("/organizers", status_code=201)
 async def create_organizer(body: OrganizerCreateIn, request: Request, db: Db, p: Principal = require("organizer.create")):
-    await ratelimit.hit(f"organizer:{p.user.id}", get_settings().rl_organizer)
+    await trust.limit(db, f"organizer:{p.user.id}", get_settings().rl_organizer, user=p.user, ip=client_ip(request))
     o = Organizer(
         id=uuid.uuid4(),
         name="",
@@ -520,7 +520,8 @@ async def submit_organizer(organizer_id: uuid.UUID, request: Request, db: Db, p:
     ]
     if missing:
         raise ApiError(422, "organizer_incomplete", "Add the missing details first.", missing=missing)
-    pre = await mod.needs_approval(db, mod.MODERATABLE["organizer"])
+    pre = await mod.must_review(db, "organizer", p.user)
+    pre = await trust.check_text(db, p.user, "organizer", o.id, o.description_en, o.description_fa) or pre
     to = "pending" if pre or o.status == "rejected" else "published"
     out = await mod.transition(db, "organizer", o, to, actor_id=p.user.id, role=mod.OWNER, ip=client_ip(request))
     if to == "pending" and role == "admin" and p.can("moderation.review"):
@@ -901,6 +902,7 @@ async def check_code(organizer_id: uuid.UUID, body: CodeIn, request: Request, db
         raise ApiError(410, "code_expired", "The code has expired. Ask for a new one.")
     v.attempts += 1
     if hash_token(f"{v.id}:{body.code}") != v.code_hash:
+        await trust.record_failure(db, p.user, "code_failed")
         await db.commit()
         raise ApiError(422, "wrong_code", "That code isn't right.", field="code", attempts_left=max(CODE_ATTEMPTS - v.attempts, 0))
     v.code_hash, v.phone_checked_at = None, utcnow()
@@ -1094,7 +1096,7 @@ async def create_event(organizer_id: uuid.UUID, body: EventCreateIn, request: Re
     o, role = await ev.managed_organizer(db, organizer_id, p)
     if o.status in ("archived", "suspended"):
         raise ApiError(409, "organizer_unavailable", "Restore the organizer first.")
-    await ratelimit.hit(f"event:{p.user.id}", get_settings().rl_event)
+    await trust.limit(db, f"event:{p.user.id}", get_settings().rl_event, user=p.user, ip=client_ip(request))
     e = Event(
         id=uuid.uuid4(),
         title="",
@@ -1265,7 +1267,8 @@ async def _submit(db, e: Event, o: Organizer, p: Principal, role: str, ip: str |
     hours = int(await get_setting(db, "events.default_duration_hours"))
     if ev.ends(e, hours) <= utcnow():
         raise ApiError(422, "event_in_past", "This event has already ended.", field="starts_local")
-    pre = await mod.needs_approval(db, mod.MODERATABLE["event"])
+    pre = await mod.must_review(db, "event", p.user)
+    pre = await trust.check_text(db, p.user, "event", e.id, e.description_en, e.description_fa) or pre
     to = "pending" if pre or e.status == "rejected" else "published"
     if to == "published" and o.status != "published":
         raise ApiError(409, "organizer_not_published", "Publish the organizer profile first.")
@@ -1409,7 +1412,7 @@ async def _copy(db, src: Event, p: Principal, *, starts: datetime | None, ends: 
 async def duplicate(event_id: uuid.UUID, body: DuplicateIn, request: Request, db: Db, p: Principal = require()):
     """A new draft with everything of this event (not its date status or statistics), optionally on a new date."""
     e, o, role = await ev.managed_event(db, event_id, p)
-    await ratelimit.hit(f"event:{p.user.id}", get_settings().rl_event)
+    await trust.limit(db, f"event:{p.user.id}", get_settings().rl_event, user=p.user, ip=client_ip(request))
     starts, ends = e.starts_at, e.ends_at
     if body.starts_local is not None:
         starts = ev.to_utc(body.starts_local, e.timezone)
@@ -1437,7 +1440,7 @@ async def recurrence(event_id: uuid.UUID, body: RecurrenceIn, request: Request, 
         raise ApiError(422, "event_incomplete", "Set the city and the date first.", missing=["date"])
     if e.phase == "past" or e.status == "archived":
         raise ApiError(409, "invalid_transition", "Choose an upcoming event.")
-    await ratelimit.hit(f"event:{p.user.id}", get_settings().rl_event)
+    await trust.limit(db, f"event:{p.user.id}", get_settings().rl_event, user=p.user, ip=client_ip(request))
     limit = int(await get_setting(db, "events.recurrence_max"))
     first_local = ev.to_local(e.starts_at, e.timezone)
     pattern = ev.Pattern(**body.model_dump())

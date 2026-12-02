@@ -5,7 +5,24 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
-from app.routers import admin, auth, config, directory, discover, events, geo, me, media, moderation, notifications, organizer, owner
+from app.routers import (
+    admin,
+    appeals,
+    auth,
+    config,
+    directory,
+    discover,
+    events,
+    geo,
+    me,
+    media,
+    moderation,
+    notifications,
+    organizer,
+    owner,
+    translations,
+    trust,
+)
 from app.services import email as mail
 
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
@@ -71,6 +88,9 @@ def create_app() -> FastAPI:
         events.public,
         events.admin,
         organizer.router,
+        appeals.router,
+        trust.router,
+        translations.router,
     ):
         api.include_router(r)
 

@@ -79,6 +79,8 @@ class UserOut(BaseModel):
     created_at: datetime
     roles: list[RoleRef] = []
     permissions: list[str] = []
+    # An administrator signed in on this session but hasn't entered the emailed code yet.
+    mfa_pending: bool = False
     # The place the person chose (None when unset, or when it is no longer public).
     home_place: dict | None = None
 

@@ -1,7 +1,7 @@
 import pytest
 
 from app.services.moderation import TRANSITIONS
-from tests.conftest import admin_client, client_with_role, last_mail, member_client, role_id
+from tests.conftest import admin_client, client_with_role, confirm_code, last_mail, member_client, role_id
 from tests.test_media import image_bytes, upload
 
 
@@ -50,7 +50,7 @@ async def test_pre_approval_flow_with_rejection_and_correction(owner, mod):
     assert (await other.get(m["url"])).status_code == 404
 
     q = (await mod.get("/api/admin/moderation/queue")).json()
-    assert q["total"] == 1 and q["items"][0]["owner_email"] == "owner@example.com" and q["pending"]["media"] == 1
+    assert q["total"] == 1 and q["items"][0]["owner_email"] == "o***@e***.com" and q["pending"]["media"] == 1
 
     r = await _review(mod, m["id"], "rejected")
     assert r.status_code == 422 and r.json()["detail"]["code"] == "reason_required"
@@ -77,7 +77,7 @@ async def test_pre_approval_flow_with_rejection_and_correction(owner, mod):
 
     hist = (await mod.get(f"/api/admin/moderation/media/{m['id']}/history")).json()
     assert [h["to_status"] for h in hist] == ["published", "pending", "rejected", "pending"]
-    assert hist[2]["actor_email"] == "mod@example.com" and hist[2]["reason"] == "low_quality"
+    assert hist[2]["actor_email"] == "m***@e***.com" and hist[2]["reason"] == "low_quality"
     await other.aclose()
 
 
@@ -107,7 +107,7 @@ async def test_owner_cannot_escape_a_suspension(owner, mod):
 
 
 def test_transition_table_is_consistent():
-    assert set(TRANSITIONS.values()) == {"owner", "reviewer"}
+    assert set(TRANSITIONS.values()) == {"owner", "reviewer", "system"}
     assert not any(frm == "suspended" and who == "owner" for (frm, _), who in TRANSITIONS.items())
 
 
@@ -161,7 +161,7 @@ async def test_dismiss_and_daily_limit(owner, mod):
     rid = r.json()["id"]
     assert (await mod.post(f"/api/admin/reports/{rid}/dismiss", json={"note": "Fine"})).status_code == 200
     dismissed = (await mod.get("/api/admin/reports?status=dismissed")).json()["items"]
-    assert dismissed[0]["resolved_by_email"] == "mod@example.com"
+    assert dismissed[0]["resolved_by_email"] == "m***@e***.com"  # masked
     # Suspending through a report needs moderation.review as well as reports.manage.
     resp = await a.post(
         "/api/admin/roles",
@@ -172,6 +172,7 @@ async def test_dismiss_and_daily_limit(owner, mod):
     me = (await triage.get("/api/me")).json()
     member_role = await role_id(a, "member")
     await a.put(f"/api/admin/users/{me['id']}/roles", json={"role_ids": [member_role, resp.json()["id"]]})
+    await confirm_code(triage, "t@example.com")
     r3 = await rep.post("/api/reports", json={"target_type": "media", "target_id": m2["id"], "reason": "offensive"})
     assert r3.status_code == 429  # still over today's limit
     await a.put("/api/admin/settings", json={"values": {"reports.max_per_day": 5}})

@@ -52,6 +52,8 @@ KINDS: tuple[NotificationKind, ...] = (
     NotificationKind("content.rejected", "moderation", "content_rejected"),
     NotificationKind("content.suspended", "moderation", "content_suspended"),
     NotificationKind("content.reinstated", "moderation", "content_reinstated"),
+    NotificationKind("content.held", "moderation"),
+    NotificationKind("appeal.decided", "moderation", "appeal_decided"),
     NotificationKind("report.resolved", "reports", "report_resolved"),
     NotificationKind("admin.announcement", "announcements", "announcement"),
     NotificationKind("business.claim_approved", "business", "claim_approved"),

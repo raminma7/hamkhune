@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.config import LOCALES
-from app.core.deps import Db, Principal, client_ip, require
+from app.core.deps import Db, Principal, client_ip, require, require_fresh
 from app.core.errors import ApiError, not_found
 from app.models import Country, FeatureFlag, PlatformSetting
 from app.models.base import utcnow
@@ -68,7 +68,7 @@ class SettingsIn(BaseModel):
 
 
 @admin.put("/settings")
-async def put_settings(body: SettingsIn, request: Request, db: Db, p: Principal = require("settings.manage")):
+async def put_settings(body: SettingsIn, request: Request, db: Db, p: Principal = require_fresh("settings.manage")):
     unknown = [k for k in body.values if k not in SETTINGS_BY_KEY]
     if unknown:
         raise ApiError(422, "unknown_setting", "Unknown setting.", field=unknown[0])

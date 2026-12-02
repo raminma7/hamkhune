@@ -66,6 +66,17 @@ SETTINGS: tuple[Setting, ...] = (
     # The most occurrences one recurrence can create.
     Setting("events.recurrence_max", "int", 52, "events", min=1, max=366),
     Setting("events.gallery_max", "int", 12, "events", public=True, min=1, max=100),
+    # Appeals (Phase 5): days after a decision during which its owner may ask for another look.
+    Setting("moderation.appeal_days", "int", 30, "moderation", public=True, min=1, max=365),
+    # Suspicious activity (Phase 5). Signals are shown to administrators; nothing suspends an account by itself.
+    Setting("trust.window_hours", "int", 24, "trust", min=1, max=24 * 30),
+    Setting("trust.signup_burst", "int", 5, "trust", min=2, max=1000),
+    Setting("trust.repeat_threshold", "int", 3, "trust", min=2, max=100),
+    Setting("trust.max_links", "int", 2, "trust", min=0, max=50),
+    Setting("trust.failure_threshold", "int", 10, "trust", min=3, max=1000),
+    Setting("trust.rejection_threshold", "int", 5, "trust", min=2, max=1000),
+    Setting("trust.rate_factor", "int", 4, "trust", min=1, max=20),
+    Setting("trust.retention_days", "int", 30, "trust", min=1, max=365),
 )
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 
@@ -132,6 +143,17 @@ async def get_setting(db: AsyncSession, key: str):
     s = SETTINGS_BY_KEY[key]
     row = await db.get(PlatformSetting, key)
     return s.default if row is None else row.value
+
+
+async def set_setting(db: AsyncSession, key: str, value: object, actor_id) -> None:
+    """Stores an already validated value (callers audit the change)."""
+    from app.models.base import utcnow  # noqa: PLC0415
+
+    row = await db.get(PlatformSetting, key)
+    if row is None:
+        db.add(PlatformSetting(key=key, value=value, updated_by=actor_id, updated_at=utcnow()))
+    else:
+        row.value, row.updated_by = value, actor_id
 
 
 async def is_enabled(db: AsyncSession, key: str, country: str | None = None) -> bool:

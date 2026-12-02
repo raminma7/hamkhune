@@ -92,7 +92,10 @@ REASONS = {
 }
 
 
-def reason_label(code: str | None, lang: str) -> str:
+def reason_label(code: str | None, lang: str, labels: dict | None = None) -> str:
+    """A built-in reason's label, or an administrator-defined one passed in `labels` ({"en": …, "fa": …})."""
+    if labels and labels.get(lang):
+        return labels[lang]
     en, fa = REASONS.get(code or "other", REASONS["other"])
     return fa if lang == "fa" else en
 
@@ -110,9 +113,9 @@ def _content_approved(lang: str, *, name: str, item: str, link: str = "", **_) -
 
 
 def _content_rejected(
-    lang: str, *, name: str, item: str, reason: str | None = None, note: str = "", link: str = "", **_
+    lang: str, *, name: str, item: str, reason: str | None = None, note: str = "", link: str = "", reason_labels: dict | None = None, **_
 ) -> tuple[str, str]:
-    r = reason_label(reason, lang)
+    r = reason_label(reason, lang, reason_labels)
     if lang == "fa":
         return (
             "محتوات منتشر نشد",
@@ -126,9 +129,9 @@ def _content_rejected(
 
 
 def _content_suspended(
-    lang: str, *, name: str, item: str, reason: str | None = None, note: str = "", link: str = "", **_
+    lang: str, *, name: str, item: str, reason: str | None = None, note: str = "", link: str = "", reason_labels: dict | None = None, **_
 ) -> tuple[str, str]:
-    r = reason_label(reason, lang)
+    r = reason_label(reason, lang, reason_labels)
     if lang == "fa":
         return (
             "محتوات موقتاً پنهان شد",
@@ -174,9 +177,17 @@ def _claim_approved(lang: str, *, name: str, business: str, link: str = "", **_)
 
 
 def _claim_rejected(
-    lang: str, *, name: str, business: str, reason: str | None = None, note: str = "", link: str = "", **_
+    lang: str,
+    *,
+    name: str,
+    business: str,
+    reason: str | None = None,
+    note: str = "",
+    link: str = "",
+    reason_labels: dict | None = None,
+    **_,
 ) -> tuple[str, str]:
-    r = reason_label(reason, lang)
+    r = reason_label(reason, lang, reason_labels)
     if lang == "fa":
         return (
             "درخواستت تأیید نشد",
@@ -277,9 +288,17 @@ def _organizer_verified(lang: str, *, name: str, organizer: str, link: str = "",
 
 
 def _organizer_verification_rejected(
-    lang: str, *, name: str, organizer: str, reason: str | None = None, note: str = "", link: str = "", **_
+    lang: str,
+    *,
+    name: str,
+    organizer: str,
+    reason: str | None = None,
+    note: str = "",
+    link: str = "",
+    reason_labels: dict | None = None,
+    **_,
 ) -> tuple[str, str]:
-    r = reason_label(reason, lang)
+    r = reason_label(reason, lang, reason_labels)
     if lang == "fa":
         return (
             "درخواست تأییدت قبول نشد",
@@ -322,7 +341,72 @@ def _organizer_transfer_offered(lang: str, *, name: str, organizer: str, link: s
     )
 
 
+def _admin_code(lang: str, *, name: str, code: str, minutes: int, purpose: str = "sign_in", **_) -> tuple[str, str]:
+    if lang == "fa":
+        why = "ورود به بخش مدیریت" if purpose == "sign_in" else "تأیید یک کار حساس در بخش مدیریت"
+        return (
+            f"کد ورود هم‌خونه: {fa_num(code)}",
+            f"سلام {name}،\n\nکد {why}:\n\n{fa_num(code)}\n\nاین کد تا {fa_num(minutes)} دقیقه کار می‌کنه. "
+            "به هیچ‌کس نگو، حتی اگه خودش رو از تیم هم‌خونه معرفی کرد. اگه تو درخواستش ندادی، رمز عبورت رو عوض کن.",
+        )
+    why = "to sign in to the administration" if purpose == "sign_in" else "to confirm a sensitive action in the administration"
+    return (
+        f"Your Hamkhuneh code: {code}",
+        f"Hi {name},\n\nYour code {why}:\n\n{code}\n\nIt works for {minutes} minutes. Never share it, even with someone who "
+        "says they are from Hamkhuneh. If you didn't ask for it, change your password.",
+    )
+
+
+APPEAL_TYPES = {
+    "account": ("your account", "حسابت"),
+    "claim": ("your business request", "درخواستت برای کسب‌وکار"),
+    "verification": ("your organizer verification", "درخواست تأیید برگزارکننده‌ت"),
+}
+
+
+def _appeal_decided(
+    lang: str,
+    *,
+    name: str,
+    outcome: str,
+    type: str = "",
+    reason: str | None = None,
+    note: str = "",
+    link: str = "",
+    reason_labels: dict | None = None,
+    **_,
+) -> tuple[str, str]:
+    en_what, fa_what = APPEAL_TYPES.get(type, ("your content", "محتوات"))
+    if lang == "fa":
+        if outcome == "upheld":
+            return (
+                "درخواست تجدیدنظرت پذیرفته شد",
+                f"سلام {name}،\n\nدوباره بررسی کردیم و حق با تو بود: تصمیم قبلی درباره‌ی {fa_what} برگشت."
+                f"{_note(lang, note)}\n\n{link}".rstrip(),
+            )
+        r = reason_label(reason, lang, reason_labels)
+        return (
+            "نتیجه‌ی درخواست تجدیدنظرت",
+            f"سلام {name}،\n\nدرخواستت رو دوباره بررسی کردیم، ولی تصمیم قبلی درباره‌ی {fa_what} سر جاش می‌مونه. دلیل: {r}."
+            f"{_note(lang, note)}\n\n{link}".rstrip(),
+        )
+    if outcome == "upheld":
+        return (
+            "Your appeal was accepted",
+            f"Hi {name},\n\nWe looked again and agree with you: the earlier decision about {en_what} is reversed.{_note(lang, note)}"
+            f"\n\n{link}".rstrip(),
+        )
+    r = reason_label(reason, lang, reason_labels)
+    return (
+        "The answer to your appeal",
+        f"Hi {name},\n\nWe looked at your appeal again, but the earlier decision about {en_what} stays. Reason: {r}."
+        f"{_note(lang, note)}\n\n{link}".rstrip(),
+    )
+
+
 TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
+    "appeal_decided": _appeal_decided,
+    "admin_code": _admin_code,
     "verify": _verify,
     "reset": _reset,
     "email_change": _email_change,

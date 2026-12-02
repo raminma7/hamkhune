@@ -54,6 +54,7 @@ from app.services import search
 from app.services.audit import audit
 from app.services.directory import public_media
 from app.services.notifications import Outgoing, notify, send_outgoing
+from app.services.privacy import mask_email, mask_phone
 from app.services.registry import get_setting, require_feature
 
 public = APIRouter(tags=["events"], dependencies=[require_feature("events")])
@@ -275,6 +276,7 @@ async def event_out(db, e: Event, *, public_only: bool) -> dict:
         "previous_starts_at": e.previous_starts_at,
         "previous_starts_local": ev.local_iso(e.previous_starts_at, e.timezone),
         "phase": e.phase,
+        "lifecycle": ev.lifecycle(e, int(await get_setting(db, "events.default_duration_hours"))),
         "status": e.status,
         "series_id": e.series_id,
         "collections": [
@@ -289,7 +291,7 @@ async def event_out(db, e: Event, *, public_only: bool) -> dict:
     }
 
 
-def event_summary(e: Event, *, city: City | None = None) -> dict:
+def event_summary(e: Event, *, city: City | None = None, hours: int = 3) -> dict:
     return {
         "id": e.id,
         "slug": e.slug,
@@ -298,6 +300,7 @@ def event_summary(e: Event, *, city: City | None = None) -> dict:
         "status": e.status,
         "schedule_status": e.schedule_status,
         "phase": e.phase,
+        "lifecycle": ev.lifecycle(e, hours),
         "starts_at": e.starts_at,
         "ends_at": e.ends_at,
         "timezone": e.timezone,
@@ -993,6 +996,7 @@ async def admin_events(
     q: Annotated[str, Query(max_length=120)] = "",
     status: Annotated[str | None, Query(pattern="^(draft|pending|published|rejected|suspended|archived)$")] = None,
     phase: Literal["upcoming", "past"] | None = None,
+    lifecycle: Literal["upcoming", "ongoing", "completed"] | None = None,
     schedule: Literal["scheduled", "rescheduled", "postponed", "cancelled"] | None = None,
     city: uuid.UUID | None = None,
     category: uuid.UUID | None = None,
@@ -1000,6 +1004,7 @@ async def admin_events(
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=100)] = 25,
 ):
+    hours = int(await get_setting(db, "events.default_duration_hours"))
     stmt = select(Event, City, Organizer).outerjoin(City, City.id == Event.city_id).join(Organizer, Organizer.id == Event.organizer_id)
     if q.strip():
         stmt = stmt.where(
@@ -1009,6 +1014,8 @@ async def admin_events(
         stmt = stmt.where(Event.status == status)
     if phase:
         stmt = stmt.where(Event.phase == phase)
+    if lifecycle:
+        stmt = stmt.where(ev.lifecycle_clause(lifecycle, hours, utcnow()))
     if schedule:
         stmt = stmt.where(Event.schedule_status == schedule)
     if city:
@@ -1025,7 +1032,7 @@ async def admin_events(
         "pending_organizers": await db.scalar(select(func.count(Organizer.id)).where(Organizer.status == "pending")),
         "verifications": await db.scalar(select(func.count(OrganizerVerification.id)).where(OrganizerVerification.status == "pending")),
     }
-    items = [event_summary(e, city=c) | {"organizer": o.name, "organizer_slug": o.slug} for e, c, o in rows]
+    items = [event_summary(e, city=c, hours=hours) | {"organizer": o.name, "organizer_slug": o.slug} for e, c, o in rows]
     return paged(items, total, page, size) | {"counts": counts}
 
 
@@ -1054,7 +1061,12 @@ async def admin_organizers(
     rows = (await db.execute(stmt.order_by(Organizer.updated_at.desc(), Organizer.id).offset(off).limit(lim))).all()
     items = [
         await organizer_card(db, o, public_only=False)
-        | {"owner_email": u.email if u else None, "owner_name": u.display_name if u else None, "created_at": o.created_at}
+        | {
+            "owner_id": u.id if u else None,
+            "owner_email": mask_email(u.email) if u else None,
+            "owner_name": u.display_name if u else None,
+            "created_at": o.created_at,
+        }
         for o, u in rows
     ]
     return paged(items, total, page, size)
@@ -1142,7 +1154,9 @@ def verification_out(v: OrganizerVerification, *, organizer: Organizer | None = 
     if organizer is not None:
         out["organizer"] = {"id": organizer.id, "slug": organizer.slug, "name": organizer.name, "status": organizer.status}
     if user is not None:
-        out["user"] = {"id": user.id, "email": user.email, "name": user.display_name}
+        # Reviewers see the requester's address and phone masked (holders of pii.reveal can reveal them).
+        out["user"] = {"id": user.id, "email": mask_email(user.email), "name": user.display_name}
+        out["phone"] = mask_phone(v.phone)
     return out
 
 
@@ -1203,10 +1217,8 @@ async def reject_verification(
     verification_id: uuid.UUID, body: DecideIn, request: Request, db: Db, p: Principal = require("organizers.verify")
 ):
     v, o = await _pending_verification(db, verification_id)
-    if body.reason not in mod.REASONS:
-        raise ApiError(422, "reason_required", "Choose a reason.", field="reason")
-    if body.reason == "other" and not body.note.strip():
-        raise ApiError(422, "note_required", "Explain the reason.", field="note")
+    labels = await mod.check_reason(db, "verification", "reject", body.reason, body.note.strip())
+    extra = {"reason_labels": labels} if labels else {}
     v.status, v.decided_at, v.reviewed_by, v.reason, v.note = "rejected", utcnow(), p.user.id, body.reason, body.note.strip()
     out: list[Outgoing] = []
     u = await db.get(User, v.user_id)
@@ -1219,6 +1231,7 @@ async def reject_verification(
             organizer=o.name,
             reason=body.reason,
             note=v.note,
+            **extra,
         )
     _audit(db, request, p, "events.verification_rejected", "organizer", o.id, request_id=v.id, reason=body.reason)
     await db.commit()

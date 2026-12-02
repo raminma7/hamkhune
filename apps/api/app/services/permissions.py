@@ -48,6 +48,12 @@ CATALOGUE: tuple[Permission, ...] = (
     Permission("event.manage", "events"),
     Permission("events.manage", "events"),
     Permission("organizers.verify", "events", sensitive=True),
+    # Administration and trust (Phase 5).
+    Permission("moderation.configure", "moderation", sensitive=True),
+    Permission("appeals.review", "moderation"),
+    Permission("signals.review", "moderation", sensitive=True),
+    Permission("pii.reveal", "users", sensitive=True),
+    Permission("translations.manage", "settings"),
 )
 
 KEYS: frozenset[str] = frozenset(p.key for p in CATALOGUE)
@@ -114,6 +120,8 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "reports.manage",
             "businesses.verify",
             "organizers.verify",
+            "appeals.review",
+            "signals.review",
         ),
     ),
     SystemRole(
@@ -149,6 +157,10 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "organizer.create",
             "events.manage",
             "organizers.verify",
+            "moderation.configure",
+            "appeals.review",
+            "signals.review",
+            "translations.manage",
         ),
     ),
     SystemRole(
@@ -171,3 +183,11 @@ def role_permissions(key: str, stored: list[str] | None) -> set[str]:
     if sr is not None and sr.all_permissions:
         return set(KEYS)
     return {p for p in (stored or []) if p in KEYS}
+
+
+# Permissions members, business owners and organizers hold. Everything else is administrative: an account holding
+# `admin.access` gets those only after confirming an emailed code on that session (see app/services/mfa.py).
+MEMBER_PERMISSIONS: frozenset[str] = frozenset(
+    p for r in SYSTEM_ROLES if r.key in (MEMBER, "business_owner", "event_organizer") for p in r.permissions
+)
+ADMIN_PERMISSIONS: frozenset[str] = KEYS - MEMBER_PERMISSIONS

@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     # X-Forwarded-For is only believed from these networks (the Next.js server proxies /api).
     trusted_proxies: list[str] = ["127.0.0.1/32", "::1/128"]
 
+    # Keys hashes of internet addresses kept for abuse detection (never the addresses themselves). Set in production.
+    secret_key: str = "dev-only-secret-change-me"
+
     session_cookie: str = "hk_session"
     session_ttl_hours: int = 24 * 30
     session_cookie_secure: bool = False
@@ -96,6 +99,8 @@ class Settings(BaseSettings):
                 raise ValueError("HK_SESSION_COOKIE_SECURE must be true in production.")
             if self.email_backend in ("memory", "console"):
                 raise ValueError("HK_EMAIL_BACKEND must be smtp in production.")
+            if self.secret_key == "dev-only-secret-change-me" or len(self.secret_key) < 32:
+                raise ValueError("HK_SECRET_KEY must be set to a random value of at least 32 characters in production.")
             if self.queue != "saq":
                 raise ValueError("HK_QUEUE must be saq in production.")
             if self.sms_backend in ("memory", "console"):

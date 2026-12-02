@@ -3,7 +3,7 @@
 //  2. Every key the code uses — t("…") — exists, including the families built from data: errors.<code>,
 //     permission.<key>, role.<key> and role.<key>.desc (read from the API's permission catalogue).
 //  3. No value is empty.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +23,29 @@ for (const [k, v] of Object.entries(en)) {
     if (forms(fa[k]).some((s) => !s.trim())) problems.push(`fa "${k}" is empty`);
     if (holes(v) !== holes(fa[k])) problems.push(`"${k}" placeholders differ: en {${holes(v)}} fa {${holes(fa[k])}}`);
   }
+}
+
+// The API validates administrators' overrides of interface texts against this list (key, placeholders, plural).
+const catalogue_ = {};
+for (const [k, v] of Object.entries(en)) {
+  const all = [...new Set(forms(v).flatMap((s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1])))].sort();
+  catalogue_[k] = { holes: all, plural: typeof v !== "string" };
+}
+const messagesPath = join(root, "../api/app/data/messages.json");
+const messagesJson =
+  "{\n" +
+  Object.keys(catalogue_)
+    .sort()
+    .map((k) => `${JSON.stringify(k)}: ${JSON.stringify(catalogue_[k])}`)
+    .join(",\n") +
+  "\n}\n";
+let current = "";
+try {
+  current = readFileSync(messagesPath, "utf8");
+} catch {}
+if (current !== messagesJson) {
+  writeFileSync(messagesPath, messagesJson);
+  problems.push("apps/api/app/data/messages.json was out of date; it has been rewritten (commit it)");
 }
 
 function* files(dir) {
