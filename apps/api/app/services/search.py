@@ -5,8 +5,9 @@ how to load one item *only if it may be public*, and how to turn it into a searc
 (`search_documents`) is then kept up to date by calling `index(db, kind, item_id)` whenever an item changes, in the
 same transaction (for moderated content: after every status change). `reindex()` rebuilds everything.
 
-Phase 2 registers the places that exist today: countries and cities. Phase 3 adds `business` and `category`
-(feature "directory"), Phase 4 `event` and `organizer` (feature "events"): write a loader that returns None unless the
+Phase 2 registers the places: countries and cities. Phase 3 adds `business` and `category` (feature "directory",
+app/services/directory.py), Phase 4 `event` and `organizer` (feature "events", app/services/events.py). A new kind:
+write a loader that returns None unless the
 item is `published` and its place is enabled, a `document()` function, and call `index()` from the routes that change
 it. The search API, suggestions, filters, map pins, place pages and the home page sections then include it.
 
@@ -19,11 +20,11 @@ import math
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import Float, and_, case, delete, func, literal, literal_column, or_, select, true
+from sqlalchemy import Date, Float, and_, case, cast, delete, func, literal, literal_column, or_, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
@@ -223,21 +224,27 @@ async def index_places(
             await index(db, "city", cid)
     if city_id is not None:
         await index(db, "city", city_id)
-    # Content in those places (businesses, Phase 3) appears or disappears with them.
+    # Content in those places (businesses, Phase 3; events, Phase 4) appears or disappears with them.
+    cities = select(City.id)
+    if country_id is not None:
+        cities = cities.where(City.country_id == country_id)
+    elif region_id is not None:
+        cities = cities.where(City.region_id == region_id)
+    elif city_id is not None:
+        cities = cities.where(City.id == city_id)
+    else:
+        return
+    city_ids = list((await db.execute(cities)).scalars())
     if "business" in SEARCHABLE:
         from app.models import BusinessLocation
 
-        stmt = select(BusinessLocation.business_id).join(City, City.id == BusinessLocation.city_id)
-        if country_id is not None:
-            stmt = stmt.where(City.country_id == country_id)
-        elif region_id is not None:
-            stmt = stmt.where(City.region_id == region_id)
-        elif city_id is not None:
-            stmt = stmt.where(City.id == city_id)
-        else:
-            return
+        stmt = select(BusinessLocation.business_id).where(BusinessLocation.city_id.in_(city_ids or [uuid.uuid4()]))
         for bid in set((await db.execute(stmt)).scalars()):
             await index(db, "business", bid)
+    if "event" in SEARCHABLE and city_ids:
+        from app.services.events import index_places as index_event_places
+
+        await index_event_places(db, city_ids)
 
 
 async def reindex(db: AsyncSession, kind: str | None = None) -> dict[str, int]:
@@ -343,12 +350,14 @@ def _where(f: Filters, kinds: list[str]) -> list[ColumnElement]:
     if f.city_id:
         conds.append(d.city_id == f.city_id)
     if f.date_from or f.date_to:
+        # Days are the item's own local days (an event's city's timezone, `data.tz`), not the server's.
         conds.append(d.starts_at.is_not(None))
+        tz = func.coalesce(d.data["tz"].astext, literal("UTC"))
         if f.date_from:
             # Ongoing events still count: they end on or after the first day.
-            conds.append(func.coalesce(d.ends_at, d.starts_at) >= datetime.combine(f.date_from, time.min).astimezone())
+            conds.append(cast(func.timezone(tz, func.coalesce(d.ends_at, d.starts_at)), Date) >= f.date_from)
         if f.date_to:
-            conds.append(d.starts_at < datetime.combine(f.date_to + timedelta(days=1), time.min).astimezone())
+            conds.append(cast(func.timezone(tz, d.starts_at), Date) <= f.date_to)
     if f.languages:
         conds.append(d.languages.overlap(f.languages))
     if f.categories:

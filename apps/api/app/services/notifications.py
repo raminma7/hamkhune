@@ -33,6 +33,7 @@ CATEGORIES: tuple[Category, ...] = (
     Category("moderation"),
     Category("reports"),
     Category("business"),
+    Category("events"),
     Category("announcements"),
 )
 CATEGORY_BY_KEY = {c.key: c for c in CATEGORIES}
@@ -62,6 +63,15 @@ KINDS: tuple[NotificationKind, ...] = (
     NotificationKind("business.info_reported", "business"),
     NotificationKind("review.published", "business"),
     NotificationKind("review.replied", "business"),
+    NotificationKind("event.followed_published", "events", "followed_event"),
+    NotificationKind("event.saved_changed", "events", "saved_event_changed"),
+    NotificationKind("event.info_reported", "events"),
+    NotificationKind("organizer.verified", "events", "organizer_verified"),
+    NotificationKind("organizer.verification_rejected", "events", "organizer_verification_rejected"),
+    NotificationKind("organizer.invited", "events", "organizer_invite"),
+    NotificationKind("organizer.transfer_offered", "events", "organizer_transfer_offered"),
+    NotificationKind("organizer.transfer_accepted", "events"),
+    NotificationKind("collection.tag_decided", "events"),
 )
 KIND_BY_KEY = {k.key: k for k in KINDS}
 
@@ -71,6 +81,15 @@ class Outgoing:
     to: str
     template: str
     locale: str
+    params: dict = field(default_factory=dict)
+
+
+@dataclass
+class AfterCommit:
+    """A background job to start once the transaction is saved (e.g. telling every follower about a new event). It
+    travels in the same list as the emails, so every route that calls `send_outgoing()` after its commit starts it."""
+
+    job: str
     params: dict = field(default_factory=dict)
 
 
@@ -126,6 +145,11 @@ async def notify(
     return out
 
 
-async def send_outgoing(items: list[Outgoing]) -> None:
+async def send_outgoing(items: list) -> None:
     for o in items:
-        await mail.send(o.to, o.template, o.locale, **o.params)
+        if isinstance(o, AfterCommit):
+            from app.jobs import enqueue
+
+            await enqueue(o.job, **o.params)
+        else:
+            await mail.send(o.to, o.template, o.locale, **o.params)

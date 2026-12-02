@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     rl_sms: str = "3/3600"
     rl_track: str = "60/60"
     rl_business: str = "10/86400"
+    rl_organizer: str = "5/86400"
+    rl_event: str = "60/86400"
+    rl_follow: str = "60/600"
     login_max_failures: int = 5
     login_lockout_seconds: int = 900
 

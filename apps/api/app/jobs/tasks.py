@@ -133,6 +133,7 @@ async def expire_offers(ctx) -> dict:
 
 async def reindex_search(ctx, *, actor_id: str | None = None) -> dict:
     """Rebuilds the whole search index from the source rows (the administrators' "Rebuild search index")."""
+    import app.services.events  # noqa: F401 - registers the event kinds
     import app.services.reviews  # noqa: F401
     from app.services.audit import audit
     from app.services.search import reindex
@@ -158,5 +159,114 @@ async def refresh_geoip(ctx) -> dict:
     return {"updated": path}
 
 
-FUNCTIONS = [send_email, send_announcement, cleanup_expired, expire_offers, reindex_search, refresh_geoip]
-CRON = [("cleanup_expired", "17 3 * * *"), ("expire_offers", "4 * * * *"), ("refresh_geoip", "41 4 * * 2")]
+async def _fan_out(event_id: str, audience, kind: str, *, link_of, params_of) -> int:
+    """Tells every account in `audience` (a select of user ids) about an event, in batches, respecting each
+    person's preferences for the "events" category."""
+    import app.services.events  # noqa: F401 - registers the event kinds
+    from app.models import Event
+
+    sent = 0
+    last: uuid.UUID | None = None
+    while True:
+        async with SessionLocal() as db:
+            e = await db.get(Event, uuid.UUID(event_id))
+            if e is None:
+                return sent
+            stmt = (
+                select(User)
+                .where(User.id.in_(audience), User.status == "active", User.email_verified_at.is_not(None))
+                .order_by(User.id)
+                .limit(500)
+            )
+            if last is not None:
+                stmt = stmt.where(User.id > last)
+            users = list((await db.execute(stmt)).scalars())
+            if not users:
+                break
+            last = users[-1].id
+            email_on = bool(await get_setting(db, "notifications.email_enabled"))
+            out: list[Outgoing] = []
+            for u in users:
+                out += await notify(
+                    db,
+                    u,
+                    kind,
+                    link=link_of(e),
+                    email_on=email_on,
+                    email_params=params_of(e, u, email=True),
+                    **params_of(e, u, email=False),
+                )
+            await db.commit()
+            await send_outgoing(out)
+            sent += len(users)
+    return sent
+
+
+async def notify_followers(ctx, *, event_id: str) -> dict:
+    """Tells the organizer's followers about an event published for the first time."""
+    from app.models import Event, Organizer, OrganizerFollow
+    from app.services.events import event_public, when_text
+
+    async with SessionLocal() as db:
+        e = await db.get(Event, uuid.UUID(event_id))
+        if e is None or not await event_public(db, e):
+            return {"recipients": 0}
+        o = await db.get(Organizer, e.organizer_id)
+        name = o.name
+    audience = select(OrganizerFollow.user_id).where(OrganizerFollow.organizer_id == e.organizer_id)
+
+    def params(ev, u, *, email: bool) -> dict:
+        if email:
+            return {"organizer": name, "event": ev.title, "when": when_text(ev, u.locale)}
+        return {"organizer": name, "event": ev.title, "starts_at": ev.starts_at.isoformat() if ev.starts_at else None, "tz": ev.timezone}
+
+    n = await _fan_out(event_id, audience, "event.followed_published", link_of=lambda ev: f"/events/{ev.slug}", params_of=params)
+    return {"recipients": n}
+
+
+async def notify_savers(ctx, *, event_id: str, change: str) -> dict:
+    """Tells everyone who saved an event that it was rescheduled, postponed, cancelled or restored."""
+    from app.models import EventSave
+    from app.services.events import when_text
+
+    audience = select(EventSave.user_id).where(EventSave.event_id == uuid.UUID(event_id))
+
+    def params(ev, u, *, email: bool) -> dict:
+        note = ev.status_note_fa if u.locale == "fa" else ev.status_note_en
+        base = {"event": ev.title, "change": change, "note": note or ev.status_note_en or ev.status_note_fa}
+        if email:
+            return base | {"when": when_text(ev, u.locale)}
+        return base | {"starts_at": ev.starts_at.isoformat() if ev.starts_at else None, "tz": ev.timezone}
+
+    n = await _fan_out(event_id, audience, "event.saved_changed", link_of=lambda ev: f"/events/{ev.slug}", params_of=params)
+    return {"recipients": n}
+
+
+async def archive_past_events(ctx) -> dict:
+    """Moves events that have ended to "past": out of search and upcoming lists, never deleted."""
+    import app.services.reviews  # noqa: F401
+    from app.services.events import archive_past
+
+    async with SessionLocal() as db:
+        n = await archive_past(db)
+        await db.commit()
+    return {"archived": n}
+
+
+FUNCTIONS = [
+    send_email,
+    send_announcement,
+    cleanup_expired,
+    expire_offers,
+    reindex_search,
+    refresh_geoip,
+    notify_followers,
+    notify_savers,
+    archive_past_events,
+]
+CRON = [
+    ("cleanup_expired", "17 3 * * *"),
+    ("expire_offers", "4 * * * *"),
+    ("archive_past_events", "9 * * * *"),
+    ("refresh_geoip", "41 4 * * 2"),
+]

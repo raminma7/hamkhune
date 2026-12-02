@@ -83,6 +83,8 @@ async def search(
     mode: Annotated[list[str], Query(max_length=3)] = [],  # noqa: B006 - businesses: physical | online | hybrid
     open_now: bool = False,
     offers: bool = False,
+    price: Annotated[str | None, Query(pattern="^(free|paid)$")] = None,  # events
+    collection: Annotated[str | None, Query(max_length=80, pattern=r"^[a-z0-9-]+$")] = None,  # events: a seasonal collection
     lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
     lng: Annotated[float | None, Query(ge=-180, le=180)] = None,
     radius_km: Annotated[float | None, Query(gt=0, le=1000)] = None,
@@ -109,7 +111,9 @@ async def search(
         categories=[x[:64] for x in category if x],
         verified=verified,
         attributes=_attributes(mode),
-        required_attributes=["offer:active"] if offers else [],
+        required_attributes=(["offer:active"] if offers else [])
+        + ([f"price:{price}"] if price else [])
+        + ([f"collection:{collection}"] if collection else []),
         open_now=open_now,
         lat=lat,
         lng=lng,
