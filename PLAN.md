@@ -533,82 +533,82 @@ Build a comprehensive event discovery and publishing system.
 - Theater and artistic performances.
 - Sports and recreational events.
 
-Event categories must be configurable and translatable.
+Event categories must be configurable and translatable. *(Done: administrators create, translate, reorder and switch off categories; none are seeded.)*
 
 ### Event Details
 
 Each event should support:
 
-- [ ] Event title.
-- [ ] English and Persian descriptions.
-- [ ] Cover image and gallery.
-- [ ] Event category.
-- [ ] Organizer information.
-- [ ] Artists and performers.
-- [ ] Start and end date.
-- [ ] Start and end time.
-- [ ] Local timezone.
-- [ ] Country and city.
-- [ ] Venue name and address.
-- [ ] Map location.
-- [ ] Event capacity.
-- [ ] Free or paid event status.
-- [ ] Ticket prices and currencies.
-- [ ] External ticket purchase links.
-- [ ] Native ticketing configuration.
-- [ ] Age restrictions where applicable.
-- [ ] Accessibility information.
-- [ ] Contact information.
-- [ ] Event cancellation policy.
-- [ ] Event status.
-- [ ] Featured promotion status.
-- [ ] Sharing functionality.
+- [x] Event title.
+- [x] English and Persian descriptions.
+- [x] Cover image and gallery.
+- [x] Event category.
+- [x] Organizer information.
+- [x] Artists and performers.
+- [x] Start and end date.
+- [x] Start and end time.
+- [x] Local timezone.
+- [x] Country and city.
+- [x] Venue name and address.
+- [x] Map location.
+- [x] Event capacity.
+- [x] Free or paid event status.
+- [x] Ticket prices and currencies.
+- [x] External ticket purchase links.
+- [ ] Native ticketing configuration. *(Phase 7: shown as "not available yet")*
+- [x] Age restrictions where applicable.
+- [x] Accessibility information.
+- [x] Contact information.
+- [x] Event cancellation policy.
+- [x] Event status.
+- [ ] Featured promotion status. *(Phase 6 hook: `events.promotion`, nothing to buy)*
+- [x] Sharing functionality.
 
 ### Event Discovery
 
-- [ ] Upcoming events.
-- [ ] Calendar view.
-- [ ] Country-based event discovery.
-- [ ] City-based event discovery.
-- [ ] Category filters.
-- [ ] Date filters.
-- [ ] Free and paid event filters.
-- [ ] Featured events.
-- [ ] Related events.
-- [ ] Save and share functionality.
-- [ ] Seasonal event collections.
+- [x] Upcoming events.
+- [x] Calendar view.
+- [x] Country-based event discovery.
+- [x] City-based event discovery.
+- [x] Category filters.
+- [x] Date filters.
+- [x] Free and paid event filters.
+- [ ] Featured events. *(Phase 6: the home section stays "not available"; no paid placement)*
+- [x] Related events.
+- [x] Save and share functionality.
+- [x] Seasonal event collections.
 
 ### Organizer Profiles
 
-- [ ] Organizer name and description.
-- [ ] Profile images.
-- [ ] Contact information.
-- [ ] Website and social media links.
-- [ ] Upcoming events.
-- [ ] Previous events.
-- [ ] Verification status.
-- [ ] Organizer followers.
+- [x] Organizer name and description.
+- [x] Profile images.
+- [x] Contact information.
+- [x] Website and social media links.
+- [x] Upcoming events.
+- [x] Previous events.
+- [x] Verification status.
+- [x] Organizer followers.
 
 ### Organizer Dashboard
 
 Organizers should be able to:
 
-- Create and edit events.
-- Save unpublished drafts.
-- Submit events for approval.
-- Publish approved events.
-- Duplicate previous events.
-- Manage recurring events.
-- Reschedule or cancel events.
-- Promote events.
-- Manage external ticket purchase links.
-- Manage native ticketing.
-- View event performance statistics.
-- Manage authorized organizer team members.
+- [x] Create and edit events.
+- [x] Save unpublished drafts.
+- [x] Submit events for approval.
+- [x] Publish approved events.
+- [x] Duplicate previous events.
+- [x] Manage recurring events. *(weekly, monthly by day or nth weekday, chosen dates; each date its own event in a series)*
+- [x] Reschedule or cancel events. *(also postpone and "back on"; the status always in words)*
+- [ ] Promote events. *(Phase 6: shown as "not available yet"; nothing to buy)*
+- [x] Manage external ticket purchase links.
+- [ ] Manage native ticketing. *(Phase 7: shown as "not available yet")*
+- [x] View event performance statistics.
+- [x] Manage authorized organizer team members.
 
-Past events should be archived automatically rather than deleted.
+Past events should be archived automatically rather than deleted. *(Done: an hourly job; past events keep their page.)*
 
-Canceled, postponed, and rescheduled events must clearly display their current status.
+Canceled, postponed, and rescheduled events must clearly display their current status. *(Done.)*
 
 ### Expected Outcome
 
@@ -1447,10 +1447,11 @@ This section is kept up to date by every development session. Read it before sta
 |---|---|---|
 | 1A | Core platform, identity, bilingual interface | Done (one item open: see Known issues) |
 | 1B | Geography, currencies, timezones, media, settings, feature flags, moderation and notification infrastructure | Done (merged with 1A) |
-| 2 | Public website and discovery | Built; events wait for Phase 4 and the map for a tile provider (setup guide in README) |
+| 2 | Public website and discovery | Built; the map waits for a tile provider (setup guide in README) |
 | 3 | Business directory | Done; memberships, promotion and invoices are Phase 6 hooks (see Notes for Phase 4) |
-| 4 | Events and cultural activities | Next; needs the owner's approval to start |
-| 5–12 | See the phases above | Not started |
+| 4 | Events and cultural activities | Done; featured promotion is a Phase 6 hook and native ticketing Phase 7 (see Notes for Phase 5) |
+| 5 | Administration and trust | Next; needs the owner's approval to start |
+| 6–12 | See the phases above | Not started |
 
 ## Technical decisions
 
@@ -1482,6 +1483,10 @@ This section is kept up to date by every development session. Read it before sta
 - **Reviews (3):** one live review per person and business (partial unique index), author account older than `directory.review_min_account_hours`, business members refused, rate-limited; repeated text or more than two links always waits for a moderator; every edit keeps a `review_revisions` row; the author deletes (archives) their own; businesses reply (one public reply) or report, never delete.
 - **Offers (3):** shown only between `starts_at` and `ends_at`; the hourly `expire_offers` job archives ended ones. Optional code. Moderators can suspend an offer.
 - **Background jobs (3):** "Rebuild search index" now runs as the `reindex_search` job; `refresh_geoip` (weekly, only with MaxMind keys) downloads, checks and swaps the GeoLite2 file.
+- **Events (4, owner's choices):** new events and organizers wait for a moderator while `events.event_pre_approval` / `events.organizer_pre_approval` are on (both on by default); edits and date changes of published events go live. Organizer verification = documents a reviewer checks **plus** a code texted to the organizer's phone while text messages are configured (otherwise documents only, and the reviewer sees "phone not checked"); never tied to a plan. Recurrence: weekly, monthly (day or nth/last weekday), chosen dates, at most `events.recurrence_max` (52) per call. An event is past when its end (or start + `events.default_duration_hours`, 3) has passed; postponed events wait. Saving needs an account. Followers and savers are told in the app and by email (category `events`, email on by default, can be switched off). Organizers are separate profiles with teams; one person can run several.
+- **Events data (4):** `app/models/events.py`, migration `0005`. Times are UTC instants plus the city's IANA zone; organizers type local wall-clock times (`starts_local`), times skipped by daylight saving are refused, recurrences keep the local time across changes. `schedule_status` (scheduled, rescheduled, postponed, cancelled) and `phase` (upcoming, past) are separate from the moderation status. Prices are the organizer's own, in an enabled currency they choose, displayed as entered (no fees, nothing sold). Ticket links are external and counted. Per-organizer access in `organizer_members` (`services/events.managed_organizer/managed_event`, 404 for others; `events.manage` for administrators); invitations and transfers are hashed tokens; `event_organizer` is given automatically. Daily counters hold no personal data.
+- **Events in search, moderation and jobs (4):** `event` and `organizer` in `SEARCHABLE` (feature "events") and `MODERATABLE`; attributes `price:free|paid`, `schedule:*`, `collection:<slug>`. The search date filter now uses each item's local day (`data.tz`). Follower notices are a background job started after the commit (`notifications.AfterCommit`, carried in the same list as emails); `archive_past_events` runs hourly. Seasonal collections = automatic rule (categories within an event-date window) + administrators' additions, pins and exclusions + organizers' tags (approved by administrators when the collection says so), shown only inside their display window.
+- **Dates on the web (4):** `lib/jalali.ts` uses ICU's Solar Hijri arithmetic (unit-checked against the browser's calendar from 1990 to 2080; the API's `services/jalali.py` is the same, for emails). `DatePicker` (Solar Hijri in Persian with Gregorian days beside, Gregorian in English) replaced every browser date input. Event dates are formatted in the event's own timezone; Persian dates are built from parts (Node's ICU orders them differently from browsers). Calendar addresses always hold a Gregorian day.
 - **SEO (2):** server-rendered place pages with localized titles and descriptions, canonical URL and `fa`/`en`/`x-default` hreflang on every public page (`src/lib/seo.ts`); `/sitemap.xml` (both languages with alternates, every public country and city) and `/robots.txt`.
 
 ## Progress log
@@ -1507,11 +1512,15 @@ This section is kept up to date by every development session. Read it before sta
   - **Web:** directory front door, category pages and business pages (server-rendered, JSON-LD `LocalBusiness`, Open Graph), BusinessCard rows in search, home and place pages, business filters on the search page, review and claim panels, report dialogs, share; owner dashboard (overview with completeness ring and statistics, profile, locations and hours, photos, services and areas, reviews, offers, team and transfer, verification, plan); "List your business" with a duplicate check; my reviews; invitation and transfer pages; administration of categories, businesses, claims and duplicates; moderation queue by content type; footer attribution for GeoLite2 when on; MapLibre RTL text plugin served from `public/vendor`.
   - **Verified:** 161 API tests (39 new: categories, approval on and off, drafts and closed businesses kept out of search, search in both languages and scripts, every business filter, open now across timezones, holidays and overnight hours, 404 for another owner on every route, 401/403, unclaimed listings, media ownership, duplicates, statistics, phone claims with wrong codes, attempts and resend, documents with private files, rejection with reasons, verification, managers and invitations, transfers, administrator assignment, reviews with approval, minimum, suspicious text, manipulation rules, rate limit, history, author deletion, owner reply and no deletion, reports, feature switch, offers with dates, codes, expiry job and suspension). ruff; `alembic upgrade`, `alembic check`, downgrade/upgrade. ESLint, TypeScript, `npm run i18n` (1437 messages), production build. 28 Playwright tests (4 new) against the real API, worker and Redis: Persian category creation, listing a business, hours, review queue, search with Persian-speaking, open-now and online filters, city and category pages; English offer with a code, review, reply without deletion, share, offers and verified filters; claims by SMS code and by documents; manager invitation and transfer. Screenshots of 12 directory screens in Persian and English, Rooz and Shab, 1280 and 390 px: no horizontal scroll anywhere.
 
+- 2026-12-02 — Phase 4 built and verified (owner approved the start; events and organizers reviewed before publishing; verification by documents plus a phone code; weekly, monthly and chosen-date recurrence; past = after the end; saving for members; follower and saver notices in the app and by email; collections by rule, administrators and organizers' tags; organizers as separate profiles with teams):
+  - **API:** event categories; organizers (profile, images, linked business, submit/archive/restore, team invitations, transfer, verification with documents and a texted code, statistics, follows); events (all fields of the plan in both languages, local times in the city's zone, performers, display prices in chosen currencies, external ticket links, gallery, venue linked to a business location, drafts, submit and publish, duplicate, recurrence, reschedule/postpone/cancel/back on, collection tags, statistics, saves); public pages, related events, calendar by local day, collections, organizer pages; search, home, map, place pages and sitemap through the registry; hourly archive; notices; Phase 6/7 hooks only; four new permissions, settings group `events`, migration `0005`.
+  - **Web:** Solar Hijri date picker (closes the 1A item); events front door, event page (status banner, both calendars, local time, JSON-LD `Event` with `eventStatus`), organizer page, category, collection, country and city event pages, calendar, event filters in search; organizer dashboard and event editor; saved events, following, invitations and transfers; administration of categories, collections and their events, all events and organizers, verification; DateTile, EventCard and display-only TicketTier ported from the design system. Notifications now fill in every stored value (this also fixes business names missing from Phase 3 notices).
+  - **Verified:** 209 API tests (48 new: categories, approval on and off, organizer must be published, DST and skipped times, every field, currencies and decimals, reschedule/postpone/cancel/restore with in-app and Persian email notices, saving and following need sign-in, follower notice only once, duplicate, weekly/monthly nth/last/chosen-date recurrence and the cap, another organizer gets 404 on 26 routes, managers vs owners, transfer, administrators, nothing paid can be switched on, Persian/Arabic-letter search, category/price/local-day filters, calendar by local day and multi-day events, related events, home/map/sitemap, statistics, archive with the default length and postponed events, collections by rule/tags/approval/pins/exclusions/windows, verification with and without text messages, private documents). ruff; `alembic upgrade`, `alembic check`, downgrade/upgrade. ESLint, TypeScript, `npm run i18n` (1919 messages), `npm run test:unit` (Solar Hijri against Intl, 90 years), production build. 32 Playwright tests (4 new) against the real API, worker and Redis: Persian organizer and event with the Solar Hijri picker, moderation, the event page in the city's time from a Tokyo browser, search filters, calendar, collection and city pages; English saving, following, notices, cancel/back on/reschedule, recurrence, duplicate, ticket link statistics; team invitation and verification with a texted code; 13 new screens in Persian and English, Rooz and Shab, 1280 and 390 px with no horizontal scroll (screenshots checked by eye; fixes made for the hero title colour, the date picker on phones and its month name, the venue block, the ticket button and the timezone note's direction).
+
 ## Known issues and technical debt
 
 - **Not verified here:** `docker compose up` and the Docker images (no Docker daemon in the build container), and delivery to a real SMTP server (the memory backend and the worker queue were tested). CI on GitHub Actions is green (API, web and Persian/English end-to-end jobs). The Phase 1A box "Repository skeleton, local stack, CI" stays open only until `docker compose up` has been run once.
 - The Persian copy was written during development in the informal Hamkhuneh voice; have a native editor review it before launch.
-- The activity log's date filters use the browser's own date picker (Gregorian). A Persian (Solar Hijri) date picker belongs with the event dates of Phase 4.
 - The header shows "My account" whenever a session cookie exists, even an expired one; the account page then sends the visitor to sign-in.
 - The home page is a placeholder (what Hamkhuneh is, the slogan, the way in) until Phase 2.
 - Business owner and Event organizer roles have no permissions yet; Phases 3 and 4 add them (and resource-level membership tables).
@@ -1543,7 +1552,26 @@ This section is kept up to date by every development session. Read it before sta
   - Reviewer and owner moderation actions are in the activity log, but the reasons for review rejections are the shared fixed list (configurable reasons: Phase 5).
   - The Persian copy of the directory needs a native editor's review, like the rest.
 
-## Notes for Phase 4
+- **Events (4):**
+  - Public event and organizer pages are rendered on the server without the visitor's session, so a draft is previewed from the dashboard, not on its public page (as for businesses).
+  - The calendar and search show upcoming events only; past events are on organizer pages and their own pages.
+  - Times are typed with the browser's own time field (digits follow the browser); dates use the new Solar Hijri picker.
+  - Recurring dates are created at once (at most `events.recurrence_max`), not generated forever; "apply to the series" changes details, not dates.
+  - Follower and saver notices go to everyone in one background job in batches of 500; there is no digest (Phase 8).
+  - The phone step of organizer verification needs Twilio (like Phase 3 claims); without it, verification is by documents only.
+  - Prices are shown as organizers entered them, in their chosen currency; nothing converts or checks them.
+  - Venue maps use the shared map setting; without a tile provider events are listed and linked to OpenStreetMap search for directions.
+  - Event statistics are simple daily counters; richer analytics are Phase 9.
+  - The Persian copy of the events screens needs a native editor's review, like the rest.
+
+## Notes for Phase 5
+
+- The moderation queue already holds `event` and `organizer` (with reports and history); Phase 5's configurable reasons and requirements should cover them, and the organizer verification queue (`/admin/events/verification`) alongside business claims.
+- Content statuses: events have three independent states — moderation (`status`), date (`schedule_status`) and `phase`; keep them separate in any new admin views.
+- Phase 6 hooks: `events.promotion`, `promotion_state()`, `FEATURED_SOURCES` (no `event` source, so "Featured events" stays unavailable), the dashboard's Promotion tab. Phase 7: `events.native_ticketing`, `ticketing_state()`, the display-only `TicketTier` (the design's stepper and `Ticket` stub belong there).
+- `notifications.AfterCommit` starts background jobs after a commit; reuse it for any fan-out.
+
+## Notes for Phase 4 (kept for reference)
 
 - Register `event` and `organizer` in `SEARCHABLE` (feature "events") and in `MODERATABLE` the way `app/services/directory.py` and `app/services/reviews.py` do it: loaders return None unless published and in a public place; adapters with `on_change` re-index. The search page already hides business filters unless `kind=business`; add event filters the same way.
 - Organizer teams follow `business_members`: a membership table checked by a helper like `directory.managed()` (404 for everyone else), invitations and transfers as hashed tokens. Give the `event_organizer` role the dashboard permission and add it automatically like `directory.sync_role()`.
