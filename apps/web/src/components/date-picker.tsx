@@ -91,8 +91,8 @@ export function DatePicker({ label, value, defaultValue = "", onChange, name, mi
     if (fa) {
       const f = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { month: "long", timeZone: "UTC" });
       return (y: number, m: number) => {
-        const g = toGregorian({ y, m, d: 1 });
-        return `${f.format(new Date(Date.UTC(g.y, g.m - 1, 15)))} ${faDigits(y)}`;
+        const g = addDays(toGregorian({ y, m, d: 1 }), 14); // a day inside this Solar Hijri month
+        return `${f.format(new Date(Date.UTC(g.y, g.m - 1, g.d)))} ${faDigits(y)}`;
       };
     }
     const f = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });

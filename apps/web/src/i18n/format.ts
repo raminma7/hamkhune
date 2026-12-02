@@ -16,7 +16,9 @@ export function formatDate(v: string | Date, locale: Locale): string {
   const date = d(v);
   const greg = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(date);
   if (locale === "fa") {
-    const jalali = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { day: "numeric", month: "long", year: "numeric" }).format(date);
+    const parts = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { day: "numeric", month: "long", year: "numeric" }).formatToParts(date);
+    const part = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+    const jalali = [part("day"), part("month"), part("year")].join(" ");
     // The Gregorian part is isolated left to right, so it keeps its order inside Persian text.
     return `${jalali} · \u2066${greg}\u2069`;
   }
@@ -42,7 +44,7 @@ export function formatRelative(v: string | Date, locale: Locale, now = Date.now(
 }
 
 /* Event dates are shown in the event's own timezone (its city's), whatever the visitor's: "Mon 21 Dec 2026 · 19:30" in
-   English, «دوشنبه ۳۰ آذر ۱۴۰۵ · ⁦21 Dec 2026⁩ · ۱۹:۳۰» in Persian. */
+   English, «دوشنبه ۳۰ آذر ۱۴۰۵ · \u206621 Dec 2026\u2069 · ۱۹:۳۰» in Persian. */
 
 function safeZone(tz: string | null | undefined): string {
   if (!tz) return "UTC";
@@ -61,8 +63,11 @@ export function formatEventDate(v: string | Date, tz: string | null | undefined,
   const year = opts.year === false ? undefined : ("numeric" as const);
   const greg = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year, timeZone }).format(date);
   if (locale === "fa") {
-    const jalali = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday, day: "numeric", month: "long", year, timeZone }).format(date);
-    return `${jalali} · ⁦${greg}⁩`;
+    // Built from its parts in the Persian order («دوشنبه ۲۱ دی ۱۴۰۵»): ICU builds differ (Node's puts the year first).
+    const parts = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday, day: "numeric", month: "long", year, timeZone }).formatToParts(date);
+    const part = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+    const jalali = [part("weekday"), part("day"), part("month"), part("year")].filter(Boolean).join(" ");
+    return `${jalali} · \u2066${greg}\u2069`;
   }
   return new Intl.DateTimeFormat("en-GB", { weekday: weekday ? "short" : undefined, day: "numeric", month: "short", year, timeZone }).format(date);
 }

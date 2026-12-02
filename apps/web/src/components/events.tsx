@@ -405,7 +405,7 @@ export function EventWhen({ starts, ends, tz }: { starts: string; ends: string |
       <span>
         <Icon name="clock" size={20} />
         <b>{ends && !multi ? `${s}–${formatEventTime(ends, tz, locale)}` : s}</b>
-        {other ? <small className="hk-ltr">({t("event.localTime", { zone: tz })})</small> : null}
+        {other ? <small>({t("event.localTime", { zone: `\u2066${tz}\u2069` })})</small> : null}
       </span>
     </>
   );

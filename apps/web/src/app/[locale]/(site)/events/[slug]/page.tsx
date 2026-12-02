@@ -248,7 +248,7 @@ export default async function EventPage({ params }: { params: Params }) {
           {e.venue_name || e.address ? (
             <section aria-labelledby="ev-venue">
               <SectionHead title={<span id="ev-venue">{t("event.location")}</span>} />
-              <div className="hk-biz-address">
+              <div className="hk-event-venue">
                 <b>
                   <bdi>{e.venue_name}</bdi>
                 </b>

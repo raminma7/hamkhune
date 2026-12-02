@@ -28,6 +28,13 @@ import { ArchImage, Badge, Button, ButtonLink, Chip, Field, Icon, StatCard } fro
 type Ctx = { e: OwnedEvent; setE: (e: OwnedEvent) => void; reload: () => Promise<void> };
 
 const split = (local: string | null) => ({ date: local?.slice(0, 10) ?? "", time: local?.slice(11, 16) ?? "" });
+const dayMs = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
+/** When the start date moves, the end date moves with it, so the event keeps its length. */
+function follow(prevStart: { date: string }, nextStart: { date: string }, end: { date: string; time: string }) {
+  if (!end.date || !prevStart.date || !nextStart.date) return end;
+  const shifted = new Date(dayMs(end.date) + (dayMs(nextStart.date) - dayMs(prevStart.date))).toISOString().slice(0, 10);
+  return { ...end, date: shifted };
+}
 const join = (date: string, time: string) => (date ? `${date}T${time || "00:00"}` : null);
 
 /* ---------- city picker that starts from the event's country ---------- */
@@ -339,7 +346,7 @@ function Schedule({ e, setE, reload }: Ctx) {
             }}
           >
             <p className="hk-muted hk-small">{t("ev.localTimeIn", { zone: e.timezone })}</p>
-            <WhenFields label={t("ev.startDate")} value={start} onChange={setStart} error={fieldError(act.error, "starts_local", t)} />
+            <WhenFields label={t("ev.startDate")} value={start} onChange={(v) => (setEnd((x) => follow(start, v, x)), setStart(v))} error={fieldError(act.error, "starts_local", t)} />
             <WhenFields label={t("ev.endDate")} value={end} onChange={setEnd} min={start.date || undefined} error={fieldError(act.error, "ends_local", t)} />
             <p className="hk-muted hk-small">{t("ev.noEndHelp", { n: number(e.default_duration_hours) })}</p>
             <div className="hk-row">
@@ -386,7 +393,7 @@ function Schedule({ e, setE, reload }: Ctx) {
         {dialog ? <p className="hk-muted">{t(`ev.actionHelp.${dialog}`)}</p> : null}
         {dialog === "reschedule" ? (
           <>
-            <WhenFields label={t("ev.newStart")} value={newStart} onChange={setNewStart} error={fieldError(dialogAct.error, "starts_local", t)} />
+            <WhenFields label={t("ev.newStart")} value={newStart} onChange={(v) => (setNewEnd((x) => follow(newStart, v, x)), setNewStart(v))} error={fieldError(dialogAct.error, "starts_local", t)} />
             <WhenFields label={t("ev.endDate")} value={newEnd} onChange={setNewEnd} min={newStart.date || undefined} error={fieldError(dialogAct.error, "ends_local", t)} />
           </>
         ) : null}
@@ -639,7 +646,7 @@ type Currency = { id: string; code: string; name_en: string; name_fa: string; mi
 
 function Tickets({ e, setE }: Ctx) {
   const { t, locale } = useI18n();
-  const currencies = useData<Currency[]>("/geo/currencies");
+  const currencies = useData<Currency[]>("/currencies");
   const [free, setFree] = useState(e.is_free);
   const [prices, setPrices] = useState(e.prices.map((p) => ({ label_fa: p.label_fa, label_en: p.label_en, amount: p.amount, currency_id: p.currency_id, note_fa: p.note_fa, note_en: p.note_en })));
   const [links, setLinks] = useState(e.ticket_links.map((l) => ({ label_fa: l.label_fa, label_en: l.label_en, url: l.url })));

@@ -431,7 +431,7 @@ a { color: inherit; }
 .hk-dp-placeholder { color: var(--ink-muted); }
 .hk-dp-clear { flex: none; width: 40px; height: 100%; display: grid; place-items: center; background: none; border: 0; color: var(--ink-muted); cursor: pointer; border-radius: var(--radius-md); }
 .hk-dp-clear:hover { color: var(--ink); }
-.hk-dp-pop { position: absolute; z-index: 40; inset-block-start: calc(100% + 6px); inset-inline-start: 0; width: min(320px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.hk-dp-pop { position: absolute; z-index: 40; inset-block-start: calc(100% + 6px); inset-inline-start: 0; width: 100%; min-width: min(280px, calc(100vw - 48px)); max-width: 340px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .hk-dp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hk-dp-head b { font-size: 15px; }
 .hk-dp-grid { display: flex; flex-direction: column; gap: 2px; }
@@ -541,3 +541,10 @@ a { color: inherit; }
 .hk-collection-band .hk-girih { color: var(--zafaran-ink); }
 .hk-collection-band > * { position: relative; }
 .hk-collection-band h1, .hk-collection-band h2 { margin: 0; }
+.hk-event-hero h1, .hk-org-hero h1 { color: var(--on-night); }
+.hk-event-venue { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.hk-ticket-links .hk-btn { box-sizing: border-box; width: 100%; }
+a.hk-collection-band { text-decoration: none; color: var(--ink); justify-content: flex-end; min-height: 160px; }
+a.hk-collection-band:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
+.hk-event .hk-meta { flex-wrap: nowrap; align-items: flex-start; }
+.hk-event .hk-meta .hk-icon { flex: none; margin-block-start: 2px; }

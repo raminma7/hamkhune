@@ -26,15 +26,16 @@ function today(): Ymd {
   return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
 }
 
+/** The month to show from the address: an ISO day ("2027-01-15") or month ("2027-01"), always Gregorian so links
+    work in both languages; Persian shows the Solar Hijri month that contains it. */
 function parseMonth(s: string, fa: boolean): Month {
-  const x = /^(\d{4})-(\d{2})$/.exec(s);
-  if (x) return { y: Number(x[1]), m: Math.min(12, Math.max(1, Number(x[2]))) };
+  const x = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(s);
+  const g: Ymd = x ? { y: Number(x[1]), m: Math.min(12, Math.max(1, Number(x[2]))), d: x[3] ? Math.max(1, Math.min(28, Number(x[3]))) : 1 } : today();
   if (fa) {
-    const j = toJalali(today());
+    const j = toJalali(g);
     return { y: j.y, m: j.m };
   }
-  const t = today();
-  return { y: t.y, m: t.m };
+  return { y: g.y, m: g.m };
 }
 
 export function EventCalendar({ country, cityId, categories, initialCategory, initialMonth }: { country: string | null; cityId: string | null; categories: EventCategory[]; initialCategory: string; initialMonth: string }) {
@@ -66,7 +67,7 @@ export function EventCalendar({ country, cityId, categories, initialCategory, in
     if (country) url.set("country", country);
     if (cityId) url.set("city", cityId);
     if (category) url.set("category", category);
-    url.set("month", `${month.y}-${String(month.m).padStart(2, "0")}`);
+    url.set("month", from); // the first day of the month shown, as a Gregorian ISO day
     router.replace(`${pathname}?${url}`, { scroll: false });
   }, [from, to, country, cityId, category, price, month, pathname, router]);
 
@@ -162,7 +163,7 @@ export function EventCalendar({ country, cityId, categories, initialCategory, in
                 {fa ? <small className="hk-ltr">{c.d}</small> : null}
               </span>
               {evs.slice(0, 3).map((e) => (
-                <Link key={e.id} href={`/${locale}${e.path}`} className={`hk-cal-ev${e.data.schedule === "cancelled" ? " is-cancelled" : ""}`} title={localTitle(e, locale)}>
+                <Link key={e.id} dir="auto" href={`/${locale}${e.path}`} className={`hk-cal-ev${e.data.schedule === "cancelled" ? " is-cancelled" : ""}`} title={localTitle(e, locale)}>
                   {!e.continues && e.starts_at ? `${formatEventTime(e.starts_at, e.data.tz as string, locale)} ` : ""}
                   <bdi>{localTitle(e, locale)}</bdi>
                 </Link>
