@@ -411,7 +411,14 @@ async def test_reindex_rebuilds_the_index(admin, client, db):
     # The rebuild runs as a background job (inline in tests).
     assert r.status_code == 200 and r.json()["queued"] is True
     r = await admin.get("/api/admin/search")
-    assert {k["kind"]: k["documents"] for k in r.json()["kinds"]} == {"city": 3, "country": 2, "business": 0, "category": 0}
+    assert {k["kind"]: k["documents"] for k in r.json()["kinds"]} == {
+        "city": 3,
+        "country": 2,
+        "business": 0,
+        "category": 0,
+        "event": 0,
+        "organizer": 0,
+    }
     assert titles((await client.get("/api/search", params={"q": "toronto"})).json()) == ["Toronto"]
     log = (await admin.get("/api/admin/audit", params={"action": "search.reindexed"})).json()
     assert log["total"] == 1

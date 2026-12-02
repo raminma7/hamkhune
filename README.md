@@ -8,8 +8,9 @@ The product plan, phase by phase, with what is done and what is next, is [`PLAN.
 |---|---|---|
 | 1A | Accounts, email confirmation, password recovery, sessions, roles and permissions, bilingual interface and email, activity log, basic administration | Done |
 | 1B | Countries, regions and cities; currencies; timezones; media; platform settings; feature switches; moderation and notification infrastructure | Done |
-| 2 | Public home page, Persian/English search, country and city pages, saved city, location detection, map, sitemap | Done (events arrive with Phase 4; the map needs a tile provider) |
+| 2 | Public home page, Persian/English search, country and city pages, saved city, location detection, map, sitemap | Done (the map needs a tile provider) |
 | 3 | Business directory: categories, business pages, owner dashboard, claims and verification, managers and transfers, reviews, offers | Done (paid memberships, promotion and invoices are Phase 6) |
+| 4 | Events: categories, organizers and teams, event pages in the city's time, Solar Hijri date picker, calendar, collections, recurrence, reschedule/postpone/cancel, saves, follows, verification | Done (featured promotion is Phase 6, native ticketing Phase 7) |
 
 ## Layout
 
@@ -60,7 +61,7 @@ cd apps/api && .venv/bin/ruff check app tests && .venv/bin/pytest -q
 ```
 
 ```bash
-cd apps/web && npm run lint && npm run typecheck && npm run i18n && npm run build
+cd apps/web && npm run lint && npm run typecheck && npm run i18n && npm run test:unit && npm run build
 ```
 
 End to end (Playwright, Persian and English): start the API and worker with `HK_ENV=dev HK_EMAIL_BACKEND=memory HK_RL_REGISTER=50/600 HK_RL_EMAIL=30/600 HK_RL_LOGIN=100/60`, seed the administrator above, start the web app (`npm run build && npm start`), then:

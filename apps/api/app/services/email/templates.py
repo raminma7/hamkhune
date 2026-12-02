@@ -225,6 +225,103 @@ def _transfer_offered(lang: str, *, name: str, business: str, link: str = "", da
     )
 
 
+def _followed_event(lang: str, *, name: str, organizer: str, event: str, when: str = "", link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            f"رویداد تازه از «{organizer}»",
+            f"سلام {name}،\n\n«{organizer}» که دنبالش می‌کنی یه رویداد تازه گذاشته: «{event}»"
+            f"{('، ' + when) if when else ''}.\n\n{link}\n\n"
+            "این ایمیل رو چون این برگزارکننده رو دنبال می‌کنی گرفتی. از تنظیمات اعلان‌ها می‌تونی خاموشش کنی.",
+        )
+    return (
+        f"New event from “{organizer}”",
+        f"Hi {name},\n\n“{organizer}”, whom you follow, published a new event: “{event}”"
+        f"{(', ' + when) if when else ''}.\n\n{link}\n\n"
+        "You're receiving this because you follow this organizer. You can turn these off in your notification settings.",
+    )
+
+
+_CHANGE = {
+    "rescheduled": ("The date of an event you saved changed", "تاریخ رویدادی که ذخیره کردی عوض شد"),
+    "postponed": ("An event you saved was postponed", "رویدادی که ذخیره کردی عقب افتاد"),
+    "cancelled": ("An event you saved was cancelled", "رویدادی که ذخیره کردی لغو شد"),
+    "restored": ("An event you saved is back on", "رویدادی که ذخیره کردی دوباره برقراره"),
+}
+
+
+def _saved_event_changed(
+    lang: str, *, name: str, event: str, change: str, when: str = "", note: str = "", link: str = "", **_
+) -> tuple[str, str]:
+    en, fa = _CHANGE.get(change, _CHANGE["rescheduled"])
+    if lang == "fa":
+        body = {
+            "rescheduled": f"«{event}» به تاریخ تازه منتقل شد: {when}.",
+            "postponed": f"«{event}» عقب افتاد. برگزارکننده تاریخ تازه رو بعداً اعلام می‌کنه.",
+            "cancelled": f"«{event}» لغو شد.",
+            "restored": f"«{event}» دوباره برقراره: {when}.",
+        }.get(change, f"«{event}» تغییر کرد.")
+        return (fa, f"سلام {name}،\n\n{body}{_note(lang, note)}\n\n{link}".rstrip())
+    body = {
+        "rescheduled": f"“{event}” moved to a new date: {when}.",
+        "postponed": f"“{event}” was postponed. The organizer will announce the new date.",
+        "cancelled": f"“{event}” was cancelled.",
+        "restored": f"“{event}” is back on: {when}.",
+    }.get(change, f"“{event}” changed.")
+    return (en, f"Hi {name},\n\n{body}{_note(lang, note)}\n\n{link}".rstrip())
+
+
+def _organizer_verified(lang: str, *, name: str, organizer: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return ("برگزارکننده‌ت تأیید شد", f"سلام {name}،\n\n«{organizer}» حالا نشان «تأیید شده» داره.\n\n{link}".rstrip())
+    return ("Your organizer profile is verified", f"Hi {name},\n\n“{organizer}” now shows the Verified badge.\n\n{link}".rstrip())
+
+
+def _organizer_verification_rejected(
+    lang: str, *, name: str, organizer: str, reason: str | None = None, note: str = "", link: str = "", **_
+) -> tuple[str, str]:
+    r = reason_label(reason, lang)
+    if lang == "fa":
+        return (
+            "درخواست تأییدت قبول نشد",
+            f"سلام {name}،\n\nدرخواست تأیید «{organizer}» قبول نشد. دلیل: {r}.{_note(lang, note)}\n\n"
+            f"می‌تونی با مدارک دیگه دوباره درخواست بدی.\n\n{link}".rstrip(),
+        )
+    return (
+        "Your verification request wasn't approved",
+        f"Hi {name},\n\nThe verification request for “{organizer}” wasn't approved. Reason: {r}.{_note(lang, note)}\n\n"
+        f"You can send it again with other documents.\n\n{link}".rstrip(),
+    )
+
+
+def _organizer_invite(lang: str, *, name: str, organizer: str, inviter: str, link: str = "", days: int = 7, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "دعوت به تیم یک برگزارکننده",
+            f"سلام {name}،\n\n{inviter} دعوتت کرده که در مدیریت «{organizer}» و رویدادهاش در هم‌خونه کمک کنی. "
+            f"برای قبول کردن روی این لینک بزن:\n\n{link}\n\n"
+            f"این دعوت تا {fa_num(days)} روز معتبره. اگه انتظارش رو نداشتی، نادیده‌ش بگیر.",
+        )
+    return (
+        "You're invited to an organizer's team",
+        f"Hi {name},\n\n{inviter} invited you to help manage “{organizer}” and its events on Hamkhuneh. Accept here:\n\n{link}\n\n"
+        f"The invitation is valid for {days} days. If you didn't expect it, you can ignore it.",
+    )
+
+
+def _organizer_transfer_offered(lang: str, *, name: str, organizer: str, link: str = "", days: int = 7, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "مالکیت یک برگزارکننده به تو پیشنهاد شد",
+            f"سلام {name}،\n\nصاحب «{organizer}» می‌خواد مالکیتش رو به تو بسپاره. برای دیدن و قبول کردن روی این لینک بزن:\n\n{link}\n\n"
+            f"این پیشنهاد تا {fa_num(days)} روز معتبره.",
+        )
+    return (
+        "An organizer profile is being transferred to you",
+        f"Hi {name},\n\nThe owner of “{organizer}” wants to hand it over to you. Review and accept here:\n\n{link}\n\n"
+        f"The offer is valid for {days} days.",
+    )
+
+
 TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
     "verify": _verify,
     "reset": _reset,
@@ -238,6 +335,12 @@ TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
     "report_resolved": _report_resolved,
     "announcement": _announcement,
     "claim_approved": _claim_approved,
+    "followed_event": _followed_event,
+    "saved_event_changed": _saved_event_changed,
+    "organizer_verified": _organizer_verified,
+    "organizer_verification_rejected": _organizer_verification_rejected,
+    "organizer_invite": _organizer_invite,
+    "organizer_transfer_offered": _organizer_transfer_offered,
     "claim_rejected": _claim_rejected,
     "business_verified": _business_verified,
     "business_invite": _business_invite,

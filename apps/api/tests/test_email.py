@@ -38,6 +38,10 @@ def test_every_template_exists_in_both_languages():
         "business": "Biz",
         "inviter": "Inv",
         "days": 7,
+        "organizer": "Org",
+        "event": "Ev",
+        "when": "W",
+        "change": "cancelled",
     }
     for name, fn in TEMPLATES.items():
         import inspect

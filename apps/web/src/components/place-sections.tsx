@@ -15,7 +15,7 @@ const LISTINGS: { kind: string; key: string; tone: ArchTone; icon: IconName }[] 
 
 /** Businesses and events in one country or city: real published items from search, or an honest empty state (the
  *  kinds arrive with Phases 3 and 4). */
-export async function PlaceListings({ locale, t, query, where }: { locale: Locale; t: T; query: URLSearchParams; where: string }) {
+export async function PlaceListings({ locale, t, query, where, eventsHref }: { locale: Locale; t: T; query: URLSearchParams; where: string; eventsHref?: string }) {
   const blocks = await Promise.all(
     LISTINGS.map(async (l) => {
       const q = new URLSearchParams(query);
@@ -37,8 +37,8 @@ export async function PlaceListings({ locale, t, query, where }: { locale: Local
             <SectionHead
               title={<span id={`place-${b.key}`}>{t(`place.${b.key}.title`)}</span>}
               eyebrow={t("home.in", { place: where })}
-              action={b.total > b.items.length ? t("place.seeAll") : undefined}
-              href={`/${locale}/search?${more}`}
+              action={b.kind === "event" && eventsHref && b.items.length ? t("place.seeAll") : b.total > b.items.length ? t("place.seeAll") : undefined}
+              href={b.kind === "event" && eventsHref ? eventsHref : `/${locale}/search?${more}`}
             />
             {b.items.length ? (
               <div className="hk-shelf">

@@ -418,3 +418,133 @@ a { color: inherit; }
 .hk-hours-day .hk-select { height: 40px; padding: 0 8px; }
 .hk-cat-admin li.hk-cat-sub { padding-inline-start: 24px; }
 .hk-dup-side { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); }
+
+/* ---------- Phase 4: events ---------- */
+
+/* Date picker (Solar Hijri in Persian, Gregorian in English). */
+.hk-dp { position: relative; }
+.hk-dp-input { padding: 0; gap: 0; }
+.hk-dp-button { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: none; border: 0; font: inherit; font-size: 16px; color: var(--ink); cursor: pointer; text-align: start; }
+.hk-dp-button:focus-visible { outline: none; }
+.hk-dp-button .hk-icon { color: var(--ink-muted); flex: none; }
+.hk-dp-button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hk-dp-placeholder { color: var(--ink-muted); }
+.hk-dp-clear { flex: none; width: 40px; height: 100%; display: grid; place-items: center; background: none; border: 0; color: var(--ink-muted); cursor: pointer; border-radius: var(--radius-md); }
+.hk-dp-clear:hover { color: var(--ink); }
+.hk-dp-pop { position: absolute; z-index: 40; inset-block-start: calc(100% + 6px); inset-inline-start: 0; width: 100%; min-width: min(280px, calc(100vw - 48px)); max-width: 340px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.hk-dp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hk-dp-head b { font-size: 15px; }
+.hk-dp-grid { display: flex; flex-direction: column; gap: 2px; }
+.hk-dp-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.hk-dp-wd { text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-muted); padding: 4px 0; }
+.hk-dp-day { aspect-ratio: 1; min-height: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border: 0; border-radius: var(--radius-sm); background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; line-height: 1.1; }
+.hk-dp-day small { font-size: 9px; font-weight: 500; color: var(--ink-muted); }
+.hk-dp-day:hover:not(:disabled) { background: var(--surface-sunken); }
+.hk-dp-day.is-today { box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.hk-dp-day.is-on { background: var(--brand); color: var(--on-brand); }
+.hk-dp-day.is-on small { color: var(--on-brand); }
+.hk-dp-day:disabled { color: var(--line-strong); cursor: not-allowed; }
+.hk-dp-day:focus-visible { outline: 3px solid var(--lajvard); outline-offset: 1px; }
+.hk-dp-foot { display: flex; justify-content: space-between; font-size: 14px; color: var(--lajvard); }
+.hk-dp-foot .hk-linkbtn { color: var(--lajvard); font-weight: 600; }
+.hk-dp-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 420px) { .hk-dp-range { grid-template-columns: 1fr; } }
+
+/* Event cards and rows. */
+.hk-event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.hk-event { text-decoration: none; color: inherit; }
+.hk-event .hk-arch-over { align-items: flex-end; }
+.hk-event .hk-card-title { overflow-wrap: anywhere; }
+.hk-event-row { flex-direction: row; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+.hk-event-row > .hk-date { flex: none; }
+.hk-event-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hk-event-row-main .hk-card-title { font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+.hk-event-row .hk-arch { width: 72px; flex: none; }
+.hk-event-row .hk-arch img { object-fit: cover; }
+.hk-status { display: inline-flex; }
+
+/* The event page. */
+.hk-event-hero { position: relative; overflow: hidden; background: var(--night); color: var(--on-night); }
+.hk-event-hero .hk-girih { color: var(--zafaran); }
+.hk-event-hero-in { position: relative; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 48px; align-items: end; padding: 40px 0 48px; }
+.hk-event-hero-in .hk-arch img { object-fit: cover; }
+.hk-event-hero h1 { margin: 0; font-size: clamp(32px, 6vw, 60px); line-height: 1.05; overflow-wrap: anywhere; }
+.hk-event-hero h1:dir(rtl) { line-height: 1.35; }
+.hk-event-facts { display: flex; flex-wrap: wrap; gap: 10px 24px; color: var(--on-night-muted); font-size: 15px; }
+.hk-event-facts > span { display: inline-flex; align-items: center; gap: 8px; }
+.hk-event-facts b { color: var(--on-night); font-weight: 600; }
+.hk-event-head { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hk-event-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hk-event-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: start; padding-block: 40px 64px; }
+.hk-event-main { display: flex; flex-direction: column; gap: 36px; min-width: 0; }
+.hk-event-side { position: sticky; inset-block-start: 24px; display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: 24px; box-shadow: var(--shadow-card); }
+.hk-event-side h2 { margin: 0; font-size: 20px; }
+.hk-event-text { margin: 0; font-size: 17px; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
+.hk-event-text:dir(rtl) { line-height: 2; }
+.hk-event-banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-md); border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); }
+.hk-event-banner.is-cancelled { border-color: var(--danger); background: var(--danger-soft); }
+.hk-event-banner.is-postponed, .hk-event-banner.is-rescheduled { border-color: var(--zafaran); background: var(--zafaran-soft); }
+.hk-event-banner > div { display: flex; flex-direction: column; gap: 2px; }
+.hk-performers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.hk-performers li { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.hk-performers li > span { display: flex; flex-direction: column; min-width: 0; }
+.hk-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 0; }
+.hk-facts > div { padding: 12px 14px; background: var(--surface-sunken); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 4px; }
+.hk-facts dt { font-size: 13px; color: var(--ink-muted); font-weight: 600; }
+.hk-facts dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.hk-org-block { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 20px; border-radius: var(--radius-lg); background: var(--brand-soft); }
+.hk-org-block > div { flex: 1; min-width: 160px; display: flex; flex-direction: column; gap: 2px; }
+.hk-org-logo { width: 56px; flex: none; }
+.hk-org-logo .hk-arch img { object-fit: cover; }
+.hk-tier-list { display: flex; flex-direction: column; gap: 10px; }
+.hk-tier-show .hk-tier-price { color: var(--ink); }
+.hk-ticket-links { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 960px) {
+  .hk-event-hero-in { grid-template-columns: 1fr; gap: 24px; padding: 24px 0 32px; }
+  .hk-event-hero-in > .hk-arch { max-width: 340px; }
+  .hk-event-layout { grid-template-columns: 1fr; }
+  .hk-event-side { position: static; }
+}
+
+/* Calendar. */
+.hk-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hk-cal-head h2 { margin: 0; font-size: 22px; }
+.hk-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; background: var(--line); gap: 1px; }
+.hk-cal-wd { background: var(--surface-sunken); padding: 8px; font-size: 13px; font-weight: 700; color: var(--ink-muted); text-align: center; }
+.hk-cal-day { background: var(--surface); min-height: 110px; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hk-cal-day.is-out { background: var(--surface-sunken); }
+.hk-cal-day.is-today .hk-cal-n { background: var(--brand); color: var(--on-brand); }
+.hk-cal-n { align-self: flex-start; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-weight: 700; font-size: 14px; }
+.hk-cal-n small { font-weight: 500; font-size: 10px; color: var(--ink-muted); }
+.hk-cal-ev { display: block; font-size: 12px; line-height: 1.35; padding: 3px 6px; border-radius: 6px; background: var(--brand-soft); color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hk-cal-ev:hover { text-decoration: underline; }
+.hk-cal-ev.is-cancelled { background: var(--danger-soft); text-decoration: line-through; }
+.hk-cal-list { display: none; }
+@media (max-width: 720px) {
+  .hk-cal { display: none; }
+  .hk-cal-list { display: flex; flex-direction: column; gap: 16px; }
+}
+.hk-cal-list h3 { margin: 0 0 8px; font-size: 15px; }
+
+/* Organizer page and dashboard. */
+.hk-org-hero { position: relative; overflow: hidden; background: var(--night); color: var(--on-night); }
+.hk-org-hero .hk-girih { color: var(--zafaran); }
+.hk-org-hero-in { position: relative; display: flex; gap: 24px; align-items: flex-end; flex-wrap: wrap; padding: 40px 0; }
+.hk-org-hero-in .hk-org-logo { width: 96px; }
+.hk-org-hero h1 { margin: 0; overflow-wrap: anywhere; }
+.hk-org-hero-in > div { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 10px; }
+.hk-tabs-brand a[aria-current="page"] { color: var(--brand); box-shadow: inset 0 -3px 0 var(--brand); }
+.hk-series { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hk-series li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.hk-series li > :first-child { flex: 1; min-width: 160px; }
+.hk-collection-band { position: relative; overflow: hidden; border-radius: var(--radius-xl); background: var(--zafaran-soft); padding: 28px; display: flex; flex-direction: column; gap: 10px; }
+.hk-collection-band .hk-girih { color: var(--zafaran-ink); }
+.hk-collection-band > * { position: relative; }
+.hk-collection-band h1, .hk-collection-band h2 { margin: 0; }
+.hk-event-hero h1, .hk-org-hero h1 { color: var(--on-night); }
+.hk-event-venue { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.hk-ticket-links .hk-btn { box-sizing: border-box; width: 100%; }
+a.hk-collection-band { text-decoration: none; color: var(--ink); justify-content: flex-end; min-height: 160px; }
+a.hk-collection-band:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
+.hk-event .hk-meta { flex-wrap: nowrap; align-items: flex-start; }
+.hk-event .hk-meta .hk-icon { flex: none; margin-block-start: 2px; }

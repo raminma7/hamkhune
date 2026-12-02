@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DatePicker } from "@/components/date-picker";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
@@ -32,6 +33,9 @@ const ACTION_GROUPS = [
   "business.",
   "review.",
   "search.",
+  "organizer.",
+  "event.",
+  "events.",
 ];
 
 function AuditLog() {
@@ -96,14 +100,8 @@ function AuditLog() {
           <span className="hk-field-label">{t("admin.audit.actor")}</span>
           <input className="hk-select" name="actor" dir="ltr" defaultValue={filters.actor} placeholder="name@example.com" />
         </label>
-        <label className="hk-field">
-          <span className="hk-field-label">{t("admin.audit.from")}</span>
-          <input className="hk-select" type="date" name="since" defaultValue={filters.since} />
-        </label>
-        <label className="hk-field">
-          <span className="hk-field-label">{t("admin.audit.to")}</span>
-          <input className="hk-select" type="date" name="until" defaultValue={filters.until} />
-        </label>
+        <DatePicker label={t("admin.audit.from")} name="since" defaultValue={filters.since} />
+        <DatePicker label={t("admin.audit.to")} name="until" defaultValue={filters.until} />
         <Button type="submit" variant="secondary" icon="filter">
           {t("common.filter")}
         </Button>

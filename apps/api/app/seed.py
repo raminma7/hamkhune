@@ -1,5 +1,5 @@
 """Brings the system roles up to date and, when HK_ADMIN_EMAIL and HK_ADMIN_PASSWORD are set, creates the first super
-administrator. Safe to run on every start. Seeds no businesses, events, prices or other content.
+administrator. Safe to run on every start. Seeds no businesses, events, organizers, categories, collections, prices or other content.
 
     python -m app.seed
 """
@@ -8,6 +8,7 @@ import asyncio
 
 from sqlalchemy import select
 
+import app.services.events  # noqa: F401 - registers the events' searchable and moderated kinds
 import app.services.reviews  # noqa: F401 - registers the directory's searchable and moderated kinds
 from app.core.config import get_settings
 from app.core.db import SessionLocal

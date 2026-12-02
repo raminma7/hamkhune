@@ -43,6 +43,11 @@ CATALOGUE: tuple[Permission, ...] = (
     Permission("review.write", "directory"),
     Permission("directory.manage", "directory"),
     Permission("businesses.verify", "directory", sensitive=True),
+    # Events (Phase 4). Managing one particular organizer (and its events) is checked in organizer_members.
+    Permission("organizer.create", "events"),
+    Permission("event.manage", "events"),
+    Permission("events.manage", "events"),
+    Permission("organizers.verify", "events", sensitive=True),
 )
 
 KEYS: frozenset[str] = frozenset(p.key for p in CATALOGUE)
@@ -71,11 +76,11 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
         "عضو",
         "Every registered account.",
         "هر حساب ثبت‌نام‌شده.",
-        ("media.upload", "business.create", "review.write"),
+        ("media.upload", "business.create", "review.write", "organizer.create"),
         default=True,
     ),
     # Given automatically to anyone who owns or manages a business (it opens the owner dashboard). Which businesses
-    # they may change is resource-level access, kept in business_members. Event organizers arrive in Phase 4.
+    # they may change is resource-level access, kept in business_members.
     SystemRole(
         "business_owner",
         "Business owner",
@@ -90,7 +95,9 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
         "برگزارکننده",
         "Creates and manages events.",
         "رویدادها را ثبت و مدیریت می‌کند.",
-        (),
+        # Given automatically to anyone who owns or manages an organizer (it opens the organizer dashboard). Which
+        # organizers and events they may change is resource-level access, kept in organizer_members.
+        ("media.upload", "organizer.create", "event.manage"),
     ),
     SystemRole(
         "moderator",
@@ -98,7 +105,16 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
         "ناظر محتوا",
         "Reviews accounts, content and reports.",
         "حساب‌ها، محتوا و گزارش‌ها را بررسی می‌کند.",
-        ("admin.access", "users.read", "users.suspend", "media.manage", "moderation.review", "reports.manage", "businesses.verify"),
+        (
+            "admin.access",
+            "users.read",
+            "users.suspend",
+            "media.manage",
+            "moderation.review",
+            "reports.manage",
+            "businesses.verify",
+            "organizers.verify",
+        ),
     ),
     SystemRole(
         "administrator",
@@ -130,6 +146,9 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "review.write",
             "directory.manage",
             "businesses.verify",
+            "organizer.create",
+            "events.manage",
+            "organizers.verify",
         ),
     ),
     SystemRole(

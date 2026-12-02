@@ -48,6 +48,10 @@ async def test_one_account_many_roles(admin):
         "business.create",
         "business.manage",
         "review.write",
+        # The event organizer role (and the member role) since Phase 4; the moderator checks organizer verification.
+        "organizer.create",
+        "event.manage",
+        "organizers.verify",
         "businesses.verify",
     }
     # The moderator role lets them read users but not the activity log.

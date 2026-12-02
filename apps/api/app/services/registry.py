@@ -57,6 +57,15 @@ SETTINGS: tuple[Setting, ...] = (
     # An account must be this old before it can review (against throwaway accounts).
     Setting("directory.review_min_account_hours", "int", 24, "directory", min=0, max=24 * 365),
     Setting("directory.gallery_max", "int", 20, "directory", public=True, min=1, max=100),
+    # Events (Phase 4). New events and organizers wait for a moderator while these are on; edits to published ones,
+    # and date changes (reschedule, postpone, cancel), go live at once.
+    Setting("events.event_pre_approval", "bool", True, "events"),
+    Setting("events.organizer_pre_approval", "bool", True, "events"),
+    # An event without an end time counts as over this many hours after it starts (then it is archived as past).
+    Setting("events.default_duration_hours", "int", 3, "events", public=True, min=1, max=72),
+    # The most occurrences one recurrence can create.
+    Setting("events.recurrence_max", "int", 52, "events", min=1, max=366),
+    Setting("events.gallery_max", "int", 12, "events", public=True, min=1, max=100),
 )
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 

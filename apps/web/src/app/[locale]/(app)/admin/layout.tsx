@@ -23,6 +23,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           { href: `${base}/businesses`, label: t("admin.nav.businesses"), icon: "store", perm: "directory.manage" },
           { href: `${base}/businesses/claims`, label: t("admin.nav.claims"), icon: "check", perm: "businesses.verify" },
           { href: `${base}/directory`, label: t("admin.nav.categories"), icon: "sparkle", perm: "directory.manage" },
+          { href: `${base}/events`, label: t("admin.nav.events"), icon: "calendar", perm: "events.manage" },
+          { href: `${base}/events/verification`, label: t("admin.nav.organizerVerification"), icon: "check", perm: "organizers.verify" },
           { href: `${base}/homepage`, label: t("admin.nav.homepage"), icon: "home", perm: "homepage.manage" },
           { href: `${base}/geography`, label: t("admin.nav.geography"), icon: "map", perm: "geo.manage" },
           { href: `${base}/currencies`, label: t("admin.nav.currencies"), icon: "ticket", perm: "currencies.manage" },

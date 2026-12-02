@@ -59,6 +59,8 @@ async def test_public_config_shows_only_public_settings(admin):
         "discovery.ip_location",
         "directory.rating_min_reviews",
         "directory.gallery_max",
+        "events.default_duration_hours",
+        "events.gallery_max",
     }
     assert cfg["features"] == [] and cfg["locales"] == ["fa", "en"]
 

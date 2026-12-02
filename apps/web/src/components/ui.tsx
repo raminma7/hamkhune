@@ -325,3 +325,89 @@ export function SectionHead({ title, eyebrow, action, href, display, as: As = "h
     </div>
   );
 }
+
+/* ---------- Events ---------- */
+export function DateTile({ month, day, sub, tone }: { month: ReactNode; day: ReactNode; sub?: ReactNode; tone?: "night" }) {
+  return (
+    <span className={cx("hk-date", tone && `hk-date-${tone}`)}>
+      <span className="hk-date-m">{month}</span>
+      <span className="hk-date-d">{day}</span>
+      {sub ? <span className="hk-date-s">{sub}</span> : null}
+    </span>
+  );
+}
+
+/** An event in a feed: arched poster with the DateTile, kind, title, place and price. The whole card links to the
+    event (the design's Buy button becomes the card's label, since nothing is sold here). */
+export function EventCard({
+  href,
+  title,
+  kind,
+  date,
+  place,
+  price,
+  badge,
+  tone = "brand",
+  src,
+  alt,
+  imageLabel,
+  imageHeight = 190,
+}: {
+  href: string;
+  title: ReactNode;
+  kind?: ReactNode;
+  date?: { month: ReactNode; day: ReactNode; sub?: ReactNode };
+  place?: ReactNode;
+  price?: ReactNode;
+  badge?: { tone?: Tone; label: ReactNode; icon?: IconName };
+  tone?: ArchTone;
+  src?: string;
+  alt?: string;
+  imageLabel?: ReactNode;
+  imageHeight?: number;
+}) {
+  return (
+    <Link href={href} className="hk-card hk-event">
+      <ArchImage tone={tone} height={imageHeight} label={imageLabel} src={src} alt={alt}>
+        {date ? <DateTile {...date} /> : null}
+        {badge ? (
+          <Badge tone={badge.tone ?? "zafaran"} icon={badge.icon}>
+            {badge.label}
+          </Badge>
+        ) : null}
+      </ArchImage>
+      <div className="hk-card-body">
+        {kind ? <span className="hk-kicker hk-kicker-brand">{kind}</span> : null}
+        <h3 className="hk-card-title">{title}</h3>
+        {place ? (
+          <span className="hk-meta">
+            <Icon name="pin" size={15} />
+            {place}
+          </span>
+        ) : null}
+        {price ? (
+          <div className="hk-card-foot">
+            <span className="hk-price">{price}</span>
+          </div>
+        ) : null}
+      </div>
+    </Link>
+  );
+}
+
+/** One ticket price as the organizer entered it. Display only: the design's quantity stepper belongs to native
+    ticketing (Phase 7), so it isn't shown. */
+export function TicketTier({ name, desc, price, badge }: { name: ReactNode; desc?: ReactNode; price: ReactNode; badge?: ReactNode }) {
+  return (
+    <div className="hk-tier hk-tier-show">
+      <div className="hk-tier-main">
+        <span className="hk-tier-name">{name}</span>
+        {desc ? <span className="hk-tier-desc">{desc}</span> : null}
+      </div>
+      <span className="hk-tier-price">
+        {price}
+        {badge}
+      </span>
+    </div>
+  );
+}

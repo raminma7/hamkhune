@@ -23,6 +23,26 @@ from app.models.directory import (
     ReviewRevision,
 )
 from app.models.discovery import HomepageCity, HomepageSection, SearchDocument
+from app.models.events import (
+    CollectionEvent,
+    Event,
+    EventCategory,
+    EventCollection,
+    EventMedia,
+    EventPerformer,
+    EventPrice,
+    EventSave,
+    EventSeries,
+    EventStatDay,
+    EventTicketLink,
+    Organizer,
+    OrganizerFollow,
+    OrganizerInvite,
+    OrganizerMember,
+    OrganizerStatDay,
+    OrganizerTransfer,
+    OrganizerVerification,
+)
 from app.models.geo import City, Country, Currency, Region, Timezone
 from app.models.media import Media
 from app.models.moderation import ContentReport, ModerationEvent
@@ -31,6 +51,24 @@ from app.models.rbac import Role, UserRole
 from app.models.user import EmailToken, Session, User
 
 __all__ = [
+    "CollectionEvent",
+    "Event",
+    "EventCategory",
+    "EventCollection",
+    "EventMedia",
+    "EventPerformer",
+    "EventPrice",
+    "EventSave",
+    "EventSeries",
+    "EventStatDay",
+    "EventTicketLink",
+    "Organizer",
+    "OrganizerFollow",
+    "OrganizerInvite",
+    "OrganizerMember",
+    "OrganizerStatDay",
+    "OrganizerTransfer",
+    "OrganizerVerification",
     "Business",
     "BusinessCategory",
     "BusinessCategoryLink",

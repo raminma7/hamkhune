@@ -81,7 +81,7 @@ export default async function CityPage({ params }: { params: Params }) {
         </div>
       </section>
       <div className="hk-wrap">
-        <PlaceListings locale={locale} t={t} query={new URLSearchParams({ country: c.country.code, city: c.id })} where={name} />
+        <PlaceListings locale={locale} t={t} query={new URLSearchParams({ country: c.country.code, city: c.id })} where={name} eventsHref={`/${locale}/places/${code}/${c.slug}/events`} />
         <section className="hk-home-section" aria-labelledby="city-map">
           <SectionHead title={<span id="city-map">{t("map.title")}</span>} eyebrow={name} action={t("map.open")} href={`/${locale}/map?country=${c.country.code}&city=${c.id}`} />
           <MapView query={`country=${c.country.code}&city=${c.id}`} height={360} list={false} />

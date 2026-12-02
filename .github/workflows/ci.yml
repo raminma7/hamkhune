@@ -38,6 +38,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run i18n
+      - run: npm run test:unit
       - run: npm run build
 
   e2e:
@@ -68,6 +69,9 @@ jobs:
       HK_RL_BUSINESS: "100/86400"
       HK_RL_CLAIM: "50/86400"
       HK_RL_SMS: "20/3600"
+      HK_RL_ORGANIZER: "100/86400"
+      HK_RL_EVENT: "500/86400"
+      HK_RL_FOLLOW: "200/600"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

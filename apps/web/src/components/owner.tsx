@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DatePicker } from "./date-picker";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "@/i18n/client";
@@ -241,7 +242,7 @@ export function Profile({ b, setB }: Ctx) {
               </option>
             ))}
           </SelectField>
-          {op.status === "temporarily_closed" ? <Field type="date" label={t("owner.reopensOn")} value={op.reopens_on} onChange={(e) => setOp((x) => ({ ...x, reopens_on: e.target.value }))} /> : null}
+          {op.status === "temporarily_closed" ? <DatePicker label={t("owner.reopensOn")} value={op.reopens_on ?? ""} onChange={(v) => setOp((x) => ({ ...x, reopens_on: v }))} /> : null}
         </div>
         {op.status === "permanently_closed" ? <Alert tone="warn">{t("owner.permanentNote")}</Alert> : null}
       </section>
@@ -481,7 +482,7 @@ function HoursDialog({ b, loc, onClose, onSaved }: { b: OwnedBusiness; loc: Busi
       {special.map((s, i) => (
         <div key={i} className="hk-panel hk-special-edit">
           <div className="hk-grid-2">
-            <Field type="date" label={t("owner.date")} value={s.day} onChange={(e) => setSpecial((x) => x.map((y, j) => (j === i ? { ...y, day: e.target.value } : y)))} />
+            <DatePicker label={t("owner.date")} value={s.day} clearable={false} onChange={(v) => setSpecial((x) => x.map((y, j) => (j === i ? { ...y, day: v } : y)))} />
             <Check label={t("biz.closed")} checked={s.closed} onChange={(v) => setSpecial((x) => x.map((y, j) => (j === i ? { ...y, closed: v, opens: v ? null : "10:00", closes: v ? null : "14:00" } : y)))} />
             {!s.closed ? (
               <>
