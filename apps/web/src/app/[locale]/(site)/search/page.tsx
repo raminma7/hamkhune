@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DateRange } from "@/components/date-picker";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
@@ -8,9 +9,10 @@ import { ResultRow, SearchBox } from "@/components/discovery";
 import { SelectField } from "@/components/kit";
 import { MapView } from "@/components/map-view";
 import { Alert, Empty, Loading, Pager } from "@/components/states";
-import { Button, Chip, Field } from "@/components/ui";
+import { Button, Chip } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
-import { api, type CategoryNode, type PublicCityRow, type PublicCountry, type PublicCountryPage, type SearchResponse } from "@/lib/api";
+import { api, type CategoryNode,
+  type EventCategory, type PublicCityRow, type PublicCountry, type PublicCountryPage, type SearchResponse } from "@/lib/api";
 import { errorText } from "@/lib/errors";
 import { languageName } from "@/lib/hours";
 import { localName } from "@/lib/names";
@@ -21,6 +23,9 @@ const RADII = [5, 10, 25, 50, 100];
 const SORTS = ["relevance", "newest", "name", "date", "distance"] as const;
 // Business filters (only with kind=business): category, open now, verified, offers, language, in person or online.
 const BIZ_KEYS = ["category", "open_now", "verified", "offers", "lang", "mode"];
+// Event filters (only with kind=event): category, free or paid, a seasonal collection, verified organizers.
+const EVENT_KEYS = ["category", "price", "collection", "verified"];
+const KIND_KEYS = Array.from(new Set([...BIZ_KEYS, ...EVENT_KEYS]));
 const LANGS = ["fa", "en"];
 const MODES = ["physical", "online"];
 
@@ -67,7 +72,7 @@ function Search() {
 
   const apiQuery = useMemo(() => {
     const p = new URLSearchParams({ locale, size: String(SIZE), page: String(page), sort });
-    for (const k of ["q", "kind", "country", "region", "city", "date_from", "date_to", "lat", "lng", "radius_km", ...BIZ_KEYS]) {
+    for (const k of ["q", "kind", "country", "region", "city", "date_from", "date_to", "lat", "lng", "radius_km", ...KIND_KEYS]) {
       const v = sp.get(k);
       if (v) p.set(k, k === "country" ? v.toUpperCase() : v);
     }
@@ -77,6 +82,8 @@ function Search() {
   const res = useData<SearchResponse>(`/search?${apiQuery}`);
   const biz = kind === "business";
   const categories = useData<{ items: CategoryNode[] }>(biz ? "/directory/categories" : null);
+  const evt = kind === "event";
+  const eventCats = useData<{ items: EventCategory[] }>(evt ? "/events/categories" : null);
   const flag = (k: string) => sp.get(k) === "true";
   const countries = useData<PublicCountry[]>("/geo/countries");
   const countryPage = useData<PublicCountryPage>(country ? `/geo/countries/${country}` : null);
@@ -136,11 +143,11 @@ function Search() {
           <fieldset className="hk-filter">
             <legend>{t("search.filter.kind")}</legend>
             <div className="hk-row" style={{ gap: 6 }}>
-              <Chip active={!kind} onClick={() => set({ kind: null, ...Object.fromEntries(BIZ_KEYS.map((b) => [b, null])) })}>
+              <Chip active={!kind} onClick={() => set({ kind: null, ...Object.fromEntries(KIND_KEYS.map((b) => [b, null])) })}>
                 {t("search.kind.all")}
               </Chip>
               {kinds.map((k) => (
-                <Chip key={k} active={kind === k} count={res.data ? number(res.data.facets[k] ?? 0) : undefined} onClick={() => set({ kind: kind === k ? null : k, ...(k !== "business" ? Object.fromEntries(BIZ_KEYS.map((b) => [b, null])) : {}) })}>
+                <Chip key={k} active={kind === k} count={res.data ? number(res.data.facets[k] ?? 0) : undefined} onClick={() => set({ kind: kind === k ? null : k, ...Object.fromEntries(KIND_KEYS.map((b) => [b, null])) })}>
                   {t(`search.kind.${k}`)}
                 </Chip>
               ))}
@@ -255,11 +262,49 @@ function Search() {
             </>
           ) : null}
 
+          {evt ? (
+            <>
+              <fieldset className="hk-filter">
+                <legend>{t("search.filter.category")}</legend>
+                <SelectField label={t("search.filter.category")} value={sp.get("category") ?? ""} onChange={(v) => set({ category: v || null })}>
+                  <option value="">{t("search.anyCategory")}</option>
+                  {(eventCats.data?.items ?? []).map((c) => (
+                    <option key={c.id} value={c.key}>
+                      {localName(c, locale)}
+                    </option>
+                  ))}
+                </SelectField>
+              </fieldset>
+              <fieldset className="hk-filter">
+                <legend>{t("search.filter.price")}</legend>
+                <div className="hk-row" style={{ gap: 6 }}>
+                  {(["free", "paid"] as const).map((x) => (
+                    <Chip key={x} active={sp.get("price") === x} onClick={() => set({ price: sp.get("price") === x ? null : x })}>
+                      {t(`search.price.${x}`)}
+                    </Chip>
+                  ))}
+                  <Chip active={flag("verified")} icon="check" onClick={() => set({ verified: flag("verified") ? null : "true" })}>
+                    {t("event.verifiedOrganizer")}
+                  </Chip>
+                </div>
+                {sp.get("collection") ? (
+                  <button type="button" className="hk-textlink" onClick={() => set({ collection: null })}>
+                    {t("search.collectionOff")}
+                  </button>
+                ) : null}
+              </fieldset>
+            </>
+          ) : null}
+
           {dated ? (
             <fieldset className="hk-filter">
               <legend>{t("search.filter.dates")}</legend>
-              <Field type="date" label={t("search.dateFrom")} value={dateFrom} onChange={(e) => set({ date_from: e.target.value || null })} />
-              <Field type="date" label={t("search.dateTo")} value={dateTo} min={dateFrom || undefined} onChange={(e) => set({ date_to: e.target.value || null })} />
+              <DateRange
+                from={dateFrom}
+                to={dateTo}
+                labels={{ from: t("search.dateFrom"), to: t("search.dateTo") }}
+                onChange={(f, x) => set({ date_from: f || null, date_to: x || null })}
+              />
             </fieldset>
           ) : null}
         </aside>

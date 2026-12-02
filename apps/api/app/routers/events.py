@@ -1163,7 +1163,14 @@ async def admin_verifications(
     total = await db.scalar(select(func.count()).select_from(stmt.subquery()))
     off, lim = page_bounds(page, size)
     rows = (await db.execute(stmt.order_by(OrganizerVerification.submitted_at, OrganizerVerification.id).offset(off).limit(lim))).all()
-    return paged([verification_out(v, organizer=o, user=u) for v, o, u in rows], total, page, size)
+    items = []
+    for v, o, u in rows:
+        docs = [await db.get(Media, uuid.UUID(i)) for i in v.document_ids]
+        items.append(
+            verification_out(v, organizer=o, user=u)
+            | {"documents": [{"id": m.id, "name": m.original_name, "mime": m.mime, "url": f"/api/media/{m.id}/file"} for m in docs if m]}
+        )
+    return paged(items, total, page, size)
 
 
 class DecideIn(BaseModel):

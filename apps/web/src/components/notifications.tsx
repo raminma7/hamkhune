@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "@/i18n/client";
+import { formatEventDate, formatEventTime } from "@/i18n/format";
 import { api, type AppNotification } from "@/lib/api";
 
 import { Icon } from "./ui";
@@ -17,11 +18,18 @@ export function useNotificationText() {
       const fa = locale === "fa";
       return { title: (fa ? p.title_fa : p.title_en) || p.title_en || "", body: (fa ? p.body_fa : p.body_en) || p.body_en || "" };
     }
-    const params = {
+    // Every stored text value (names of businesses, events, organizers…), then the ones that need translating.
+    const params: Record<string, string> = {};
+    for (const [k, v] of Object.entries(p)) if (typeof v === "string" || typeof v === "number") params[k] = String(v);
+    Object.assign(params, {
       item: p.item ?? "",
       reason: p.reason ? t(`moderation.reason.${p.reason}`) : "",
       note: p.note ?? "",
-    };
+      when: p.starts_at ? `${formatEventDate(p.starts_at, p.tz, locale)} · ${formatEventTime(p.starts_at, p.tz, locale)}` : "",
+      change: p.change ? t(`notification.change.${p.change}`) : "",
+      collection: (locale === "fa" ? p.collection_fa : p.collection_en) ?? "",
+      decision: p.decision ? t(`notification.decision.${p.decision}`) : "",
+    });
     let body = t(`notification.${n.kind}.body`, params);
     if (p.note) body += `\n${t("notification.note", { note: p.note })}`;
     return { title: t(`notification.${n.kind}.title`, params), body };

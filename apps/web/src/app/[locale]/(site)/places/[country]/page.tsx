@@ -83,7 +83,7 @@ export default async function CountryPage({ params }: { params: Params }) {
             <Empty title={t("place.country.noCities")} tone="lajvard" />
           )}
         </section>
-        <PlaceListings locale={locale} t={t} query={new URLSearchParams({ country: c.code })} where={name} />
+        <PlaceListings locale={locale} t={t} query={new URLSearchParams({ country: c.code })} where={name} eventsHref={`/${locale}/places/${c.code.toLowerCase()}/events`} />
         <section className="hk-home-section" aria-labelledby="country-map">
           <SectionHead title={<span id="country-map">{t("map.title")}</span>} eyebrow={name} />
           <MapView query={`country=${c.code}`} height={380} list={false} />

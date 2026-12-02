@@ -469,3 +469,257 @@ export type BusinessStats = {
 };
 export type Similar = { id: string; slug: string; name: string; claimed: boolean; reasons: string[]; city_en: string | null; city_fa: string | null };
 export type Duplicate = { id: string; reasons: string[]; score: number; status: string; created_at: string; a: BusinessSummary; b: BusinessSummary };
+
+/* ---------- Events (Phase 4) ---------- */
+
+export type ScheduleStatus = "scheduled" | "rescheduled" | "postponed" | "cancelled";
+export type EventPhase = "upcoming" | "past";
+
+export type EventCategory = {
+  id: string;
+  key: string;
+  name_en: string;
+  name_fa: string;
+  description_en: string;
+  description_fa: string;
+  icon: string;
+  sort_order: number;
+  enabled: boolean;
+  events?: number;
+};
+
+export type OrganizerCard = {
+  id: string;
+  slug: string;
+  name: string;
+  name_alt: string;
+  logo: MediaRef | null;
+  verification: "verified" | "unverified";
+  followers: number;
+  upcoming: number;
+  past: number;
+  status: ModerationStatus;
+};
+
+export type EventPlace = {
+  city_id: string;
+  city_slug: string;
+  city_en: string;
+  city_fa: string;
+  country_code: string | null;
+  country_en: string | null;
+  country_fa: string | null;
+};
+
+export type EventPrice = {
+  id: string;
+  label_en: string;
+  label_fa: string;
+  amount: string;
+  currency: string;
+  currency_id: string;
+  minor_units: number;
+  note_en: string;
+  note_fa: string;
+};
+
+export type EventLink = { id: string; label_en: string; label_fa: string; url: string };
+export type Performer = { id: string; name: string; role_en: string; role_fa: string };
+export type CollectionRef = { id: string; slug: string; name_en: string; name_fa: string };
+
+export type PublicEvent = {
+  id: string;
+  slug: string;
+  title: string;
+  title_alt: string;
+  description_en: string;
+  description_fa: string;
+  category: EventCategory | null;
+  organizer: OrganizerCard;
+  cover: MediaRef | null;
+  gallery: MediaRef[];
+  starts_at: string | null;
+  ends_at: string | null;
+  timezone: string;
+  starts_local: string | null;
+  ends_local: string | null;
+  place: EventPlace | null;
+  venue_name: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  venue_business: { id: string; slug: string; name: string; location_id: string } | null;
+  capacity: number | null;
+  is_free: boolean;
+  prices: EventPrice[];
+  ticket_links: EventLink[];
+  performers: Performer[];
+  age_min: number | null;
+  age_note_en: string;
+  age_note_fa: string;
+  accessibility_en: string;
+  accessibility_fa: string;
+  contact_email: string;
+  contact_phone: string;
+  contact_website: string;
+  cancellation_policy_en: string;
+  cancellation_policy_fa: string;
+  languages: string[];
+  schedule_status: ScheduleStatus;
+  status_note_en: string;
+  status_note_fa: string;
+  previous_starts_at: string | null;
+  previous_starts_local: string | null;
+  phase: EventPhase;
+  status: ModerationStatus;
+  series_id: string | null;
+  collections: CollectionRef[];
+  saves: number;
+  promotion: { promotion: string; available: boolean };
+  ticketing: { native: boolean; available: boolean };
+  first_published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  preview?: boolean;
+  viewer_role?: string | null;
+  saved?: boolean;
+  following?: boolean;
+};
+
+export type EventSummary = {
+  id: string;
+  slug: string;
+  title: string;
+  title_alt: string;
+  status: ModerationStatus;
+  schedule_status: ScheduleStatus;
+  phase: EventPhase;
+  starts_at: string | null;
+  ends_at: string | null;
+  timezone: string;
+  starts_local: string | null;
+  city_en: string | null;
+  city_fa: string | null;
+  series_id: string | null;
+  organizer_id: string;
+  cover?: MediaRef | null;
+  saves?: number;
+  views?: number;
+  organizer?: string;
+  organizer_slug?: string;
+};
+
+export type OwnedEvent = PublicEvent & {
+  role: "owner" | "manager" | "admin";
+  organizer_status: ModerationStatus;
+  status_reason: string | null;
+  status_note: string;
+  needs_approval: boolean;
+  public: boolean;
+  series: EventSummary[];
+  missing: string[];
+  default_duration_hours: number;
+};
+
+export type PublicOrganizer = OrganizerCard & {
+  description_en: string;
+  description_fa: string;
+  cover: MediaRef | null;
+  email: string;
+  phone: string;
+  website: string;
+  social: Record<string, string>;
+  languages: string[];
+  business: { id: string; slug: string; name: string; status: ModerationStatus } | null;
+  verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+  preview?: boolean;
+  viewer_role?: string | null;
+  following?: boolean;
+  upcoming_events?: Page<EventSummary>;
+  past_events?: Page<EventSummary>;
+};
+
+export type OwnedOrganizer = PublicOrganizer & {
+  role: "owner" | "manager" | "admin";
+  status_reason: string | null;
+  status_note: string;
+  needs_approval: boolean;
+  event_counts: Partial<Record<ModerationStatus, number>>;
+  transfer: { id: string; to_email: string | null; expires_at: string; keep_as_manager: boolean } | null;
+};
+
+export type MyOrganizer = OrganizerCard & { role: "owner" | "manager"; drafts: number };
+
+export type EventCollection = {
+  id: string;
+  slug: string;
+  name_en: string;
+  name_fa: string;
+  description_en: string;
+  description_fa: string;
+  cover: MediaRef | null;
+  display_from: string | null;
+  display_to: string | null;
+  events_from: string | null;
+  events_to: string | null;
+  category_ids: string[];
+  accept_tags: boolean;
+  tags_need_approval: boolean;
+  enabled: boolean;
+  sort_order: number;
+  visible: boolean;
+  events?: number;
+  counts?: Record<string, number>;
+  items?: SearchItem[];
+  pinned?: string[];
+  state?: "pending" | "approved" | "pinned" | "excluded" | null;
+  source?: "organizer" | "admin" | null;
+  rule?: boolean;
+  fits?: boolean;
+};
+
+export type CollectionMember = EventSummary & {
+  organizer: string;
+  source: "organizer" | "admin" | "rule";
+  state: "pending" | "approved" | "pinned" | "excluded" | "auto";
+  rule: boolean;
+  public: boolean;
+};
+
+export type EventStats = {
+  days: number;
+  totals: { views: number; saves: number; shares: number; ticket_clicks: number; saved_now: number };
+  series: { day: string; views: number; saves: number; shares: number; ticket_clicks: number }[];
+};
+
+export type OrganizerStats = {
+  days: number;
+  totals: { profile_views: number; follows: number; event_views: number; saves: number; shares: number; ticket_clicks: number; followers: number; upcoming: number };
+  series: { day: string; profile_views: number; follows: number; event_views: number; saves: number; shares: number; ticket_clicks: number }[];
+};
+
+export type OrganizerVerification = {
+  id: string;
+  organizer_id: string;
+  status: "draft" | "pending" | "approved" | "rejected" | "cancelled";
+  document_ids: string[];
+  message: string;
+  phone: string;
+  phone_masked: string;
+  phone_checked: boolean;
+  phone_checked_at: string | null;
+  code_sent: boolean;
+  code_expires_at: string | null;
+  attempts_left: number;
+  reason: string | null;
+  note: string;
+  created_at: string;
+  submitted_at: string | null;
+  decided_at: string | null;
+  organizer?: { id: string; slug: string; name: string; status: ModerationStatus };
+  user?: { id: string; email: string; name: string };
+};
+
+export type CalendarResponse = { from: string; to: string; days: Record<string, (SearchItem & { continues: boolean })[]> };

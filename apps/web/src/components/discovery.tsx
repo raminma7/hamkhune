@@ -12,6 +12,7 @@ import { type SavedPlace } from "@/lib/place";
 import { readPlace, savePlace, writePlace } from "@/lib/place-client";
 
 import { BusinessRow } from "./business";
+import { EventRow, OrganizerRow } from "./events";
 import { SelectField } from "./kit";
 import { Alert } from "./states";
 import { Button, Icon } from "./ui";
@@ -457,6 +458,9 @@ const TONES: Record<string, string> = { city: "firuzeh", country: "lajvard", bus
 export function ResultRow({ item, locale, kindLabel, sponsoredLabel, distance, verifiedLabel }: { item: { kind: string; path: string; verified: boolean; sponsored: boolean } & Titled; locale: string; kindLabel: string; sponsoredLabel: string; distance?: string | null; verifiedLabel?: string }) {
   // Businesses use the design system's BusinessCard row (logo, rating, open now, badges).
   if (item.kind === "business" && "data" in item) return <BusinessRow item={item as SearchItem} distance={distance} />;
+  // Events show their date tile, local time, place, price and status; organizers their counts.
+  if (item.kind === "event" && "data" in item) return <EventRow item={item as SearchItem} />;
+  if (item.kind === "organizer" && "data" in item) return <OrganizerRow item={item as SearchItem} />;
   const tone = TONES[item.kind] ?? "lajvard";
   return (
     <Link href={`/${locale}${item.path}`} className="hk-card hk-bizrow hk-result">

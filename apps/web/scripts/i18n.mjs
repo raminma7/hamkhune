@@ -147,6 +147,28 @@ fam("dir.admin.dupReason", ["name", "phone", "website"]);
 const moderationRouter = readFileSync(join(root, "../api/app/services/reviews.py"), "utf8");
 fam("moderation.type", ["media", ...[...moderationRouter.matchAll(/MODERATABLE\["([a-z_]+)"\]/g)].map((m) => m[1])]);
 
+// Phase 4: events and organizers.
+const eventsPy = readFileSync(join(root, "../api/app/services/events.py"), "utf8");
+fam("moderation.type", [...eventsPy.matchAll(/MODERATABLE\["([a-z_]+)"\]/g)].map((m) => m[1]));
+fam("event.schedule", [...eventsPy.match(/SCHEDULE = \(([^)]*)\)/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
+fam("event.banner", ["rescheduled", "postponed", "cancelled"]);
+fam("org.tab", ["overview", "events", "profile", "media", "team", "verification", "promotion"]);
+fam("org.when", ["upcoming", "past", "all"]);
+fam("org.part", ["name", "description"]);
+fam("org", ["logo", "cover", "promote", "promoteBody", "nativeTicketing", "nativeTicketingBody"]);
+fam("ev.tab", ["details", "schedule", "venue", "performers", "tickets", "media", "collections", "stats", "promotion"]);
+fam("ev.part", ["title", "category", "city", "date", "description", "venue"]);
+fam("ev.action", ["reschedule", "postpone", "cancel", "restore"]);
+fam("ev.actionHelp", ["reschedule", "postpone", "cancel", "restore"]);
+fam("ev.done", ["reschedule", "postpone", "cancel", "restore"]);
+fam("ev.repeat", ["weekly", "monthly", "dates"]);
+fam("ev.nth", ["1", "2", "3", "4", "last"]);
+fam("ev.collectionState", ["pending", "approved", "pinned", "excluded", "auto"]);
+fam("ev.admin.tab", ["categories", "collections"]);
+fam("ev.admin.list", ["events", "organizers"]);
+fam("ev.admin.source", ["organizer", "admin", "rule"]);
+fam("search.price", ["all", "free", "paid"]);
+
 for (const k of [...used].sort()) if (!(k in en)) problems.push(`code uses "${k}", which en.json doesn't have`);
 
 if (problems.length) {
