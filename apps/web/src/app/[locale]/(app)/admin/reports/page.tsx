@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Check, FilterTabs, FormDialog, StatusBadge, TextArea, useAction } from "@/components/kit";
 import { History, ItemPreview, ReasonFields } from "@/components/moderation";
+import { MaskedValue } from "@/components/security";
 import { Alert, Empty, Loading, Pager } from "@/components/states";
 import { Badge, Button, SectionHead } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
@@ -11,12 +12,14 @@ import { api, type Page, type Report } from "@/lib/api";
 import { errorText, fieldError } from "@/lib/errors";
 import { useSession } from "@/lib/session";
 import { useData } from "@/lib/use-data";
+import { useReasonText } from "@/components/moderation";
 
 type Tab = "open" | "resolved" | "dismissed";
 type Closing = { report: Report; mode: "resolve" | "dismiss"; suspend: boolean; reason: string; note: string };
 
 export default function ReportsPage() {
-  const { t, dateTime } = useI18n();
+  const { t, dateTime, locale } = useI18n();
+  const reasonText = useReasonText();
   const { can } = useSession();
   const [tab, setTab] = useState<Tab>("open");
   const [page, setPage] = useState(1);
@@ -64,7 +67,7 @@ export default function ReportsPage() {
               </div>
               <div className="hk-note-body">
                 <div className="hk-row">
-                  <strong>{t(`moderation.reason.${r.reason}`)}</strong>
+                  <strong>{r.reason_labels ? (locale === "fa" ? r.reason_labels.fa : r.reason_labels.en) : reasonText(r.reason)}</strong>
                   {r.target ? <StatusBadge status={r.target.status} /> : null}
                   {r.status === "open" && r.open_reports > 1 ? <Badge tone="zafaran">{t("reports.others", { count: r.open_reports })}</Badge> : null}
                 </div>
@@ -79,7 +82,7 @@ export default function ReportsPage() {
                   </p>
                 ) : null}
                 <span className="hk-cell-sub">
-                  {t("reports.reportedBy")} <bdi>{r.reporter_name ?? "—"}</bdi> <span className="hk-ltr">{r.reporter_email ?? ""}</span> · {dateTime(r.created_at)}
+                  {t("reports.reportedBy")} <bdi>{r.reporter_name ?? "—"}</bdi> <MaskedValue value={r.reporter_email} target={{ type: "user", id: r.reporter_id, field: "email" }} /> · {dateTime(r.created_at)}
                 </span>
                 {r.status !== "open" ? (
                   <span className="hk-cell-sub">
@@ -139,6 +142,8 @@ export default function ReportsPage() {
             ) : null}
             {closing.suspend ? (
               <ReasonFields
+                action="suspend"
+                type={closing.report.target_type}
                 reason={closing.reason}
                 note={closing.note}
                 onReason={(v) => setClosing({ ...closing, reason: v })}

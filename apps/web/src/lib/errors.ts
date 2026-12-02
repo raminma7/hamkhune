@@ -3,6 +3,19 @@ import { type T } from "@/i18n/translate";
 import { ApiError } from "./api";
 
 const KNOWN = new Set([
+  "mfa_required",
+  "step_up_required",
+  "code_not_found",
+  "invalid_code",
+  "mfa_not_needed",
+  "appeal_window_closed",
+  "already_appealed",
+  "appeal_closed",
+  "not_suspended",
+  "decision_changed",
+  "signal_closed",
+  "message_not_found",
+  "placeholders_differ",
   "time_skipped",
   "use_reschedule",
   "use_edit",

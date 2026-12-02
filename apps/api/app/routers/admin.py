@@ -15,15 +15,29 @@ from fastapi import APIRouter, Query, Request
 from sqlalchemy import Select, delete, func, or_, select
 from sqlalchemy.orm import aliased
 
-from app.core.deps import Db, Principal, client_ip, require
+from app.core.deps import Db, Principal, client_ip, require, require_fresh
 from app.core.errors import ApiError, forbidden, not_found
-from app.models import AuditLog, ContentReport, Media, Role, Session, User, UserRole
+from app.models import (
+    Appeal,
+    AuditLog,
+    BusinessClaim,
+    BusinessDuplicate,
+    ContentReport,
+    OrganizerVerification,
+    RiskSignal,
+    Role,
+    Session,
+    User,
+    UserRole,
+)
 from app.models.base import utcnow
 from app.routers.common import like, page_bounds
 from app.schemas import RoleIn, RolePatch, SuspendIn, UserOut, UserRolesIn
+from app.services import moderation as mod
 from app.services.audit import audit
 from app.services.auth import revoke_sessions
 from app.services.permissions import CATALOGUE, KEYS, MEMBER, SUPER_ADMIN, SYSTEM_BY_KEY, role_permissions
+from app.services.privacy import mask_email, mask_ip
 from app.services.rbac import user_permissions, user_roles
 from app.services.users import user_out
 
@@ -56,15 +70,30 @@ async def overview(db: Db, p: Principal = require("admin.access")):
     verified = await db.scalar(select(func.count(User.id)).where(User.email_verified_at.is_not(None)))
     suspended = await db.scalar(select(func.count(User.id)).where(User.status == "suspended"))
     week = await db.scalar(select(func.count(User.id)).where(User.created_at > func.now() - func.make_interval(0, 0, 0, 7)))
-    pending = await db.scalar(select(func.count(Media.id)).where(Media.status == "pending"))
     reports = await db.scalar(select(func.count(ContentReport.id)).where(ContentReport.status == "open"))
+    by_type = {}
+    for t, a in mod.MODERATABLE.items():
+        by_type[t] = await db.scalar(select(func.count()).select_from(a.model).where(a.model.status == "pending"))
+    claims = await db.scalar(select(func.count(BusinessClaim.id)).where(BusinessClaim.status == "pending"))
+    verifications = await db.scalar(select(func.count(OrganizerVerification.id)).where(OrganizerVerification.status == "pending"))
+    duplicates = await db.scalar(select(func.count(BusinessDuplicate.id)).where(BusinessDuplicate.status == "open"))
+    appeals = await db.scalar(select(func.count(Appeal.id)).where(Appeal.status == "open"))
+    signals = await db.scalar(select(func.count(RiskSignal.id)).where(RiskSignal.status == "open"))
+    flagged = await db.scalar(select(func.count(User.id)).where(User.risk_flagged_at.is_not(None)))
     return {
         "users": total,
         "verified": verified,
         "suspended": suspended,
         "new_7d": week,
-        "pending_moderation": pending,
+        "pending_moderation": sum(by_type.values()),
+        "pending_by_type": by_type,
         "open_reports": reports,
+        "pending_claims": claims,
+        "pending_verifications": verifications,
+        "open_duplicates": duplicates,
+        "open_appeals": appeals,
+        "open_signals": signals,
+        "flagged_accounts": flagged,
     }
 
 
@@ -98,7 +127,10 @@ async def list_users(
     items = []
     for u in users:
         out = await user_out(db, u)
-        items.append(out.model_dump(exclude={"permissions"}) | {"last_login_at": u.last_login_at})
+        items.append(
+            out.model_dump(exclude={"permissions"})
+            | {"email": mask_email(u.email), "last_login_at": u.last_login_at, "risk_flagged_at": u.risk_flagged_at}
+        )
     return {"items": items, "total": total, "page": page, "size": size}
 
 
@@ -109,11 +141,18 @@ async def get_user(user_id: uuid.UUID, db: Db, p: Principal = require("users.rea
     sessions = await db.scalar(
         select(func.count(Session.id)).where(Session.user_id == u.id, Session.revoked_at.is_(None), Session.expires_at > utcnow())
     )
-    return out.model_dump() | {
+    return masked(out).model_dump() | {
         "last_login_at": u.last_login_at,
         "suspended_reason": u.suspended_reason,
         "active_sessions": sessions,
+        "risk_flagged_at": u.risk_flagged_at,
     }
+
+
+def masked(out):
+    """Administrators see addresses masked; holders of pii.reveal reveal one at a time (POST /admin/pii/reveal)."""
+    out.email = mask_email(out.email)
+    return out
 
 
 async def _check_can_act_on(db, p: Principal, target: User) -> None:
@@ -127,7 +166,7 @@ async def _check_can_act_on(db, p: Principal, target: User) -> None:
 
 
 @router.post("/users/{user_id}/suspend", response_model=UserOut)
-async def suspend_user(user_id: uuid.UUID, body: SuspendIn, request: Request, db: Db, p: Principal = require("users.suspend")):
+async def suspend_user(user_id: uuid.UUID, body: SuspendIn, request: Request, db: Db, p: Principal = require_fresh("users.suspend")):
     u = await _target(db, user_id)
     await _check_can_act_on(db, p, u)
     if u.status != "suspended":
@@ -145,11 +184,11 @@ async def suspend_user(user_id: uuid.UUID, body: SuspendIn, request: Request, db
             signed_out=n,
         )
         await db.commit()
-    return await user_out(db, u)
+    return masked(await user_out(db, u))
 
 
 @router.post("/users/{user_id}/reactivate", response_model=UserOut)
-async def reactivate_user(user_id: uuid.UUID, request: Request, db: Db, p: Principal = require("users.suspend")):
+async def reactivate_user(user_id: uuid.UUID, request: Request, db: Db, p: Principal = require_fresh("users.suspend")):
     u = await _target(db, user_id)
     await _check_can_act_on(db, p, u)
     if u.status != "active":
@@ -157,11 +196,11 @@ async def reactivate_user(user_id: uuid.UUID, request: Request, db: Db, p: Princ
         u.suspended_reason = None
         audit(db, "admin.user_reactivated", actor_id=p.user.id, target_type="user", target_id=u.id, ip=client_ip(request))
         await db.commit()
-    return await user_out(db, u)
+    return masked(await user_out(db, u))
 
 
 @router.put("/users/{user_id}/roles", response_model=UserOut)
-async def set_user_roles(user_id: uuid.UUID, body: UserRolesIn, request: Request, db: Db, p: Principal = require("users.roles")):
+async def set_user_roles(user_id: uuid.UUID, body: UserRolesIn, request: Request, db: Db, p: Principal = require_fresh("users.roles")):
     u = await _target(db, user_id)
     if u.id == p.user.id:
         raise forbidden("You can't change your own roles.", code="self_action")
@@ -194,7 +233,7 @@ async def set_user_roles(user_id: uuid.UUID, body: UserRolesIn, request: Request
             removed=[r.key for r in removed],
         )
     await db.commit()
-    return await user_out(db, u)
+    return masked(await user_out(db, u))
 
 
 # ---------- roles and permissions ----------
@@ -239,7 +278,7 @@ def _check_perms(p: Principal, perms: list[str]) -> list[str]:
 
 
 @router.post("/roles", status_code=201)
-async def create_role(body: RoleIn, request: Request, db: Db, p: Principal = require("roles.manage")):
+async def create_role(body: RoleIn, request: Request, db: Db, p: Principal = require_fresh("roles.manage")):
     perms = _check_perms(p, body.permissions)
     if body.key in SYSTEM_BY_KEY or await db.scalar(select(Role.id).where(Role.key == body.key)):
         raise ApiError(409, "role_exists", "A role with this key already exists.", field="key")
@@ -280,7 +319,7 @@ async def _custom_role(db, role_id: uuid.UUID, p: Principal) -> Role:
 
 
 @router.patch("/roles/{role_id}")
-async def update_role(role_id: uuid.UUID, body: RolePatch, request: Request, db: Db, p: Principal = require("roles.manage")):
+async def update_role(role_id: uuid.UUID, body: RolePatch, request: Request, db: Db, p: Principal = require_fresh("roles.manage")):
     r = await _custom_role(db, role_id, p)
     changes = body.model_dump(exclude_none=True)
     if "permissions" in changes:
@@ -306,7 +345,7 @@ async def update_role(role_id: uuid.UUID, body: RolePatch, request: Request, db:
 
 
 @router.delete("/roles/{role_id}", status_code=204)
-async def delete_role(role_id: uuid.UUID, request: Request, db: Db, p: Principal = require("roles.manage")):
+async def delete_role(role_id: uuid.UUID, request: Request, db: Db, p: Principal = require_fresh("roles.manage")):
     r = await _custom_role(db, role_id, p)
     users = await db.scalar(select(func.count()).where(UserRole.role_id == r.id))
     audit(db, "admin.role_deleted", actor_id=p.user.id, target_type="role", target_id=r.id, ip=client_ip(request), key=r.key, users=users)
@@ -349,12 +388,12 @@ async def audit_log(
             "id": a.id,
             "action": a.action,
             "actor_id": a.actor_id,
-            "actor_email": email,
+            "actor_email": mask_email(email),
             "actor_name": name,
             "target_type": a.target_type,
             "target_id": a.target_id,
             "data": a.data,
-            "ip": a.ip,
+            "ip": mask_ip(a.ip),
             "created_at": a.created_at,
         }
         for a, email, name in rows

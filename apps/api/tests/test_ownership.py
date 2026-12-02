@@ -157,7 +157,7 @@ async def test_claim_with_documents_reviewed_by_a_moderator(admin, w, claimant, 
     queue = (await admin.get("/api/admin/directory/claims")).json()["items"]
     assert {x["id"] for x in queue} == {claim["id"], rival["id"]}
     item = next(x for x in queue if x["id"] == claim["id"])
-    assert item["documents"][0]["url"].endswith("/file") and item["user"]["email"] == "claim@example.com"
+    assert item["documents"][0]["url"].endswith("/file") and item["user"]["email"] == "c***@e***.com"
     # Reviewers can open the private document; nobody else can.
     assert (await admin.get(item["documents"][0]["url"])).status_code == 200
     assert (await client.get(item["documents"][0]["url"])).status_code == 404

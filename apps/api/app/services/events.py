@@ -220,6 +220,31 @@ def ends(e: Event, default_hours: int) -> datetime | None:
     return e.starts_at + timedelta(hours=default_hours) if e.starts_at else None
 
 
+LIFECYCLES = ("upcoming", "ongoing", "completed")
+
+
+def lifecycle(e: Event, default_hours: int = 3, now: datetime | None = None) -> str | None:
+    """Where the event is in time, computed from its dates (owner's choice: never stored, so never stale):
+    upcoming before it starts, ongoing until it ends (or start + the default duration), completed after.
+    Separate from the moderation status and from `schedule_status` (postponed, rescheduled, cancelled)."""
+    if e.starts_at is None:
+        return None
+    now = now or datetime.now(UTC)
+    if now < e.starts_at:
+        return "upcoming"
+    return "ongoing" if now < ends(e, default_hours) else "completed"
+
+
+def lifecycle_clause(name: str, default_hours: int, now: datetime):
+    """SQL for the same rule, for filters."""
+    end = func.coalesce(Event.ends_at, Event.starts_at + timedelta(hours=default_hours))
+    if name == "upcoming":
+        return Event.starts_at > now
+    if name == "ongoing":
+        return (Event.starts_at <= now) & (end > now)
+    return end <= now
+
+
 def when_text(e: Event, lang: str) -> str:
     loc = to_local(e.starts_at, e.timezone)
     if loc is None:

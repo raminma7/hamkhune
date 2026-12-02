@@ -64,7 +64,7 @@ cd apps/api && .venv/bin/ruff check app tests && .venv/bin/pytest -q
 cd apps/web && npm run lint && npm run typecheck && npm run i18n && npm run test:unit && npm run build
 ```
 
-End to end (Playwright, Persian and English): start the API and worker with `HK_ENV=dev HK_EMAIL_BACKEND=memory HK_RL_REGISTER=50/600 HK_RL_EMAIL=30/600 HK_RL_LOGIN=100/60`, seed the administrator above, start the web app (`npm run build && npm start`), then:
+End to end (Playwright, Persian and English): start the API and worker with `HK_ENV=dev HK_EMAIL_BACKEND=memory HK_RL_REGISTER=50/600 HK_RL_EMAIL=30/600 HK_RL_LOGIN=100/60 HK_RL_MFA=500/900` (and the other `HK_RL_*` values of the CI `e2e` job), seed the administrator above, start the web app (`npm run build && npm start`), then:
 
 ```bash
 cd apps/web && npm run test:e2e
@@ -81,6 +81,7 @@ Everything is configured by environment variables with the `HK_` prefix (`apps/a
 | `HK_APP_URL`, `HK_ALLOWED_ORIGINS` | The public address of the web app (email links, the origin check) |
 | `HK_TRUSTED_PROXIES` | Networks of the web server and load balancer, nothing wider |
 | `HK_SESSION_COOKIE_SECURE=true` | HTTPS-only session cookie |
+| `HK_SECRET_KEY` | A random value of at least 32 characters; keys the hashes of internet addresses kept for abuse detection |
 | `HK_SMTP_HOST`, `HK_SMTP_PORT`, `HK_SMTP_USER`, `HK_SMTP_PASSWORD`, `HK_SMTP_TLS`, `HK_EMAIL_FROM` | Outgoing email |
 | `HK_ADMIN_EMAIL`, `HK_ADMIN_PASSWORD` | The first super administrator (optional after the first start) |
 | `HK_API_URL` (web, build and run time), `HK_SITE_URL` (web) | Where Next.js reaches the API; the canonical site address |

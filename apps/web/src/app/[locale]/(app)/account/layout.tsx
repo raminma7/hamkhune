@@ -23,6 +23,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
           { href: `${base}/organizers`, label: t("account.nav.organizers"), icon: "calendar", perm: "organizer.create" },
           { href: `${base}/saved-events`, label: t("account.nav.savedEvents"), icon: "heart" },
           { href: `${base}/following`, label: t("account.nav.following"), icon: "user" },
+          { href: `${base}/appeals`, label: t("account.nav.appeals"), icon: "back" },
           { href: `/${locale}/admin`, label: t("admin.title"), icon: "chart", perm: "admin.access" },
         ]}
       >

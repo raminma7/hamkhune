@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { ADMIN, signIn, signUp, unique } from "./helpers";
+import { signInAdmin, signUp, unique } from "./helpers";
 
 test("members can't open administration", async ({ page }) => {
   await signUp(page, "en", unique("member"), "Mina");
@@ -16,8 +16,7 @@ test("an administrator grants a role, in Persian, and the activity log records i
   const newcomer = await ctx.newPage();
   await signUp(newcomer, "en", email, "Kaveh");
 
-  await signIn(page, ADMIN.email, ADMIN.password, "en");
-  await expect(page).toHaveURL(/\/account$/);
+  await signInAdmin(page, "en");
   await page.goto("/fa/admin/users");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.getByRole("search").getByRole("textbox").fill(email);
@@ -43,8 +42,7 @@ test("suspending needs a confirmation and signs the person out", async ({ page, 
   const target = await ctx.newPage();
   await signUp(target, "en", email, "Darya");
 
-  await signIn(page, ADMIN.email, ADMIN.password, "en");
-  await expect(page).toHaveURL(/\/account$/);
+  await signInAdmin(page, "en");
   await page.goto("/en/admin/users");
   await page.getByRole("search").getByRole("textbox").fill(email);
   await page.getByRole("search").getByRole("button").click();
@@ -62,8 +60,7 @@ test("suspending needs a confirmation and signs the person out", async ({ page, 
 });
 
 test("custom roles are created from the permission list", async ({ page }) => {
-  await signIn(page, ADMIN.email, ADMIN.password, "en");
-  await expect(page).toHaveURL(/\/account$/);
+  await signInAdmin(page, "en");
   await page.goto("/en/admin/roles");
   await page.getByRole("button", { name: "New role" }).click();
   const key = `support_${Date.now() % 100000}`;

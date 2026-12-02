@@ -13,15 +13,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Select, func, or_, select
 from starlette.datastructures import UploadFile
 
-from app.core import ratelimit
 from app.core.config import get_settings
 from app.core.deps import Db, MaybePrincipal, Principal, client_ip, require
 from app.core.errors import ApiError, not_found
 from app.models import Media, ModerationEvent, User
 from app.routers.common import like, page_bounds, paged
 from app.services import moderation as mod
+from app.services import trust
 from app.services.audit import audit
 from app.services.media import check, clean_name
+from app.services.privacy import mask_email
 from app.services.registry import get_setting
 from app.services.storage import get_storage
 
@@ -50,7 +51,7 @@ def media_out(m: Media, reason: tuple[str | None, str] | None = None, owner: Use
         "url": f"/api/media/{m.id}/file",
     }
     if owner is not None:
-        out |= {"owner_id": owner.id, "owner_email": owner.email, "owner_name": owner.display_name}
+        out |= {"owner_id": owner.id, "owner_email": mask_email(owner.email), "owner_name": owner.display_name}
     return out
 
 
@@ -86,7 +87,7 @@ async def _read_limited(upload: UploadFile, limit: int) -> bytes:
 
 @router.post("/media", status_code=201)
 async def upload(request: Request, db: Db, p: Principal = require("media.upload")):
-    await ratelimit.hit(f"upload:{p.user.id}", get_settings().rl_upload)
+    await trust.limit(db, f"upload:{p.user.id}", get_settings().rl_upload, user=p.user, ip=client_ip(request))
     limit = int(await get_setting(db, "media.max_upload_mb")) * MB
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > limit + 64 * 1024:
@@ -109,7 +110,7 @@ async def upload(request: Request, db: Db, p: Principal = require("media.upload"
     checked = await asyncio.to_thread(check, data)
     if (used or 0) + len(checked.data) > quota:
         raise ApiError(413, "quota_exceeded", "You've used all your upload space.", field="file")
-    pre = await mod.needs_approval(db, mod.MODERATABLE["media"])
+    pre = await mod.must_review(db, "media", p.user)
     storage = get_storage()
     key = storage.new_key()
     await asyncio.to_thread(storage.put, key, checked.data)

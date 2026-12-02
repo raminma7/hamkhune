@@ -72,6 +72,8 @@ jobs:
       HK_RL_ORGANIZER: "100/86400"
       HK_RL_EVENT: "500/86400"
       HK_RL_FOLLOW: "200/600"
+      # Administrators sign in (password, then an emailed code) at the start of many specs.
+      HK_RL_MFA: "500/900"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

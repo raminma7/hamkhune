@@ -7,7 +7,7 @@ import { useI18n } from "@/i18n/client";
 import { type Locale } from "@/i18n/config";
 import { dateTileParts, formatEventDate, formatEventTime, formatMoney } from "@/i18n/format";
 import { type T } from "@/i18n/translate";
-import { api, ApiError, type EventLink, type EventSummary, type ScheduleStatus, type SearchItem, type User } from "@/lib/api";
+import { api, ApiError, type EventLifecycle, type EventLink, type EventSummary, type ScheduleStatus, type SearchItem, type User } from "@/lib/api";
 import { categoryIcon } from "@/lib/biz";
 import { errorText } from "@/lib/errors";
 
@@ -43,6 +43,18 @@ export function ScheduleBadge({ status, past }: { status: ScheduleStatus; past?:
   return (
     <Badge tone={SCHEDULE_TONE[status]} dot>
       {t(`event.schedule.${status}`)}
+    </Badge>
+  );
+}
+
+const LIFECYCLE_TONE = { upcoming: "lajvard", ongoing: "firuzeh", completed: "neutral" } as const;
+
+/** Where an event is in time (computed from its dates): always a word, colour only supports it. */
+export function LifecycleBadge({ lifecycle }: { lifecycle: EventLifecycle }) {
+  const { t } = useI18n();
+  return (
+    <Badge tone={LIFECYCLE_TONE[lifecycle]} dot={lifecycle === "ongoing"}>
+      {t(`event.lifecycle.${lifecycle}`)}
     </Badge>
   );
 }

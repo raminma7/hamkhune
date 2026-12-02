@@ -15,6 +15,8 @@ import { MediaPicker } from "./media-picker";
 import { LanguageChecks, SOCIAL } from "./owner";
 import { Alert, ConfirmDialog, Empty, Loading, Pager } from "./states";
 import { ArchImage, Badge, Button, ButtonLink, Field, Icon, StatCard } from "./ui";
+import { useReasonText } from "./moderation";
+import { AppealButton } from "./appeals";
 
 /* The organizer dashboard (WebOrganizer of the design system, in the account's frame): overview with statistics and
    the next event, the events table, profile, images, team and transfer, verification, and promotion (Phase 6). The
@@ -407,6 +409,7 @@ function TeamTab({ o, reload }: Ctx) {
 
 function VerificationTab({ o, reload }: Ctx) {
   const { t } = useI18n();
+  const reasonText = useReasonText();
   const data = useData<{ verification: string; request: OrganizerVerification | null; sms_available: boolean }>(o.role === "owner" ? `/me/organizers/${o.id}/verification` : null);
   const [docs, setDocs] = useState<Media[]>([]);
   const [picking, setPicking] = useState(false);
@@ -439,7 +442,8 @@ function VerificationTab({ o, reload }: Ctx) {
         <Alert tone="info">{t("owner.verificationPending")}</Alert>
       ) : (
         <>
-          {req?.status === "rejected" ? <Alert tone="warn">{t("owner.verificationRejected", { reason: req.reason ? t(`moderation.reason.${req.reason}`) : "" })}</Alert> : null}
+          {req?.status === "rejected" ? <Alert tone="warn">{t("owner.verificationRejected", { reason: req.reason ? reasonText(req.reason) : "" })}</Alert> : null}
+          {req?.status === "rejected" ? <AppealButton subjectType="verification" subjectId={req.id} /> : null}
           <ol className="hk-steps" style={{ display: "flex", flexDirection: "column", gap: 16, paddingInlineStart: 20, margin: 0 }}>
             <li>
               <b>{t("org.step.documents")}</b>
@@ -548,6 +552,7 @@ const TAB_ICON: Record<OrgTab, Parameters<typeof Icon>[0]["name"]> = {
 
 export function OrganizerDashboard({ id, tab }: { id: string; tab: OrgTab }) {
   const { t, locale } = useI18n();
+  const reasonText = useReasonText();
   const data = useData<OwnedOrganizer>(`/me/organizers/${id}`);
   const act = useAction();
   const [o, setO] = useState<OwnedOrganizer | null>(null);
@@ -612,8 +617,9 @@ export function OrganizerDashboard({ id, tab }: { id: string; tab: OrgTab }) {
         </Alert>
       ) : null}
       {o.status === "pending" ? <Alert tone="info">{t("org.pendingNote")}</Alert> : null}
-      {o.status === "rejected" ? <Alert tone="warn">{t("owner.rejectedNote", { reason: o.status_reason ? t(`moderation.reason.${o.status_reason}`) : "", note: o.status_note })}</Alert> : null}
+      {o.status === "rejected" ? <Alert tone="warn">{t("owner.rejectedNote", { reason: o.status_reason ? reasonText(o.status_reason) : "", note: o.status_note })}</Alert> : null}
       {o.status === "suspended" ? <Alert tone="danger">{t("org.suspendedNote")}</Alert> : null}
+      {(o.status === "rejected" || o.status === "suspended") && o.role === "owner" ? <AppealButton subjectType="organizer" subjectId={o.id} /> : null}
       {o.status === "draft" ? <Alert tone="info">{t("org.draftNote")}</Alert> : null}
       <nav className="hk-tabs hk-tabs-brand" aria-label={t("owner.sections")}>
         {ORG_TABS.map((x) => (

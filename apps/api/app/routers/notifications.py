@@ -16,6 +16,7 @@ from app.models.base import utcnow
 from app.routers.common import like, page_bounds, paged
 from app.services.audit import audit
 from app.services.notifications import CATEGORIES, CATEGORY_BY_KEY, CHANNELS, preferences
+from app.services.privacy import mask_email
 
 router = APIRouter(tags=["notifications"])
 
@@ -175,7 +176,7 @@ async def email_log(
     items = [
         {
             "id": e.id,
-            "to": e.to,
+            "to": mask_email(e.to),
             "template": e.template,
             "locale": e.locale,
             "subject": e.subject,

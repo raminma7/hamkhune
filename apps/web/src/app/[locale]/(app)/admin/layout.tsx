@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { StepUpDialog } from "@/components/security";
 import { NoAccess, Shell, ShellLoading } from "@/components/shell";
 import { useI18n } from "@/i18n/client";
 import { SessionProvider } from "@/lib/session";
@@ -9,34 +10,48 @@ import { SessionProvider } from "@/lib/session";
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { t, locale } = useI18n();
   const base = `/${locale}/admin`;
+  const people = t("admin.group.people");
+  const content = t("admin.group.content");
+  const trust = t("admin.group.trust");
+  const platform = t("admin.group.platform");
   return (
     <SessionProvider need="admin.access" loading={<ShellLoading />} denied={<NoAccess />}>
       <Shell
         title={t("admin.title")}
         items={[
           { href: base, label: t("admin.nav.overview"), icon: "chart", exact: true },
-          { href: `${base}/users`, label: t("admin.nav.users"), icon: "user", perm: "users.read" },
-          { href: `${base}/roles`, label: t("admin.nav.roles"), icon: "briefcase" },
-          { href: `${base}/moderation`, label: t("admin.nav.moderation"), icon: "eye", perm: "moderation.review" },
-          { href: `${base}/reports`, label: t("admin.nav.reports"), icon: "chat", perm: "reports.manage" },
-          { href: `${base}/media`, label: t("admin.nav.media"), icon: "sparkle", perm: "media.manage" },
-          { href: `${base}/businesses`, label: t("admin.nav.businesses"), icon: "store", perm: "directory.manage" },
-          { href: `${base}/businesses/claims`, label: t("admin.nav.claims"), icon: "check", perm: "businesses.verify" },
-          { href: `${base}/directory`, label: t("admin.nav.categories"), icon: "sparkle", perm: "directory.manage" },
-          { href: `${base}/events`, label: t("admin.nav.events"), icon: "calendar", perm: "events.manage" },
-          { href: `${base}/events/verification`, label: t("admin.nav.organizerVerification"), icon: "check", perm: "organizers.verify" },
-          { href: `${base}/homepage`, label: t("admin.nav.homepage"), icon: "home", perm: "homepage.manage" },
-          { href: `${base}/geography`, label: t("admin.nav.geography"), icon: "map", perm: "geo.manage" },
-          { href: `${base}/currencies`, label: t("admin.nav.currencies"), icon: "ticket", perm: "currencies.manage" },
-          { href: `${base}/timezones`, label: t("admin.nav.timezones"), icon: "clock", perm: "timezones.manage" },
-          { href: `${base}/settings`, label: t("admin.nav.settings"), icon: "filter", perm: "settings.manage" },
-          { href: `${base}/features`, label: t("admin.nav.features"), icon: "star", perm: "features.manage" },
-          { href: `${base}/notifications`, label: t("admin.nav.notifications"), icon: "bell", perm: "notifications.send" },
-          { href: `${base}/audit`, label: t("admin.nav.audit"), icon: "dots", perm: "audit.read" },
-          { href: `/${locale}/account`, label: t("account.title"), icon: "home" },
+          { href: `${base}/users`, label: t("admin.nav.users"), icon: "user", perm: "users.read", group: people },
+          { href: `${base}/suspensions`, label: t("admin.nav.suspensions"), icon: "x", perm: "users.read", group: people },
+          { href: `${base}/roles`, label: t("admin.nav.roles"), icon: "briefcase", group: people },
+          { href: `${base}/businesses`, label: t("admin.nav.businesses"), icon: "store", perm: "directory.manage", group: content },
+          { href: `${base}/events/list`, label: t("admin.nav.allEvents"), icon: "calendar", perm: "events.manage", group: content },
+          { href: `${base}/organizers`, label: t("admin.nav.organizers"), icon: "music", perm: "events.manage", group: content },
+          { href: `${base}/reviews`, label: t("admin.nav.reviews"), icon: "star", perm: "moderation.review", group: content },
+          { href: `${base}/media`, label: t("admin.nav.media"), icon: "sparkle", perm: "media.manage", group: content },
+          { href: `${base}/directory`, label: t("admin.nav.categories"), icon: "filter", perm: "directory.manage", group: content },
+          { href: `${base}/events`, label: t("admin.nav.eventCategories"), icon: "sparkle", exact: true, perm: "events.manage", group: content },
+          { href: `${base}/moderation`, label: t("admin.nav.moderation"), icon: "eye", perm: "moderation.review", group: trust },
+          { href: `${base}/reports`, label: t("admin.nav.reports"), icon: "chat", perm: "reports.manage", group: trust },
+          { href: `${base}/appeals`, label: t("admin.nav.appeals"), icon: "back", perm: "appeals.review", group: trust },
+          { href: `${base}/signals`, label: t("admin.nav.signals"), icon: "bell", perm: "signals.review", group: trust },
+          { href: `${base}/businesses/claims`, label: t("admin.nav.claims"), icon: "check", perm: "businesses.verify", group: trust },
+          { href: `${base}/events/verification`, label: t("admin.nav.organizerVerification"), icon: "check", perm: "organizers.verify", group: trust },
+          { href: `${base}/businesses/duplicates`, label: t("admin.nav.duplicates"), icon: "dots", perm: "directory.manage", group: trust },
+          { href: `${base}/moderation/rules`, label: t("admin.nav.moderationRules"), icon: "edit", perm: "moderation.configure", group: trust },
+          { href: `${base}/homepage`, label: t("admin.nav.homepage"), icon: "home", perm: "homepage.manage", group: platform },
+          { href: `${base}/geography`, label: t("admin.nav.geography"), icon: "map", perm: "geo.manage", group: platform },
+          { href: `${base}/currencies`, label: t("admin.nav.currencies"), icon: "ticket", perm: "currencies.manage", group: platform },
+          { href: `${base}/timezones`, label: t("admin.nav.timezones"), icon: "clock", perm: "timezones.manage", group: platform },
+          { href: `${base}/settings`, label: t("admin.nav.settings"), icon: "filter", perm: "settings.manage", group: platform },
+          { href: `${base}/features`, label: t("admin.nav.features"), icon: "star", perm: "features.manage", group: platform },
+          { href: `${base}/translations`, label: t("admin.nav.translations"), icon: "globe", perm: "translations.manage", group: platform },
+          { href: `${base}/notifications`, label: t("admin.nav.notifications"), icon: "bell", perm: "notifications.send", group: platform },
+          { href: `${base}/audit`, label: t("admin.nav.audit"), icon: "dots", perm: "audit.read", group: t("admin.group.records") },
+          { href: `/${locale}/account`, label: t("account.title"), icon: "home", group: t("admin.group.records") },
         ]}
       >
         {children}
+        <StepUpDialog />
       </Shell>
     </SessionProvider>
   );

@@ -144,7 +144,7 @@ async def test_admin_media_list_shows_uploader(member):
     assert (await m.get("/api/admin/media")).status_code == 403
     admin = await admin_client()
     items = (await admin.get("/api/admin/media?q=owner@")).json()["items"]
-    assert len(items) == 1 and items[0]["owner_email"] == "owner@example.com"
+    assert len(items) == 1 and items[0]["owner_email"] == "o***@e***.com"
     assert (await admin.delete(f"/api/admin/media/{items[0]['id']}")).status_code == 204
     log = (await admin.get("/api/admin/audit?action=media.deleted")).json()["items"]
     assert log[0]["data"]["by_admin"] is True

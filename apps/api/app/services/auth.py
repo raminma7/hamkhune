@@ -76,19 +76,20 @@ def clear_session_cookie(response: Response) -> None:
     response.delete_cookie(s.session_cookie, path="/", httponly=True, secure=s.session_cookie_secure, samesite="lax")
 
 
-async def start_session(db: AsyncSession, request: Request, response: Response, user: User) -> None:
+async def start_session(db: AsyncSession, request: Request, response: Response, user: User) -> Session:
     token = new_token()
-    db.add(
-        Session(
-            user_id=user.id,
-            token_hash=hash_token(token),
-            ip=client_ip(request),
-            user_agent=(request.headers.get("user-agent") or "")[:400],
-            expires_at=utcnow() + timedelta(hours=get_settings().session_ttl_hours),
-        )
+    sess = Session(
+        user_id=user.id,
+        token_hash=hash_token(token),
+        ip=client_ip(request),
+        user_agent=(request.headers.get("user-agent") or "")[:400],
+        expires_at=utcnow() + timedelta(hours=get_settings().session_ttl_hours),
     )
+    db.add(sess)
+    await db.flush()
     user.last_login_at = utcnow()
     set_session_cookie(response, token)
+    return sess
 
 
 async def revoke_sessions(db: AsyncSession, user_id, *, keep=None) -> int:

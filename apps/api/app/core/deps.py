@@ -14,8 +14,8 @@ from app.core.errors import ApiError, forbidden
 from app.core.security import hash_token
 from app.models import Session, User
 from app.models.base import utcnow
-from app.services.permissions import role_permissions
-from app.services.rbac import user_roles
+from app.services.permissions import ADMIN_PERMISSIONS
+from app.services.rbac import effective_permissions
 
 Db = Annotated[AsyncSession, Depends(get_db)]
 
@@ -107,26 +107,53 @@ class Principal:
     user: User
     permissions: set[str]
     role_keys: set[str]
+    session: Session | None = None
+    # The account is an administrator but this session hasn't confirmed an emailed code yet: its administrative
+    # permissions are held back until it does (app/services/mfa.py).
+    mfa_pending: bool = False
 
     def can(self, perm: str) -> bool:
         return perm in self.permissions
 
 
-async def principal(user: VerifiedUser, db: Db) -> Principal:
-    roles = await user_roles(db, user.id)
-    perms: set[str] = set()
-    for r in roles:
-        perms |= role_permissions(r.key, r.permissions)
-    return Principal(user=user, permissions=perms, role_keys={r.key for r in roles})
+async def permissions_of(db: AsyncSession, user: User, sess: Session | None) -> tuple[set[str], set[str], bool]:
+    perms, roles, pending = await effective_permissions(db, user, sess)
+    return perms, {r.key for r in roles}, pending
+
+
+async def principal(pair: CurrentSession, db: Db) -> Principal:
+    sess, user = pair
+    if not user.is_verified:
+        raise ApiError(403, "email_not_verified", "Confirm your email address to continue.")
+    perms, keys, pending = await permissions_of(db, user, sess)
+    return Principal(user=user, permissions=perms, role_keys=keys, session=sess, mfa_pending=pending)
 
 
 def require(*perms: str):
-    """Route dependency: the signed-in, verified account must hold every listed permission (through any of its roles)."""
+    """Route dependency: the signed-in, verified account must hold every listed permission (through any of its roles).
+    An administrator whose session hasn't confirmed its emailed code gets `mfa_required` for administrative ones."""
 
     async def check(p: Annotated[Principal, Depends(principal)]) -> Principal:
         missing = [x for x in perms if not p.can(x)]
         if missing:
+            if p.mfa_pending and any(x in ADMIN_PERMISSIONS for x in missing):
+                raise ApiError(403, "mfa_required", "Enter the code we emailed you to continue.")
             raise forbidden(missing=missing)
+        return p
+
+    return Depends(check)
+
+
+def require_fresh(*perms: str):
+    """Like `require`, for the most sensitive actions: the session must also have confirmed an emailed code in the
+    last few minutes ("step-up"), else 403 `step_up_required`."""
+    from app.services.mfa import is_fresh  # noqa: PLC0415 - mfa imports services that import this module
+
+    inner = require(*perms).dependency
+
+    async def check(p: Annotated[Principal, Depends(inner)]) -> Principal:
+        if p.session is None or not is_fresh(p.session):
+            raise ApiError(403, "step_up_required", "Confirm it's you with a new code.")
         return p
 
     return Depends(check)
@@ -137,10 +164,11 @@ async def optional_principal(request: Request, db: Db) -> Principal | None:
     loaded = await load_session(request, db)
     if loaded is None:
         return None
-    _, user = loaded
+    sess, user = loaded
     if user.status != "active" or not user.is_verified:
         return None
-    return await principal(user, db)
+    perms, keys, pending = await permissions_of(db, user, sess)
+    return Principal(user=user, permissions=perms, role_keys=keys, session=sess, mfa_pending=pending)
 
 
 MaybePrincipal = Annotated[Principal | None, Depends(optional_principal)]

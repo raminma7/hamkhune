@@ -84,6 +84,11 @@ export default function UsersPage() {
                   </td>
                   <td>
                     <div className="hk-badges">
+                      {u.risk_flagged_at ? (
+                        <Badge tone="zafaran" dot>
+                          {t("trust.flagged")}
+                        </Badge>
+                      ) : null}
                       {u.roles
                         .filter((r) => r.key !== "member")
                         .map((r) => (

@@ -23,18 +23,19 @@ router = APIRouter(prefix="/me", tags=["me"])
 
 
 @router.get("", response_model=UserOut)
-async def me(user: CurrentUser, db: Db):
-    return await user_out(db, user)
+async def me(pair: CurrentSession, db: Db):
+    return await user_out(db, pair[1], pair[0], own=True)
 
 
 @router.patch("", response_model=UserOut)
-async def update_profile(body: ProfileIn, user: CurrentUser, db: Db):
+async def update_profile(body: ProfileIn, pair: CurrentSession, db: Db):
+    sess, user = pair
     changed = body.model_dump(exclude_none=True)
     for k, v in changed.items():
         setattr(user, k, v)
     if changed:
         await db.commit()
-    return await user_out(db, user)
+    return await user_out(db, user, sess, own=True)
 
 
 class LocationIn(BaseModel):
@@ -44,8 +45,9 @@ class LocationIn(BaseModel):
 
 
 @router.put("/location", response_model=UserOut)
-async def set_location(body: LocationIn, user: CurrentUser, db: Db):
+async def set_location(body: LocationIn, pair: CurrentSession, db: Db):
     """Saves the place the person wants to see first. Only public places; the city must be in the country."""
+    sess, user = pair
     if body.country is None:
         if body.city_id is not None:
             raise ApiError(422, "invalid_input", "Choose the country too.", field="country")
@@ -62,7 +64,7 @@ async def set_location(body: LocationIn, user: CurrentUser, db: Db):
             city_id = city.id
         user.home_country_id, user.home_city_id = country.id, city_id
     await db.commit()
-    return await user_out(db, user)
+    return await user_out(db, user, sess, own=True)
 
 
 @router.post("/password", status_code=204)

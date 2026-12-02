@@ -11,6 +11,8 @@ import { useI18n } from "@/i18n/client";
 import { api, type Claim, type Page } from "@/lib/api";
 import { errorText, fieldError } from "@/lib/errors";
 import { useData } from "@/lib/use-data";
+import { useReasonText } from "@/components/moderation";
+import { MaskedValue } from "@/components/security";
 
 type Tab = "pending" | "approved" | "rejected";
 
@@ -18,6 +20,7 @@ type Tab = "pending" | "approved" | "rejected";
  *  (claims) and marks the business verified; it never depends on a paid plan. */
 export default function Claims() {
   const { t, locale, dateTime } = useI18n();
+  const reasonText = useReasonText();
   const [tab, setTab] = useState<Tab>("pending");
   const [page, setPage] = useState(1);
   const list = useData<Page<Claim>>(`/admin/directory/claims?status=${tab}&page=${page}`);
@@ -49,7 +52,7 @@ export default function Claims() {
           <dl className="hk-dl">
             <dt>{t("dir.admin.requester")}</dt>
             <dd>
-              <bdi>{c.user?.name}</bdi> · <span className="hk-ltr">{c.user?.email}</span>
+              <bdi>{c.user?.name}</bdi> · {c.user ? <MaskedValue value={c.user.email} target={{ type: "user", id: c.user.id, field: "email" }} /> : null}
             </dd>
             <dt>{t("dir.admin.sent")}</dt>
             <dd>{dateTime(c.created_at)}</dd>
@@ -75,7 +78,7 @@ export default function Claims() {
               <>
                 <dt>{t("moderation.reason")}</dt>
                 <dd>
-                  {t(`moderation.reason.${c.reason}`)}
+                  {reasonText(c.reason)}
                   {c.note ? ` · ${c.note}` : ""}
                 </dd>
               </>
@@ -112,7 +115,7 @@ export default function Claims() {
         }}
       >
         {dialog.error ? <Alert tone="danger">{errorText(dialog.error, t)}</Alert> : null}
-        <ReasonFields reason={reason} note={note} onReason={setReason} onNote={setNote} error={{ reason: fieldError(dialog.error, "reason", t), note: fieldError(dialog.error, "note", t) }} />
+        <ReasonFields action="reject" type="claim" reason={reason} note={note} onReason={setReason} onNote={setNote} error={{ reason: fieldError(dialog.error, "reason", t), note: fieldError(dialog.error, "note", t) }} />
       </FormDialog>
     </>
   );

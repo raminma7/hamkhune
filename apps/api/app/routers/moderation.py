@@ -10,17 +10,18 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
 
-from app.core import ratelimit
 from app.core.config import get_settings
-from app.core.deps import Db, Principal, client_ip, require
+from app.core.deps import Db, Principal, client_ip, require, require_fresh
 from app.core.errors import ApiError, forbidden
-from app.models import ContentReport, ModerationEvent, User
+from app.models import ContentReport, ModerationEvent, ModerationReason, ModerationRule, User
 from app.models.base import utcnow
 from app.routers.common import page_bounds, paged
 from app.services import moderation as mod
+from app.services import trust
 from app.services.audit import audit
 from app.services.notifications import Outgoing, notify, send_outgoing
-from app.services.registry import get_setting
+from app.services.privacy import mask_email
+from app.services.registry import SETTINGS_BY_KEY, clean_value, get_setting, set_setting
 
 router = APIRouter(tags=["moderation"])
 
@@ -40,7 +41,7 @@ async def queue(
     db: Db,
     p: Principal = require("moderation.review"),
     type: Annotated[str, Query(max_length=32)] = "media",
-    status: Annotated[str, Query(pattern="^(pending|published|rejected|suspended)$")] = "pending",
+    status: Annotated[str, Query(pattern="^(draft|pending|published|rejected|suspended|archived)$")] = "pending",
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=100)] = 25,
 ):
@@ -51,7 +52,9 @@ async def queue(
     off, lim = page_bounds(page, size)
     rows = (await db.execute(stmt.order_by(a.model.status_changed_at, a.model.id).offset(off).limit(lim))).all()
     items = [
-        _summary(type, item) | {"owner_email": u.email if u else None, "owner_name": u.display_name if u else None} for item, u in rows
+        _summary(type, item)
+        | {"owner_id": u.id if u else None, "owner_email": mask_email(u.email) if u else None, "owner_name": u.display_name if u else None}
+        for item, u in rows
     ]
     counts = {}
     for t, ad in mod.MODERATABLE.items():
@@ -93,14 +96,16 @@ async def history(target_type: str, target_id: str, db: Db, p: Principal = requi
             .limit(200)
         )
     ).all()
+    labels = await mod.reason_labels(db, {e.reason for e, _, _ in rows if e.reason})
     return [
         {
             "id": e.id,
             "from_status": e.from_status,
             "to_status": e.to_status,
             "reason": e.reason,
+            "reason_labels": labels.get(e.reason or ""),
             "note": e.note,
-            "actor_email": email,
+            "actor_email": mask_email(email),
             "actor_name": name,
             "created_at": e.created_at,
         }
@@ -120,14 +125,13 @@ class ReportIn(BaseModel):
 
 @router.post("/reports", status_code=201)
 async def report(body: ReportIn, request: Request, db: Db, p: Principal = require()):
-    if body.reason not in mod.REPORT_REASONS:
-        raise ApiError(422, "reason_required", "Choose a reason.", field="reason")
     a, item = await mod.load(db, body.target_type, body.target_id)
+    await mod.check_reason(db, body.target_type, "report", body.reason, body.details.strip())
     if item.status != "published" or getattr(item, "visibility", "public") != "public":
         raise ApiError(404, "not_found", "Item not found.")
     if a.owner_id(item) == p.user.id:
         raise ApiError(422, "own_content", "You can't report your own content.")
-    await ratelimit.hit(f"report:{p.user.id}", get_settings().rl_report)
+    await trust.limit(db, f"report:{p.user.id}", get_settings().rl_report, user=p.user, ip=client_ip(request))
     today = await db.scalar(
         select(func.count(ContentReport.id)).where(
             ContentReport.reporter_id == p.user.id, ContentReport.created_at > utcnow() - timedelta(days=1)
@@ -145,24 +149,27 @@ async def report(body: ReportIn, request: Request, db: Db, p: Principal = requir
         await db.rollback()
         raise ApiError(409, "already_reported", "You've already reported this; we're looking at it.") from None
     out = await a.on_report(db, item, body.reason) if a.on_report is not None else []
+    out += await mod.after_report(db, body.target_type, item)
     await db.commit()
     await send_outgoing(out)
     return {"id": r.id, "status": r.status}
 
 
-def _report_out(r: ContentReport, reporter: User | None, target: dict | None, open_count: int, resolver: str | None) -> dict:
+def _report_out(r: ContentReport, reporter: User | None, target: dict | None, open_count: int, resolver: str | None, labels: dict) -> dict:
     return {
         "id": r.id,
         "target_type": r.target_type,
         "target_id": r.target_id,
         "target": target,
         "reason": r.reason,
+        "reason_labels": labels.get(r.reason),
         "details": r.details,
         "status": r.status,
-        "reporter_email": reporter.email if reporter else None,
+        "reporter_id": r.reporter_id,
+        "reporter_email": mask_email(reporter.email) if reporter else None,
         "reporter_name": reporter.display_name if reporter else None,
         "resolution_note": r.resolution_note,
-        "resolved_by_email": resolver,
+        "resolved_by_email": mask_email(resolver),
         "open_reports": open_count,
         "created_at": r.created_at,
         "resolved_at": r.resolved_at,
@@ -204,7 +211,8 @@ async def list_reports(
             )
         ).all()
     )
-    items = [_report_out(r, rep, await _target_summary(db, r), opens.get(r.target_id, 0), res) for r, rep, res in rows]
+    labels = await mod.reason_labels(db, {r.reason for r, _, _ in rows})
+    items = [_report_out(r, rep, await _target_summary(db, r), opens.get(r.target_id, 0), res, labels) for r, rep, res in rows]
     return paged(items, total, page, size)
 
 
@@ -308,3 +316,207 @@ async def dismiss_report(report_id: uuid.UUID, body: DismissIn, request: Request
     )
     await db.commit()
     return {"dismissed": 1}
+
+
+# ---------- reasons and requirements (Phase 5) ----------
+
+
+@router.get("/moderation/reasons")
+async def reasons(
+    db: Db,
+    action: Annotated[str, Query(pattern="^(reject|suspend|report|appeal)$")],
+    type: Annotated[str | None, Query(max_length=32)] = None,
+):
+    """The reasons offered for an action: the administrators' own for that content type, or the built-in list."""
+    if type is not None and type not in mod.MODERATABLE and type not in APPEAL_SUBJECTS:
+        raise ApiError(404, "not_found", "Content type not found.")
+    return await mod.reason_choices(db, type, action)
+
+
+@router.get("/moderation/reasons/labels")
+async def reason_label_list(db: Db):
+    """Both-language labels of every administrator-defined reason (also switched-off ones, for old decisions)."""
+    rows = (await db.execute(select(ModerationReason))).scalars()
+    return {r.key: {"en": r.label_en, "fa": r.label_fa, "help_en": r.help_en, "help_fa": r.help_fa} for r in rows}
+
+
+APPEAL_SUBJECTS = ("claim", "verification", "account")
+SLUG = r"^[a-z0-9][a-z0-9_]{0,29}$"
+
+
+def _reason_out(r: ModerationReason, used: int = 0) -> dict:
+    return {
+        "id": r.id,
+        "key": r.key,
+        "label_en": r.label_en,
+        "label_fa": r.label_fa,
+        "help_en": r.help_en,
+        "help_fa": r.help_fa,
+        "content_types": r.content_types,
+        "actions": r.actions,
+        "note_required": r.note_required,
+        "enabled": r.enabled,
+        "sort_order": r.sort_order,
+        "used": used,
+    }
+
+
+class ReasonIn(BaseModel):
+    label_en: str = Field(min_length=1, max_length=120)
+    label_fa: str = Field(min_length=1, max_length=120)
+    help_en: str = Field(default="", max_length=500)
+    help_fa: str = Field(default="", max_length=500)
+    content_types: list[str] = Field(default_factory=list, max_length=20)
+    actions: list[Literal["reject", "suspend", "report", "appeal"]] = Field(min_length=1, max_length=4)
+    note_required: bool = False
+    enabled: bool = True
+    sort_order: int = Field(default=0, ge=0, le=10_000)
+
+
+class ReasonCreateIn(ReasonIn):
+    key: str = Field(pattern=SLUG)
+
+
+def _check_types(types: list[str]) -> list[str]:
+    allowed = set(mod.MODERATABLE) | set(APPEAL_SUBJECTS)
+    bad = [t for t in types if t not in allowed]
+    if bad:
+        raise ApiError(422, "invalid_input", "Unknown content type.", field="content_types")
+    return sorted(set(types))
+
+
+async def _uses(db, key: str) -> int:
+    a = await db.scalar(select(func.count(ModerationEvent.id)).where(ModerationEvent.reason == key))
+    b = await db.scalar(select(func.count(ContentReport.id)).where(ContentReport.reason == key))
+    return int(a or 0) + int(b or 0)
+
+
+@router.get("/admin/moderation/reasons")
+async def list_reasons(db: Db, p: Principal = require("moderation.configure")):
+    rows = (await db.execute(select(ModerationReason).order_by(ModerationReason.sort_order, ModerationReason.created_at))).scalars()
+    return {
+        "items": [_reason_out(r, await _uses(db, r.key)) for r in rows],
+        "content_types": list(mod.MODERATABLE) + list(APPEAL_SUBJECTS),
+        "builtin": {a: list(mod.builtin_reasons(a)) for a in mod.REASON_ACTIONS},
+    }
+
+
+@router.post("/admin/moderation/reasons", status_code=201)
+async def create_reason(body: ReasonCreateIn, request: Request, db: Db, p: Principal = require("moderation.configure")):
+    key = f"c_{body.key}"
+    if await db.scalar(select(ModerationReason.id).where(ModerationReason.key == key)):
+        raise ApiError(409, "key_taken", "This key is already used.", field="key")
+    data = body.model_dump(exclude={"key"})
+    data["content_types"] = _check_types(body.content_types)
+    data["actions"] = sorted(set(body.actions))
+    r = ModerationReason(key=key, **data)
+    db.add(r)
+    await db.flush()
+    audit(
+        db, "moderation.reason_created", actor_id=p.user.id, target_type="moderation_reason", target_id=r.id, ip=client_ip(request), key=key
+    )
+    await db.commit()
+    return _reason_out(r)
+
+
+@router.patch("/admin/moderation/reasons/{reason_id}")
+async def update_reason(reason_id: uuid.UUID, body: ReasonIn, request: Request, db: Db, p: Principal = require("moderation.configure")):
+    r = await db.get(ModerationReason, reason_id)
+    if r is None:
+        raise ApiError(404, "not_found", "Reason not found.")
+    data = body.model_dump()
+    data["content_types"] = _check_types(body.content_types)
+    data["actions"] = sorted(set(body.actions))
+    changed = [k for k, v in data.items() if getattr(r, k) != v]
+    for k, v in data.items():
+        setattr(r, k, v)
+    audit(
+        db,
+        "moderation.reason_updated",
+        actor_id=p.user.id,
+        target_type="moderation_reason",
+        target_id=r.id,
+        ip=client_ip(request),
+        key=r.key,
+        fields=changed,
+    )
+    await db.commit()
+    return _reason_out(r, await _uses(db, r.key))
+
+
+@router.delete("/admin/moderation/reasons/{reason_id}", status_code=204)
+async def delete_reason(reason_id: uuid.UUID, request: Request, db: Db, p: Principal = require("moderation.configure")):
+    r = await db.get(ModerationReason, reason_id)
+    if r is None:
+        raise ApiError(404, "not_found", "Reason not found.")
+    if await _uses(db, r.key):
+        raise ApiError(409, "in_use", "This reason has been used; switch it off instead.")
+    audit(
+        db,
+        "moderation.reason_deleted",
+        actor_id=p.user.id,
+        target_type="moderation_reason",
+        target_id=r.id,
+        ip=client_ip(request),
+        key=r.key,
+    )
+    await db.delete(r)
+    await db.commit()
+
+
+def _rule_out(t: str, r: ModerationRule, pre: bool | None) -> dict:
+    return {
+        "content_type": t,
+        "pre_approval": pre,
+        "pre_approval_setting": mod.MODERATABLE[t].pre_approval_setting,
+        "min_account_hours": r.min_account_hours,
+        "auto_hold_reports": r.auto_hold_reports,
+        "hold_flagged": r.hold_flagged,
+        "note_required": r.note_required,
+    }
+
+
+@router.get("/admin/moderation/rules")
+async def list_rules(db: Db, p: Principal = require("moderation.configure")):
+    out = []
+    for t, a in mod.MODERATABLE.items():
+        pre = bool(await get_setting(db, a.pre_approval_setting)) if a.pre_approval_setting else None
+        out.append(_rule_out(t, await trust.rule_for(db, t), pre))
+    return out
+
+
+class RuleIn(BaseModel):
+    pre_approval: bool | None = None
+    min_account_hours: int = Field(ge=0, le=24 * 365)
+    auto_hold_reports: int = Field(ge=0, le=1000)
+    hold_flagged: bool
+    note_required: bool
+
+
+@router.put("/admin/moderation/rules/{content_type}")
+async def update_rule(content_type: str, body: RuleIn, request: Request, db: Db, p: Principal = require_fresh("moderation.configure")):
+    a = mod.adapter(content_type)
+    r = await db.get(ModerationRule, content_type)
+    if r is None:
+        r = ModerationRule(content_type=content_type)
+        db.add(r)
+    for k in ("min_account_hours", "auto_hold_reports", "hold_flagged", "note_required"):
+        setattr(r, k, getattr(body, k))
+    pre = None
+    if a.pre_approval_setting:
+        if body.pre_approval is not None:
+            await set_setting(
+                db, a.pre_approval_setting, clean_value(SETTINGS_BY_KEY[a.pre_approval_setting], body.pre_approval), p.user.id
+            )
+        pre = bool(await get_setting(db, a.pre_approval_setting))
+    audit(
+        db,
+        "moderation.rules_updated",
+        actor_id=p.user.id,
+        target_type="content_type",
+        target_id=content_type,
+        ip=client_ip(request),
+        **body.model_dump(),
+    )
+    await db.commit()
+    return _rule_out(content_type, r, pre)

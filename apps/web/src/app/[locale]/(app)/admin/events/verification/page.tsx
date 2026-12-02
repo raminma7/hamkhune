@@ -11,6 +11,7 @@ import { useI18n } from "@/i18n/client";
 import { api, type OrganizerVerification, type Page } from "@/lib/api";
 import { errorText, fieldError } from "@/lib/errors";
 import { useData } from "@/lib/use-data";
+import { useReasonText } from "@/components/moderation";
 
 type Tab = "pending" | "approved" | "rejected";
 type Item = OrganizerVerification & { documents?: { id: string; name: string; url: string }[] };
@@ -19,6 +20,7 @@ type Item = OrganizerVerification & { documents?: { id: string; name: string; ur
  *  Verification never depends on a paid plan. */
 export default function OrganizerVerifications() {
   const { t, locale, dateTime } = useI18n();
+  const reasonText = useReasonText();
   const [tab, setTab] = useState<Tab>("pending");
   const [page, setPage] = useState(1);
   const list = useData<Page<Item>>(`/admin/events/verifications?status=${tab}&page=${page}`);
@@ -83,7 +85,7 @@ export default function OrganizerVerifications() {
               <>
                 <dt>{t("moderation.reason")}</dt>
                 <dd>
-                  {t(`moderation.reason.${v.reason}`)}
+                  {reasonText(v.reason)}
                   {v.note ? ` · ${v.note}` : ""}
                 </dd>
               </>
@@ -119,7 +121,7 @@ export default function OrganizerVerifications() {
         }}
       >
         {dialog.error ? <Alert tone="danger">{errorText(dialog.error, t)}</Alert> : null}
-        <ReasonFields reason={reason} note={note} onReason={setReason} onNote={setNote} error={{ reason: fieldError(dialog.error, "reason", t), note: fieldError(dialog.error, "note", t) }} />
+        <ReasonFields action="reject" type="verification" reason={reason} note={note} onReason={setReason} onNote={setNote} error={{ reason: fieldError(dialog.error, "reason", t), note: fieldError(dialog.error, "note", t) }} />
       </FormDialog>
     </>
   );

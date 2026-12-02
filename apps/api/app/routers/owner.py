@@ -54,7 +54,7 @@ from app.routers.directory import (
 from app.schemas import _clean_name
 from app.services import directory as d
 from app.services import moderation as mod
-from app.services import search
+from app.services import search, trust
 from app.services.audit import audit
 from app.services.notifications import Outgoing, notify, send_outgoing
 from app.services.registry import get_setting, require_feature
@@ -401,7 +401,7 @@ async def my_businesses(db: Db, p: Principal = require()):
 
 @router.post("/businesses", status_code=201)
 async def create_business(body: CreateIn, request: Request, db: Db, p: Principal = require("business.create")):
-    await ratelimit.hit(f"business:{p.user.id}", get_settings().rl_business)
+    await trust.limit(db, f"business:{p.user.id}", get_settings().rl_business, user=p.user, ip=client_ip(request))
     b = Business(id=uuid.uuid4(), name="", created_by=p.user.id, slug=await d.new_slug(db, body.name, body.name_alt or ""), status="draft")
     _apply_profile(b, ProfileIn(**body.model_dump(exclude={"location", "category_ids"}, exclude_unset=True)), by_admin=False)
     db.add(b)
@@ -457,7 +457,8 @@ async def submit(business_id: uuid.UUID, request: Request, db: Db, p: Principal 
         missing.append("description")
     if missing:
         raise ApiError(422, "business_incomplete", "Add the missing details first.", missing=missing)
-    pre = await mod.needs_approval(db, mod.MODERATABLE["business"])
+    pre = await mod.must_review(db, "business", p.user)
+    pre = await trust.check_text(db, p.user, "business", b.id, b.description_en, b.description_fa) or pre
     to = "pending" if pre or b.status == "rejected" else "published"
     out = await mod.transition(db, "business", b, to, actor_id=p.user.id, role=mod.OWNER, ip=client_ip(request))
     if to == "pending" and role == "admin" and p.can("moderation.review"):

@@ -1,6 +1,6 @@
 import pytest
 
-from tests.conftest import ADMIN, admin_client, login, new_client, role_id, signup
+from tests.conftest import admin_client, confirm_code, login, new_client, role_id, signup
 
 
 @pytest.fixture
@@ -18,6 +18,7 @@ async def _user(email: str, *roles: str, admin=None) -> tuple:
         ids = [await role_id(admin, "member")] + [await role_id(admin, k) for k in roles]
         r = await admin.put(f"/api/admin/users/{me['id']}/roles", json={"role_ids": ids})
         assert r.status_code == 200, r.text
+        await confirm_code(c, email)
     return c, me
 
 
@@ -53,6 +54,9 @@ async def test_one_account_many_roles(admin):
         "event.manage",
         "organizers.verify",
         "businesses.verify",
+        # Phase 5: appeals and abuse signals.
+        "appeals.review",
+        "signals.review",
     }
     # The moderator role lets them read users but not the activity log.
     assert (await c.get("/api/admin/users")).status_code == 200
@@ -64,9 +68,9 @@ async def test_user_list_search_and_filters(admin):
     await _user("darya@example.com", admin=admin)
     await _user("kaveh@example.com", "event_organizer", admin=admin)
     r = (await admin.get("/api/admin/users", params={"q": "darya"})).json()
-    assert r["total"] == 1 and r["items"][0]["email"] == "darya@example.com"
+    assert r["total"] == 1 and r["items"][0]["email"] == "d***@e***.com"  # masked
     r = (await admin.get("/api/admin/users", params={"role": "event_organizer"})).json()
-    assert [u["email"] for u in r["items"]] == ["kaveh@example.com"]
+    assert [u["display_name"] for u in r["items"]] == ["Shirin"] and r["items"][0]["email"] == "k***@e***.com"
     # LIKE wildcards are literal.
     assert (await admin.get("/api/admin/users", params={"q": "%"})).json()["total"] == 0
     r = (await admin.get("/api/admin/users", params={"size": 1, "page": 2})).json()
@@ -78,7 +82,7 @@ async def test_role_changes_are_audited(admin):
     log = (await admin.get("/api/admin/audit", params={"action": "admin.user_roles"})).json()
     assert log["total"] == 1
     e = log["items"][0]
-    assert e["target_id"] == me["id"] and e["data"]["added"] == ["business_owner"] and e["actor_email"] == ADMIN[0]
+    assert e["target_id"] == me["id"] and e["data"]["added"] == ["business_owner"] and e["actor_email"] == "r***@e***.org"
 
 
 async def test_member_role_cannot_be_removed(admin):
@@ -156,7 +160,11 @@ async def test_edit_and_delete_custom_role(admin):
     c, me = await _user("ed@example.com", "editor", admin=admin)
     r = await admin.patch(f"/api/admin/roles/{custom['id']}", json={"permissions": ["admin.access", "users.read"]})
     assert r.status_code == 200 and r.json()["users"] == 1
-    assert (await c.get("/api/admin/users")).status_code == 200  # takes effect at once
+    # Now an administrator: administrative routes wait for the emailed code, then work at once.
+    r = await c.get("/api/admin/users")
+    assert r.status_code == 403 and r.json()["detail"]["code"] == "mfa_required"
+    await confirm_code(c, "ed@example.com")
+    assert (await c.get("/api/admin/users")).status_code == 200
     assert (await admin.delete(f"/api/admin/roles/{custom['id']}")).status_code == 204
     assert (await c.get("/api/admin/users")).status_code == 403
     log = (await admin.get("/api/admin/audit", params={"action": "admin.role_deleted"})).json()

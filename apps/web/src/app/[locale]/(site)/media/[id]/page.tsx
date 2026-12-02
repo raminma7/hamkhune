@@ -5,7 +5,7 @@ import { useParams, usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { FormDialog, useAction } from "@/components/kit";
-import { REPORT_REASONS, ReasonFields } from "@/components/moderation";
+import { ReasonFields } from "@/components/moderation";
 import { Alert, Empty, Loading } from "@/components/states";
 import { Button } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
@@ -85,7 +85,8 @@ export default function MediaViewer() {
         ) : null}
         {report ? (
           <ReasonFields
-            reasons={REPORT_REASONS}
+            action="report"
+            type="media"
             noteLabel={t("report.details")}
             reason={report.reason}
             note={report.details}

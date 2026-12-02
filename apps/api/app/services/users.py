@@ -1,16 +1,14 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import City, Country, Region, User
+from app.models import City, Country, Region, Session, User
 from app.schemas import RoleRef, UserOut
-from app.services.permissions import role_permissions
-from app.services.rbac import user_roles
+from app.services.rbac import effective_permissions
 
 
-async def user_out(db: AsyncSession, user: User) -> UserOut:
-    roles = await user_roles(db, user.id)
-    perms: set[str] = set()
-    for r in roles:
-        perms |= role_permissions(r.key, r.permissions)
+async def user_out(db: AsyncSession, user: User, sess: Session | None = None, *, own: bool = False) -> UserOut:
+    """`own`: the signed-in person's view of their own account, with the permissions in effect for `sess`.
+    Otherwise (administrators looking at someone) every permission the account's roles grant."""
+    perms, roles, pending = await effective_permissions(db, user, sess, confirmed=not own)
     return UserOut(
         id=user.id,
         email=user.email,
@@ -21,6 +19,7 @@ async def user_out(db: AsyncSession, user: User) -> UserOut:
         created_at=user.created_at,
         roles=[RoleRef(id=r.id, key=r.key, name_en=r.name_en, name_fa=r.name_fa, is_system=r.is_system) for r in roles],
         permissions=sorted(perms),
+        mfa_pending=pending if own else False,
         home_place=await home_place(db, user),
     )
 
