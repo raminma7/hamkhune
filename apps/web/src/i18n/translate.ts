@@ -1,4 +1,5 @@
 import { type Locale } from "./config";
+import { lookup } from "./lookup";
 import en from "./locales/en.json";
 import fa from "./locales/fa.json";
 
@@ -12,16 +13,26 @@ export type T = (key: string, params?: Params) => string;
 
 export const DICTS: Record<Locale, Dict> = { en: en as Dict, fa: fa as Dict };
 
+/* Administrators' replacements for single messages (Administration → Translations), fetched from the API on the
+   server (refreshed every minute) and handed to the browser with the page. They win over the bundled text. */
+const OVERRIDES: Record<Locale, Dict> = { en: {}, fa: {} };
+
+export function setOverrides(locale: Locale, overrides: Dict): void {
+  OVERRIDES[locale] = overrides;
+}
+
 export function intlTag(locale: Locale): string {
   return locale === "fa" ? "fa-IR" : "en-GB";
 }
 
-export function makeT(locale: Locale): T {
+export function makeT(locale: Locale, overrides?: Dict): T {
+  const extra = overrides ?? OVERRIDES[locale];
+  const extraEn = locale === "en" ? extra : OVERRIDES.en;
   const dict = DICTS[locale];
   const rules = new Intl.PluralRules(intlTag(locale));
   const num = new Intl.NumberFormat(intlTag(locale));
   return (key, params) => {
-    let v = dict[key] ?? DICTS.en[key];
+    let v = lookup(key, [extra, dict, extraEn, DICTS.en]);
     if (v === undefined) return key;
     if (typeof v === "object") {
       const n = Number(params?.count ?? 0);

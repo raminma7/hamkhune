@@ -10,6 +10,7 @@ Nothing suspends an account by itself. Internet addresses are kept only as keyed
 
 import hashlib
 import hmac
+import ipaddress
 import re
 import uuid
 from datetime import timedelta
@@ -42,7 +43,13 @@ MIN_TEXT = 40  # shorter texts are too common to compare
 
 
 def ip_hash(ip: str | None) -> str | None:
+    """A keyed hash of the address; None for no address or the machine itself (local tools and tests)."""
     if not ip:
+        return None
+    try:
+        if ipaddress.ip_address(ip).is_loopback:
+            return None
+    except ValueError:
         return None
     return hmac.new(get_settings().secret_key.encode(), ip.encode(), hashlib.sha256).hexdigest()
 

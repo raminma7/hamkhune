@@ -38,13 +38,17 @@ export function SessionProvider({ children, need, loading, denied }: { children:
         router.replace(`/${locale}/verify-email?email=${encodeURIComponent(me.email)}`);
         return;
       }
+      if (me.mfa_pending && need === "admin.access") {
+        router.replace(`/${locale}/sign-in/code?next=${encodeURIComponent(pathname)}`);
+        return;
+      }
       setUser(me);
     } catch (e) {
       if (e instanceof ApiError && (e.status === 401 || e.code === "account_suspended")) {
         router.replace(`/${locale}/sign-in?next=${encodeURIComponent(pathname)}${e.code === "account_suspended" ? "&suspended=1" : ""}`);
       } else setFailed(e);
     }
-  }, [router, pathname, locale]);
+  }, [router, pathname, locale, need]);
 
   useEffect(() => {
     void load();

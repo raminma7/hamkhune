@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { TextArea } from "@/components/kit";
 import { Alert } from "@/components/states";
 import { rememberLocale } from "@/components/switches";
 import { Button, ButtonLink, Field } from "@/components/ui";
@@ -46,6 +47,7 @@ function formError(error: unknown, t: (k: string) => string, fields: string[]): 
 function goSignedIn(router: ReturnType<typeof useRouter>, user: User, next: string | null) {
   rememberLocale(user.locale);
   if (!user.is_verified) router.push(`/${user.locale}/verify-email?email=${encodeURIComponent(user.email)}`);
+  else if (user.mfa_pending) router.push(`/${user.locale}/sign-in/code${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   else router.push(safeNext(next, user.locale));
   router.refresh();
 }
@@ -68,7 +70,11 @@ export function SignInForm() {
     <>
       <h1>{t("auth.signIn.title")}</h1>
       <p className="hk-lede">{t("auth.signIn.lede")}</p>
-      {q.get("suspended") ? <Alert tone="danger">{t("errors.account_suspended")}</Alert> : null}
+      {q.get("suspended") ? (
+        <Alert tone="danger">
+          {t("errors.account_suspended")} <Link href={`/${locale}/appeal`}>{t("appeals.account.link")}</Link>
+        </Alert>
+      ) : null}
       {q.get("reset") ? <Alert tone="success">{t("auth.reset.done")}</Alert> : null}
       {msg ? <Alert tone="danger">{msg}</Alert> : null}
       <form className="hk-form" onSubmit={submit} noValidate>
@@ -327,6 +333,101 @@ export function ConfirmEmailChange() {
       <ButtonLink href={`/${locale}/account`} variant="secondary">
         {t("chrome.myAccount")}
       </ButtonLink>
+    </>
+  );
+}
+
+/** The second step of an administrator's sign-in: the six-digit code emailed to the account's address. */
+export function SignInCodeForm() {
+  const { t, locale } = useI18n();
+  const router = useRouter();
+  const q = useSearchParams();
+  const f = useForm();
+  const [sent, setSent] = useState(false);
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    void f.run(async () => {
+      const user = await api.post<User>("/auth/mfa/verify", { code: String(data.get("code") ?? ""), purpose: "sign_in" });
+      goSignedIn(router, user, q.get("next"));
+    });
+  };
+  const resend = () =>
+    void f.run(async () => {
+      await api.post("/auth/mfa/send", { purpose: "sign_in" });
+      setSent(true);
+    });
+  const msg = f.error instanceof ApiError && f.error.code === "mfa_not_needed" ? null : formError(f.error, t, []);
+  if (f.error instanceof ApiError && f.error.code === "mfa_not_needed") router.replace(safeNext(q.get("next"), locale));
+  return (
+    <>
+      <h1>{t("auth.code.title")}</h1>
+      <p className="hk-lede">{t("auth.code.lede")}</p>
+      {sent ? <Alert tone="success">{t("auth.code.resent")}</Alert> : null}
+      {msg ? <Alert tone="danger">{msg}</Alert> : null}
+      <form className="hk-form" onSubmit={submit} noValidate>
+        <Field
+          label={t("auth.code.field")}
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          dir="ltr"
+          required
+          maxLength={8}
+          help={t("auth.code.help")}
+        />
+        <Button type="submit" size="lg" block busy={f.busy}>
+          {t("auth.code.submit")}
+        </Button>
+      </form>
+      <div className="hk-form-foot">
+        <Button variant="ghost" size="sm" onClick={resend} disabled={f.busy}>
+          {t("auth.code.resend")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** A suspended account can't sign in; it asks for another look with its email and password. */
+export function AccountAppealForm() {
+  const { t, locale } = useI18n();
+  const f = useForm();
+  const [done, setDone] = useState(false);
+  const [message, setMessage] = useState("");
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    void f.run(async () => {
+      await api.post("/auth/appeal", { email: data.get("email"), password: data.get("password"), message });
+      setDone(true);
+    });
+  };
+  const msg = formError(f.error, t, ["email", "message"]);
+  if (done)
+    return (
+      <>
+        <h1>{t("appeals.account.title")}</h1>
+        <Alert tone="success">{t("appeals.account.sent")}</Alert>
+        <div className="hk-form-foot">
+          <Link href={`/${locale}`}>{t("appeals.account.home")}</Link>
+        </div>
+      </>
+    );
+  return (
+    <>
+      <h1>{t("appeals.account.title")}</h1>
+      <p className="hk-lede">{t("appeals.account.lede")}</p>
+      {msg ? <Alert tone="danger">{msg}</Alert> : null}
+      <form className="hk-form" onSubmit={submit} noValidate>
+        <Field label={t("field.email")} name="email" type="email" autoComplete="email" dir="ltr" required error={fieldError(f.error, "email", t)} />
+        <Field label={t("field.password")} name="password" type="password" autoComplete="current-password" dir="ltr" required />
+        <TextArea label={t("appeals.message")} value={message} onChange={setMessage} maxLength={2000} required error={fieldError(f.error, "message", t)} />
+        <p className="hk-help">{t("appeals.messageHelp")}</p>
+        <Button type="submit" size="lg" block busy={f.busy}>
+          {t("appeals.submit")}
+        </Button>
+      </form>
     </>
   );
 }

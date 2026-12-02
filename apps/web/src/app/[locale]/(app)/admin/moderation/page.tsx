@@ -148,6 +148,8 @@ function Moderation() {
           <>
             <p className="hk-muted">{t("moderation.ownerIsTold")}</p>
             <ReasonFields
+              action={decision.to === "suspended" ? "suspend" : "reject"}
+              type={type}
               reason={decision.reason}
               note={decision.note}
               onReason={(v) => setDecision({ ...decision, reason: v })}

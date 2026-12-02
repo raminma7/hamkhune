@@ -192,6 +192,37 @@ fam("ev.admin.list", ["events", "organizers"]);
 fam("ev.admin.source", ["organizer", "admin", "rule"]);
 fam("search.price", ["all", "free", "paid"]);
 
+// Phase 5: administration and trust.
+const trustPy = readFileSync(join(root, "../api/app/services/trust.py"), "utf8");
+const signalKinds = [...trustPy.match(/KINDS: tuple\[str, \.\.\.\] = \(([^)]*)\)/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+fam("trust.kind", signalKinds);
+fam("trust.help", signalKinds);
+fam("trust.detail", signalKinds);
+fam("trust.status", ["open", "cleared", "actioned"]);
+fam("trust.subject", ["user", "network", "content"]);
+fam("trust.done", ["cleared", "actioned"]);
+const moderatable = [...new Set([...eventsPy.matchAll(/MODERATABLE\["([a-z_]+)"\]/g), ...moderationRouter.matchAll(/MODERATABLE\["([a-z_]+)"\]/g)].map((m) => m[1]))];
+fam("appeals.subject", ["media", ...moderatable, "claim", "verification", "account"]);
+fam("appeals.status", ["open", "upheld", "denied", "withdrawn"]);
+fam("appeals.mine", ["open", "upheld", "denied", "withdrawn"]);
+fam("appeals.decision", ["rejected", "suspended"]);
+fam("appeals.outcome", ["upheld", "denied"]);
+fam("appeals.done", ["upheld", "denied"]);
+fam("modrules.tab", ["rules", "reasons"]);
+fam("modrules.action", ["reject", "suspend", "report", "appeal"]);
+const translationsPy = readFileSync(join(root, "../api/app/services/translations.py"), "utf8");
+const translatable = translationsPy.slice(translationsPy.indexOf("TRANSLATABLE: dict"));
+fam("tr.content", [...translatable.matchAll(/^    "([a-z_]+)": Translatable\(/gm)].map((m) => m[1]));
+fam("tr.field", [...new Set([...translatable.matchAll(/Translatable\(\s*\w+,\s*\(([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1])))]);
+fam("tr.tab", ["interface", "content"]);
+fam("tr.reset", ["en", "fa"]);
+fam("tr.lang", ["en", "fa"]);
+fam("tr.form", ["one", "other"]);
+fam("tr.missing", ["any", "fa", "en", "none"]);
+fam("susp.kind", ["accounts", "content"]);
+fam("event.lifecycle", ["upcoming", "ongoing", "completed"]);
+fam("audit.action", ["signal.cleared", "signal.actioned"]);
+
 for (const k of [...used].sort()) if (!(k in en)) problems.push(`code uses "${k}", which en.json doesn't have`);
 
 if (problems.length) {

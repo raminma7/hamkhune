@@ -136,6 +136,11 @@ export default async function EventPage({ params }: { params: Params }) {
                     {locale === "fa" ? c.name_fa : c.name_en}
                   </Badge>
                 ))}
+                {e.lifecycle === "ongoing" && status !== "cancelled" && status !== "postponed" ? (
+                  <Badge tone="firuzeh" dot>
+                    {t("event.lifecycle.ongoing")}
+                  </Badge>
+                ) : null}
                 {past ? <Badge tone="neutral">{t("event.phase.past")}</Badge> : status !== "scheduled" ? <Badge tone={status === "cancelled" ? "danger" : "zafaran"} dot>{t(`event.schedule.${status}`)}</Badge> : null}
               </div>
               <h1 className="hk-display">

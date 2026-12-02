@@ -32,6 +32,8 @@ import { Check, FormDialog, SelectField, StatusBadge, TextArea, useAction } from
 import { MediaPicker } from "./media-picker";
 import { Alert, ConfirmDialog, Empty, Loading } from "./states";
 import { ArchImage, Badge, Button, ButtonLink, Field, Icon, StatCard } from "./ui";
+import { useReasonChoices, useReasonText } from "./moderation";
+import { AppealButton } from "./appeals";
 
 export const SOCIAL = ["instagram", "facebook", "telegram", "whatsapp", "linkedin", "x", "youtube", "tiktok"] as const;
 export const COMMON_LANGS = ["fa", "en", "fr", "de", "es", "tr", "ar", "ku", "az", "hy", "sv", "nl", "it"];
@@ -717,7 +719,9 @@ export function TeamSection({ b, reload }: Ctx) {
 /* ---------- reviews (answer and report; never delete) ---------- */
 
 export function ReviewsOwner({ b }: Ctx) {
+  const reportChoices = useReasonChoices("report", "review");
   const { t, date, number } = useI18n();
+  const reasonText = useReasonText();
   const [unanswered, setUnanswered] = useState(false);
   const list = useData<{ items: Review[]; total: number }>(`/me/businesses/${b.id}/reviews?unanswered=${unanswered}`);
   const [replying, setReplying] = useState<Review | null>(null);
@@ -755,6 +759,7 @@ export function ReviewsOwner({ b }: Ctx) {
               <b>{t("reviews.ownerReply")}</b>
               <p className="hk-ugc">{r.reply.body}</p>
               {r.reply.status === "suspended" ? <StatusBadge status="suspended" /> : null}
+              {r.reply.status === "suspended" ? <AppealButton subjectType="review_reply" subjectId={r.reply.id} /> : null}
             </div>
           ) : null}
           {isMember ? (
@@ -808,9 +813,9 @@ export function ReviewsOwner({ b }: Ctx) {
         <p className="hk-muted hk-small">{t("owner.reportHelp")}</p>
         <SelectField label={t("reports.reason")} value={reason} onChange={setReason}>
           <option value="">{t("reports.chooseReason")}</option>
-          {["spam", "offensive", "wrong_info", "fraud", "copyright", "other"].map((x) => (
-            <option key={x} value={x}>
-              {t(`moderation.reason.${x}`)}
+          {(reportChoices ?? []).map((x) => (
+            <option key={x.key} value={x.key}>
+              {reasonText(x.key)}
             </option>
           ))}
         </SelectField>
@@ -865,6 +870,7 @@ export function Offers({ b, reload }: Ctx) {
               {t(`owner.offerState.${o.state}`)}
             </Badge>
             {o.status === "suspended" ? <StatusBadge status="suspended" /> : null}
+            {o.status === "suspended" ? <AppealButton subjectType="offer" subjectId={o.id} /> : null}
           </div>
           <p className="hk-muted hk-small">
             {date(o.starts_at)} – {date(o.ends_at)}
@@ -937,6 +943,7 @@ export function Offers({ b, reload }: Ctx) {
 
 export function Verification({ b, reload }: Ctx) {
   const { t } = useI18n();
+  const reasonText = useReasonText();
   const [docs, setDocs] = useState<Media[]>([]);
   const [picking, setPicking] = useState(false);
   const [message, setMessage] = useState("");
@@ -954,7 +961,8 @@ export function Verification({ b, reload }: Ctx) {
         <Alert tone="info">{t("owner.verificationPending")}</Alert>
       ) : b.role === "owner" ? (
         <>
-          {req?.status === "rejected" ? <Alert tone="warn">{t("owner.verificationRejected", { reason: req.reason ? t(`moderation.reason.${req.reason}`) : "" })}</Alert> : null}
+          {req?.status === "rejected" ? <Alert tone="warn">{t("owner.verificationRejected", { reason: req.reason ? reasonText(req.reason) : "" })}</Alert> : null}
+          {req?.status === "rejected" ? <AppealButton subjectType="claim" subjectId={req.id} /> : null}
           <div className="hk-row">
             <Button variant="secondary" icon="plus" onClick={() => setPicking(true)}>
               {t("claim.addDocuments")}
@@ -1030,6 +1038,7 @@ const TAB_ICON: Record<Tab, Parameters<typeof Icon>[0]["name"]> = {
 
 export function BusinessDashboard({ id, tab }: { id: string; tab: Tab }) {
   const { t, locale } = useI18n();
+  const reasonText = useReasonText();
   const data = useData<OwnedBusiness>(`/me/businesses/${id}`);
   const act = useAction();
   const [b, setB] = useState<OwnedBusiness | null>(null);
@@ -1094,8 +1103,9 @@ export function BusinessDashboard({ id, tab }: { id: string; tab: Tab }) {
         </Alert>
       ) : null}
       {b.status === "pending" ? <Alert tone="info">{t("owner.pendingNote")}</Alert> : null}
-      {b.status === "rejected" ? <Alert tone="warn">{t("owner.rejectedNote", { reason: b.status_reason ? t(`moderation.reason.${b.status_reason}`) : "", note: b.status_note })}</Alert> : null}
+      {b.status === "rejected" ? <Alert tone="warn">{t("owner.rejectedNote", { reason: b.status_reason ? reasonText(b.status_reason) : "", note: b.status_note })}</Alert> : null}
       {b.status === "suspended" ? <Alert tone="danger">{t("owner.suspendedNote")}</Alert> : null}
+      {(b.status === "rejected" || b.status === "suspended") && b.role === "owner" ? <AppealButton subjectType="business" subjectId={b.id} /> : null}
       {b.status === "draft" ? <Alert tone="info">{t("owner.draftNote")}</Alert> : null}
       <nav className="hk-tabs" aria-label={t("owner.sections")}>
         {TABS.map((x) => (

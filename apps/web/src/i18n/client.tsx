@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { dirOf, type Locale } from "./config";
 import { formatDate, formatDateTime, formatNumber, formatRelative } from "./format";
-import { makeT, type T } from "./translate";
+import { makeT, type Dict, type T } from "./translate";
 
 type I18n = {
   locale: Locale;
@@ -18,18 +18,18 @@ type I18n = {
 
 const Ctx = createContext<I18n | null>(null);
 
-export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
+export function I18nProvider({ locale, overrides, children }: { locale: Locale; overrides?: Dict; children: ReactNode }) {
   const value = useMemo<I18n>(
     () => ({
       locale,
       dir: dirOf(locale),
-      t: makeT(locale),
+      t: makeT(locale, overrides),
       date: (v) => formatDate(v, locale),
       dateTime: (v) => formatDateTime(v, locale),
       relative: (v) => formatRelative(v, locale),
       number: (n) => formatNumber(n, locale),
     }),
-    [locale],
+    [locale, overrides],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

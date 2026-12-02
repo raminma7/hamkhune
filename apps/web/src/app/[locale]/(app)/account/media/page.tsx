@@ -12,6 +12,8 @@ import { api, type Media, type ModerationStatus, type MyMedia } from "@/lib/api"
 import { errorText } from "@/lib/errors";
 import { fileSize } from "@/lib/names";
 import { useData } from "@/lib/use-data";
+import { useReasonText } from "@/components/moderation";
+import { AppealButton } from "@/components/appeals";
 
 /** What the owner can do from each status (the API's TRANSITIONS table, owner rows). */
 function ownerMoves(status: ModerationStatus, preApproval: boolean): ModerationStatus[] {
@@ -34,6 +36,7 @@ type AltDraft = { id: string; alt_en: string; alt_fa: string };
 
 export default function MyMediaPage() {
   const { t, locale, number, dateTime } = useI18n();
+  const reasonText = useReasonText();
   const [page, setPage] = useState(1);
   const list = useData<MyMedia>(`/me/media?page=${page}`);
   const input = useRef<HTMLInputElement>(null);
@@ -130,7 +133,7 @@ export default function MyMediaPage() {
                   </div>
                   {m.status_reason ? (
                     <span>
-                      {t("moderation.reason")}: {t(`moderation.reason.${m.status_reason}`)}
+                      {t("moderation.reason")}: {reasonText(m.status_reason)}
                       {m.status_note ? (
                         <>
                           {" · "}
@@ -139,6 +142,7 @@ export default function MyMediaPage() {
                       ) : null}
                     </span>
                   ) : null}
+                  {m.status === "rejected" || m.status === "suspended" ? <AppealButton subjectType="media" subjectId={m.id} /> : null}
                   <span>
                     {fileSize(m.size, number, t)} · {dateTime(m.created_at)}
                   </span>

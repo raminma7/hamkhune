@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { DatePicker } from "@/components/date-picker";
+import { useReasonText } from "@/components/moderation";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
@@ -11,9 +12,15 @@ import { useI18n } from "@/i18n/client";
 import { type AuditEntry, type Page } from "@/lib/api";
 import { errorText } from "@/lib/errors";
 import { useData } from "@/lib/use-data";
+import { MaskedValue } from "@/components/security";
 
 const ACTION_GROUPS = [
   "admin.",
+  "auth.",
+  "appeal.",
+  "signal.",
+  "pii.",
+  "translation.",
   "user.login",
   "user.password",
   "user.email",
@@ -40,6 +47,7 @@ const ACTION_GROUPS = [
 
 function AuditLog() {
   const { t, locale, dateTime } = useI18n();
+  const reasonText = useReasonText();
   const target = useSearchParams().get("target") ?? "";
   const [filters, setFilters] = useState({ action: "", actor: "", since: "", until: "" });
   const [page, setPage] = useState(1);
@@ -71,7 +79,7 @@ function AuditLog() {
     if (Array.isArray(d.removed) && d.removed.length) parts.push(`${t("audit.removed")}: ${(d.removed as string[]).map((k) => t(`role.${k}`)).join("، ")}`);
     if (typeof d.status_from === "string" && typeof d.status_to === "string")
       parts.push(`${t(`moderation.status.${d.status_from}`)} → ${t(`moderation.status.${d.status_to}`)}`);
-    if (typeof d.reason === "string") parts.push(`${t("admin.user.reason")}: ${e.action.startsWith("moderation.") ? t(`moderation.reason.${d.reason}`) : d.reason}`);
+    if (typeof d.reason === "string") parts.push(`${t("admin.user.reason")}: ${e.action.startsWith("moderation.") ? reasonText(d.reason) : d.reason}`);
     if (typeof d.code === "string") parts.push(d.code);
     if (typeof d.title === "string") parts.push(d.title);
     if (typeof d.recipients === "number") parts.push(t("audit.recipients", { count: d.recipients }));
@@ -149,7 +157,9 @@ function AuditLog() {
                     ) : null}
                     <span className="hk-cell-sub hk-ugc">{details(e)}</span>
                   </td>
-                  <td className="hk-mono">{e.ip ?? ""}</td>
+                  <td className="hk-mono">
+                    <MaskedValue value={e.ip} target={{ type: "audit", id: e.id, field: "ip" }} />
+                  </td>
                 </tr>
               ))}
             </tbody>

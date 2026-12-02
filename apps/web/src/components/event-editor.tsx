@@ -20,6 +20,8 @@ import { missingText } from "./organizer";
 import { LanguageChecks } from "./owner";
 import { Alert, ConfirmDialog, Loading } from "./states";
 import { ArchImage, Badge, Button, ButtonLink, Chip, Field, Icon, StatCard } from "./ui";
+import { useReasonText } from "./moderation";
+import { AppealButton } from "./appeals";
 
 /* The event editor. Times are typed as the venue's local wall-clock time (date with the Persian or Gregorian date
    picker, plus a time); the server stores them with the city's timezone. Once an event has been public its date only
@@ -921,6 +923,7 @@ const TAB_ICON: Record<EventTab, Parameters<typeof Icon>[0]["name"]> = {
 
 export function EventEditor({ id, tab }: { id: string; tab: EventTab }) {
   const { t, locale } = useI18n();
+  const reasonText = useReasonText();
   const router = useRouter();
   const data = useData<OwnedEvent>(`/me/events/${id}`);
   const act = useAction();
@@ -988,8 +991,9 @@ export function EventEditor({ id, tab }: { id: string; tab: EventTab }) {
       {e.status === "draft" && !e.missing.length ? <Alert tone="info">{t("ev.draftNote")}</Alert> : null}
       {e.status === "pending" ? <Alert tone="info">{t("ev.pendingNote")}</Alert> : null}
       {e.status === "published" && !e.public ? <Alert tone="warn">{e.organizer_status !== "published" ? t("ev.organizerNotPublic") : t("ev.notPublic")}</Alert> : null}
-      {e.status === "rejected" ? <Alert tone="warn">{t("owner.rejectedNote", { reason: e.status_reason ? t(`moderation.reason.${e.status_reason}`) : "", note: e.status_note })}</Alert> : null}
+      {e.status === "rejected" ? <Alert tone="warn">{t("owner.rejectedNote", { reason: e.status_reason ? reasonText(e.status_reason) : "", note: e.status_note })}</Alert> : null}
       {e.status === "suspended" ? <Alert tone="danger">{t("ev.suspendedNote")}</Alert> : null}
+      {e.status === "rejected" || e.status === "suspended" ? <AppealButton subjectType="event" subjectId={e.id} /> : null}
       {e.phase === "past" ? <Alert tone="info">{t("ev.pastNote")}</Alert> : null}
       <nav className="hk-tabs hk-tabs-brand" aria-label={t("owner.sections")}>
         {EVENT_TABS.map((x) => (

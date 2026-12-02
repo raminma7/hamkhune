@@ -3,15 +3,22 @@ administration's lists (overview, reviews, suspensions)."""
 
 from datetime import timedelta
 
+import httpx
 import pytest
 from sqlalchemy import update
 
+from app.main import app
 from app.models import Event, User
 from app.models.base import utcnow
 from app.services import events as evs
 from tests import dirkit, evkit
 from tests.conftest import admin_client, client_with_role, confirm_code, last_mail, member_client, new_client
 from tests.test_media import image_bytes, upload
+
+
+def net_client() -> httpx.AsyncClient:
+    """A client calling from a public test address (TEST-NET-3), like a real visitor."""
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=("203.0.113.7", 40000)), base_url="http://test")
 
 
 @pytest.fixture
@@ -281,8 +288,16 @@ async def test_rejected_claim_appeal_goes_back_to_the_queue(admin):
 
 async def test_signup_burst_flags_the_network_and_tightens_limits(admin):
     await admin.put("/api/admin/settings", json={"values": {"trust.signup_burst": 3}})
+    # The machine itself (local tools, these tests' default client) is never counted.
     for i in range(3):
         c = new_client()
+        await c.post(
+            "/api/auth/register",
+            json={"display_name": "Me", "email": f"local{i}@example.com", "password": "Correct-horse-42", "locale": "en"},
+        )
+    assert (await admin.get("/api/admin/signals")).json()["total"] == 0
+    for i in range(3):
+        c = net_client()
         r = await c.post(
             "/api/auth/register",
             json={"display_name": "Bot", "email": f"bot{i}@example.com", "password": "Correct-horse-42", "locale": "en"},
@@ -293,7 +308,7 @@ async def test_signup_burst_flags_the_network_and_tightens_limits(admin):
     assert sig["open"] == {"signup_burst": 1} and sig["items"][0]["subject_type"] == "network"
     assert sig["flagged_accounts"] == 1
     # The network's sign-up limit is now divided by trust.rate_factor (5/600 → 1/600): already used up.
-    c = new_client()
+    c = net_client()
     r = await c.post(
         "/api/auth/register", json={"display_name": "Bot", "email": "bot9@example.com", "password": "Correct-horse-42", "locale": "en"}
     )

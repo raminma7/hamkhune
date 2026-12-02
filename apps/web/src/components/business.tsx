@@ -14,9 +14,10 @@ import { useData } from "@/lib/use-data";
 import { localSubtitle, localTitle } from "./discovery";
 import { Check, FormDialog, SelectField, StatusBadge, TextArea, useAction } from "./kit";
 import { MediaPicker } from "./media-picker";
-import { REPORT_REASONS } from "./moderation";
 import { Alert, ConfirmDialog, Empty, Pager } from "./states";
 import { ArchImage, Badge, Button, Field, Icon } from "./ui";
+import { useReasonChoices, useReasonText } from "./moderation";
+import { AppealButton } from "./appeals";
 
 /* ---------- small pieces ---------- */
 
@@ -276,6 +277,8 @@ export function OfferCard({ offer, locale }: { offer: Offer; locale: Locale }) {
 
 export function ReportDialog({ open, onClose, targetType, targetId, title, defaultReason }: { open: boolean; onClose: () => void; targetType: string; targetId: string; title: string; defaultReason?: string }) {
   const { t } = useI18n();
+  const reasonText = useReasonText();
+  const choices = useReasonChoices("report", targetType);
   const [reason, setReason] = useState(defaultReason ?? "");
   const [details, setDetails] = useState("");
   const act = useAction();
@@ -295,9 +298,9 @@ export function ReportDialog({ open, onClose, targetType, targetId, title, defau
       {act.error ? <Alert tone="danger">{errorText(act.error, t)}</Alert> : null}
       <SelectField label={t("reports.reason")} value={reason} onChange={setReason} error={fieldError(act.error, "reason", t)}>
         <option value="">{t("reports.chooseReason")}</option>
-        {REPORT_REASONS.map((r) => (
-          <option key={r} value={r}>
-            {t(`moderation.reason.${r}`)}
+        {(choices ?? []).map((r) => (
+          <option key={r.key} value={r.key}>
+            {reasonText(r.key)}
           </option>
         ))}
       </SelectField>
@@ -435,6 +438,7 @@ function ReviewItem({ r, canReport, onReport }: { r: Review; canReport: boolean;
 
 export function ReviewsSection({ businessId, slug, enabled }: { businessId: string; slug: string; enabled: boolean }) {
   const { t, locale, number } = useI18n();
+  const reasonText = useReasonText();
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("newest");
   const list = useData<ReviewPage>(enabled ? `/businesses/${businessId}/reviews?sort=${sort}&page=${page}` : null);
@@ -493,7 +497,7 @@ export function ReviewsSection({ businessId, slug, enabled }: { businessId: stri
               {mine.status ? <StatusBadge status={mine.status} /> : null}
             </div>
             {mine.status === "pending" ? <p className="hk-muted hk-small">{t("reviews.pendingNote")}</p> : null}
-            {mine.status_reason ? <p className="hk-muted hk-small">{t("moderation.reason")}: {t(`moderation.reason.${mine.status_reason}`)}</p> : null}
+            {mine.status_reason ? <p className="hk-muted hk-small">{t("moderation.reason")}: {reasonText(mine.status_reason)}</p> : null}
             <ReviewItem r={mine} canReport={false} onReport={() => {}} />
             {mine.status !== "suspended" ? (
               <div className="hk-row">
@@ -553,6 +557,7 @@ export function ReviewsSection({ businessId, slug, enabled }: { businessId: stri
 
 export function ClaimPanel({ slug, businessId, name }: { slug: string; businessId: string; name: string }) {
   const { t, locale } = useI18n();
+  const reasonText = useReasonText();
   const me = useMe();
   const view = useData<PublicBusiness>(me ? `/businesses/${slug}` : null);
   const [method, setMethod] = useState<"phone" | "documents" | null>(null);
@@ -589,7 +594,8 @@ export function ClaimPanel({ slug, businessId, name }: { slug: string; businessI
       <p className="hk-muted">{t("claim.body", { name })}</p>
       {act.notice ? <Alert tone="success">{act.notice}</Alert> : null}
       {act.error ? <Alert tone="danger">{errorText(act.error, t)}</Alert> : null}
-      {claim?.status === "rejected" ? <Alert tone="warn">{t("claim.rejected", { reason: claim.reason ? t(`moderation.reason.${claim.reason}`) : "" })}</Alert> : null}
+      {claim?.status === "rejected" ? <Alert tone="warn">{t("claim.rejected", { reason: claim.reason ? reasonText(claim.reason) : "" })}</Alert> : null}
+      {claim?.status === "rejected" ? <AppealButton subjectType="claim" subjectId={claim.id} /> : null}
       {open && claim.method === "documents" ? <Alert tone="info">{t("claim.pending")}</Alert> : null}
       {open && claim.method === "phone" ? (
         <form

@@ -14,6 +14,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import ratelimit
+from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.core.security import hash_token
 from app.models import LoginCode, Session, User
@@ -25,7 +26,6 @@ from app.services.audit import audit
 CODE_MINUTES = 10
 MAX_ATTEMPTS = 5
 STEP_UP_MINUTES = 15
-SEND_RULE = "5/900"  # codes per account per 15 minutes
 PURPOSES = ("sign_in", "step_up")
 
 
@@ -41,7 +41,7 @@ async def issue(db: AsyncSession, user: User, sess: Session, purpose: str, ip: s
     """Creates a code for this session (older open ones stop working) and records it. Email it after the commit."""
     if purpose not in PURPOSES:
         raise ApiError(422, "invalid_input", "Unknown purpose.", field="purpose")
-    await ratelimit.hit(f"mfa:send:{user.id}", SEND_RULE)
+    await ratelimit.hit(f"mfa:send:{user.id}", get_settings().rl_mfa)
     now = utcnow()
     await db.execute(update(LoginCode).where(LoginCode.session_id == sess.id, LoginCode.consumed_at.is_(None)).values(consumed_at=now))
     code = f"{secrets.randbelow(1_000_000):06d}"

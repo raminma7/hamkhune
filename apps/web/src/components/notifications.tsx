@@ -8,10 +8,18 @@ import { formatEventDate, formatEventTime } from "@/i18n/format";
 import { api, type AppNotification } from "@/lib/api";
 
 import { Icon } from "./ui";
+import { useReasonText } from "./moderation";
 
 /** Title and text of a notification in the reader's language, from its kind and stored params. */
 export function useNotificationText() {
   const { t, locale } = useI18n();
+  const reasonText = useReasonText();
+  // Administrators' own reasons travel with the notification ({en, fa}); built-in ones are labelled here.
+  const reasonOf = (p: Record<string, unknown>): string => {
+    const own = p.reason_labels as { en?: string; fa?: string } | undefined;
+    if (own && (own.en || own.fa)) return (locale === "fa" ? own.fa || own.en : own.en || own.fa) ?? "";
+    return typeof p.reason === "string" ? reasonText(p.reason) : "";
+  };
   return (n: AppNotification): { title: string; body: string } => {
     const p = n.params ?? {};
     if (n.kind === "admin.announcement") {
@@ -23,12 +31,14 @@ export function useNotificationText() {
     for (const [k, v] of Object.entries(p)) if (typeof v === "string" || typeof v === "number") params[k] = String(v);
     Object.assign(params, {
       item: p.item ?? "",
-      reason: p.reason ? t(`moderation.reason.${p.reason}`) : "",
+      reason: reasonOf(p),
       note: p.note ?? "",
       when: p.starts_at ? `${formatEventDate(p.starts_at, p.tz, locale)} · ${formatEventTime(p.starts_at, p.tz, locale)}` : "",
       change: p.change ? t(`notification.change.${p.change}`) : "",
       collection: (locale === "fa" ? p.collection_fa : p.collection_en) ?? "",
       decision: p.decision ? t(`notification.decision.${p.decision}`) : "",
+      outcome: typeof p.outcome === "string" ? t(`appeals.outcome.${p.outcome}`) : "",
+      subject: typeof p.type === "string" ? t(`appeals.subject.${p.type}`) : "",
     });
     let body = t(`notification.${n.kind}.body`, params);
     if (p.note) body += `\n${t("notification.note", { note: p.note })}`;

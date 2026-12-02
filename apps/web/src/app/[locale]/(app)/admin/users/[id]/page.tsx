@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { MaskedValue } from "@/components/security";
 import { Alert, ConfirmDialog, Loading } from "@/components/states";
 import { Avatar, Badge, Button, SectionHead } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
@@ -67,17 +68,32 @@ export default function UserDetail() {
         <div className="hk-badges">
           {u.status === "suspended" ? <Badge tone="danger">{t("status.suspended")}</Badge> : <Badge tone="neutral" dot>{t("status.active")}</Badge>}
           {u.is_verified ? <Badge tone="firuzeh" icon="check">{t("status.verified")}</Badge> : <Badge tone="zafaran">{t("status.unverified")}</Badge>}
+          {u.risk_flagged_at ? (
+            <Badge tone="zafaran" dot>
+              {t("trust.flagged")}
+            </Badge>
+          ) : null}
         </div>
       </div>
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {actionError ? <Alert tone="danger">{errorText(actionError, t)}</Alert> : null}
       {self ? <Alert tone="info">{t("admin.user.self")}</Alert> : null}
+      {u.risk_flagged_at && can("signals.review") ? (
+        <Alert tone="warn">
+          {t("trust.flaggedSince", { date: dateTime(u.risk_flagged_at) })}{" "}
+          <Button size="sm" variant="secondary" busy={busy === "unflag"} onClick={() => void act("unflag", () => api.post(`/admin/users/${u.id}/unflag`), t("trust.unflagged"))}>
+            {t("trust.unflag")}
+          </Button>
+        </Alert>
+      ) : null}
 
       <section className="hk-panel" aria-labelledby="d-h">
         <h2 id="d-h">{t("admin.user.details")}</h2>
         <dl className="hk-dl">
           <dt>{t("field.email")}</dt>
-          <dd className="hk-ltr">{u.email}</dd>
+          <dd>
+            <MaskedValue value={u.email} target={{ type: "user", id: u.id, field: "email" }} />
+          </dd>
           <dt>{t("admin.user.language")}</dt>
           <dd>{u.locale === "fa" ? "فارسی" : "English"}</dd>
           <dt>{t("admin.users.joined")}</dt>

@@ -9,10 +9,13 @@ import { useI18n } from "@/i18n/client";
 import { type Review } from "@/lib/api";
 import { errorText } from "@/lib/errors";
 import { useData } from "@/lib/use-data";
+import { useReasonText } from "@/components/moderation";
+import { AppealButton } from "@/components/appeals";
 
 /** The reviews this account wrote, with their moderation status; editing happens on the business's page. */
 export default function MyReviews() {
   const { t, locale, date, number } = useI18n();
+  const reasonText = useReasonText();
   const list = useData<{ items: Review[] }>("/me/reviews");
   return (
     <>
@@ -35,9 +38,10 @@ export default function MyReviews() {
           </div>
           {r.status_reason ? (
             <p className="hk-muted hk-small">
-              {t("moderation.reason")}: {t(`moderation.reason.${r.status_reason}`)}
+              {t("moderation.reason")}: {reasonText(r.status_reason)}
             </p>
           ) : null}
+          {r.status === "rejected" || r.status === "suspended" ? <AppealButton subjectType="review" subjectId={r.id} /> : null}
           <p className="hk-ugc" lang={r.lang}>
             {r.body}
           </p>

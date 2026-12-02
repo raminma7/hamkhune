@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { themeScript } from "@/components/switches";
 import { I18nProvider } from "@/i18n/client";
 import { dirOf, isLocale, LOCALES } from "@/i18n/config";
+import { loadOverrides } from "@/i18n/overrides";
 import { makeT } from "@/i18n/translate";
 
 import "@/design/fonts.css";
@@ -21,7 +22,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  const t = makeT(locale);
+  const t = makeT(locale, await loadOverrides(locale));
   const site = process.env.HK_SITE_URL ?? "http://localhost:3000";
   return {
     metadataBase: new URL(site),
@@ -42,7 +43,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const t = makeT(locale);
+  const overrides = await loadOverrides(locale);
+  const t = makeT(locale, overrides);
   return (
     <html lang={locale} dir={dirOf(locale)} suppressHydrationWarning>
       <head>
@@ -54,7 +56,9 @@ export default async function RootLayout({ children, params }: { children: React
         <a className="hk-skip" href="#main">
           {t("chrome.skip")}
         </a>
-        <I18nProvider locale={locale}>{children}</I18nProvider>
+        <I18nProvider locale={locale} overrides={overrides}>
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

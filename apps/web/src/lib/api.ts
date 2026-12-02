@@ -18,7 +18,26 @@ export class ApiError extends Error {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+/* The most sensitive administrative actions answer `step_up_required` when the last emailed code is more than a few
+   minutes old. The administration registers a handler that asks for a new code; the request is then sent again once. */
+let stepUp: (() => Promise<boolean>) | null = null;
+
+export function setStepUpHandler(fn: (() => Promise<boolean>) | null): void {
+  stepUp = fn;
+}
+
+async function request<T>(method: Method, path: string, body?: unknown, retried = false): Promise<T> {
+  try {
+    return await send<T>(method, path, body);
+  } catch (e) {
+    if (e instanceof ApiError && e.code === "step_up_required" && stepUp && !retried) {
+      if (await stepUp()) return request<T>(method, path, body, true);
+    }
+    throw e;
+  }
+}
+
+async function send<T>(method: Method, path: string, body?: unknown): Promise<T> {
   let res: Response;
   const form = typeof FormData !== "undefined" && body instanceof FormData;
   try {
@@ -69,9 +88,16 @@ export type User = {
   created_at: string;
   roles: RoleRef[];
   permissions: string[];
+  /** An administrator signed in on this device but hasn't entered the emailed code yet. */
+  mfa_pending?: boolean;
   home_place: HomePlace | null;
 };
-export type AdminUser = User & { last_login_at: string | null; suspended_reason?: string | null; active_sessions?: number };
+export type AdminUser = User & {
+  last_login_at: string | null;
+  suspended_reason?: string | null;
+  active_sessions?: number;
+  risk_flagged_at?: string | null;
+};
 export type Role = RoleRef & {
   description_en: string;
   description_fa: string;
@@ -192,8 +218,10 @@ export type Report = {
   target_id: string;
   target: Omit<QueueItem, "owner_email" | "owner_name"> | null;
   reason: string;
+  reason_labels?: { en: string; fa: string } | null;
   details: string;
   status: "open" | "resolved" | "dismissed";
+  reporter_id: string;
   reporter_email: string | null;
   reporter_name: string | null;
   resolution_note: string;
@@ -571,6 +599,7 @@ export type PublicEvent = {
   previous_starts_at: string | null;
   previous_starts_local: string | null;
   phase: EventPhase;
+  lifecycle?: EventLifecycle | null;
   status: ModerationStatus;
   series_id: string | null;
   collections: CollectionRef[];
@@ -594,6 +623,7 @@ export type EventSummary = {
   status: ModerationStatus;
   schedule_status: ScheduleStatus;
   phase: EventPhase;
+  lifecycle?: EventLifecycle | null;
   starts_at: string | null;
   ends_at: string | null;
   timezone: string;
@@ -723,3 +753,120 @@ export type OrganizerVerification = {
 };
 
 export type CalendarResponse = { from: string; to: string; days: Record<string, (SearchItem & { continues: boolean })[]> };
+
+// ---------- Phase 5: administration and trust ----------
+
+export type ReasonLabels = { en: string; fa: string } | null;
+export type EventLifecycle = "upcoming" | "ongoing" | "completed";
+export type Overview = {
+  users: number;
+  verified: number;
+  suspended: number;
+  new_7d: number;
+  pending_moderation: number;
+  pending_by_type: Record<string, number>;
+  open_reports: number;
+  pending_claims: number;
+  pending_verifications: number;
+  open_duplicates: number;
+  open_appeals: number;
+  open_signals: number;
+  flagged_accounts: number;
+};
+export type AppealStatus = "open" | "upheld" | "denied" | "withdrawn";
+export type Appeal = {
+  id: string;
+  subject_type: string;
+  subject_id: string;
+  decision: "rejected" | "suspended";
+  decision_reason: string | null;
+  decision_reason_labels?: ReasonLabels;
+  message: string;
+  media_ids: string[];
+  status: AppealStatus;
+  reason: string | null;
+  reason_labels?: ReasonLabels;
+  note: string;
+  created_at: string;
+  decided_at: string | null;
+};
+export type AdminAppeal = Appeal & {
+  appellant_name: string;
+  appellant_email: string;
+  decided_by_name: string | null;
+  subject: { label: string; status: string; email?: string } | null;
+};
+export type AppealCheck = {
+  decision: "rejected" | "suspended";
+  reason: string | null;
+  reason_labels: ReasonLabels;
+  note: string;
+  decided_at: string;
+  deadline: string;
+  can_appeal: boolean;
+  appeal: Appeal | null;
+};
+export type Signal = {
+  id: string;
+  kind: string;
+  subject_type: "user" | "network" | "content";
+  subject_id: string;
+  target_type: string | null;
+  target_id: string | null;
+  details: Record<string, unknown>;
+  status: "open" | "cleared" | "actioned";
+  created_at: string;
+  resolved_at: string | null;
+  subject: { label: string | null; email?: string; status?: string; flagged?: boolean };
+  target: { type: string; id: string; label: string; status: ModerationStatus } | null;
+};
+export type ModerationReasonRow = {
+  id: string;
+  key: string;
+  label_en: string;
+  label_fa: string;
+  help_en: string;
+  help_fa: string;
+  content_types: string[];
+  actions: ("reject" | "suspend" | "report" | "appeal")[];
+  note_required: boolean;
+  enabled: boolean;
+  sort_order: number;
+  used: number;
+};
+export type ModerationRuleRow = {
+  content_type: string;
+  pre_approval: boolean | null;
+  pre_approval_setting: string | null;
+  min_account_hours: number;
+  auto_hold_reports: number;
+  hold_flagged: boolean;
+  note_required: boolean;
+};
+export type TranslationOverrideRow = { id: string; key: string; locale: "fa" | "en"; value: string | Record<string, string>; updated_at: string; updated_by_name: string | null };
+export type ContentTranslation = {
+  type: string;
+  id: string;
+  label: string;
+  fields: Record<string, { en: string; fa: string }>;
+  missing: ("en" | "fa")[];
+  required: string[];
+};
+export type AdminReview = {
+  id: string;
+  rating: number;
+  body: string;
+  lang: string;
+  status: ModerationStatus;
+  status_changed_at: string;
+  created_at: string;
+  edited_at: string | null;
+  business: { id: string; slug: string; name: string };
+  author_id: string;
+  author_name: string;
+  author_email: string;
+  author_flagged: boolean;
+};
+export type Suspension =
+  | { id: string; name: string; email: string; reason: string | null; since: string | null }
+  | { type: string; id: string; label: string; since: string; reason: string | null; reason_labels: ReasonLabels; note: string };

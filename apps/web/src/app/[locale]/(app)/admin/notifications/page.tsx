@@ -10,6 +10,7 @@ import { api, type EmailLogEntry, type Page, type Role } from "@/lib/api";
 import { errorText, fieldError } from "@/lib/errors";
 import { roleName, useSession } from "@/lib/session";
 import { useData } from "@/lib/use-data";
+import { MaskedValue } from "@/components/security";
 
 type Draft = { title_en: string; title_fa: string; body_en: string; body_fa: string; roles: Set<string>; locales: Set<"fa" | "en">; email: boolean };
 const EMPTY: Draft = { title_en: "", title_fa: "", body_en: "", body_fa: "", roles: new Set(), locales: new Set(), email: false };
@@ -160,7 +161,9 @@ function EmailLog() {
               {log.data.items.map((e) => (
                 <tr key={e.id}>
                   <td style={{ whiteSpace: "nowrap" }}>{dateTime(e.created_at)}</td>
-                  <td className="hk-ltr">{e.to}</td>
+                  <td>
+                    <MaskedValue value={e.to} target={{ type: "email_log", id: e.id, field: "to" }} />
+                  </td>
                   <td>
                     <bdi lang={e.locale}>{e.subject}</bdi>
                     <span className="hk-cell-sub hk-mono">{e.template}</span>

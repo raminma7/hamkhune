@@ -51,8 +51,35 @@ export function tag() {
   return `${Date.now() % 1_000_000}${Math.floor(Math.random() * 1000)}`;
 }
 
-/** Signs in as the administrator and waits for the account page. */
+/** The newest six-digit code emailed to `to` (administrators' sign-in and step-up codes) that differs from
+ *  `previous` (the newest one before the action; the development outbox keeps only recent mail). */
+export async function mailCode(request: APIRequestContext, to: string, previous = ""): Promise<string> {
+  let code: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        code = await lastCode(request, to);
+        return code && code !== previous ? code : undefined;
+      },
+      { timeout: 15_000 },
+    )
+    .toBeTruthy();
+  return code!;
+}
+
+export async function lastCode(request: APIRequestContext, to: string): Promise<string> {
+  const rows = (await (await request.get(`/api/dev/outbox?to=${encodeURIComponent(to)}`)).json()) as { subject: string }[];
+  const codes = rows.map((r) => r.subject.match(/\b(\d{6})\b/)?.[1]).filter((c): c is string => !!c);
+  return codes[codes.length - 1] ?? "";
+}
+
+/** Signs in as the administrator (password, then the emailed code) and waits for the account page. */
 export async function signInAdmin(page: Page, locale: "fa" | "en" = "en") {
+  const before = await lastCode(page.request, ADMIN.email);
   await signIn(page, ADMIN.email, ADMIN.password, locale);
+  // The code page opens in the account's own language.
+  await expect(page).toHaveURL(/\/(fa|en)\/sign-in\/code/);
+  await page.locator('input[name="code"]').fill(await mailCode(page.request, ADMIN.email, before));
+  await page.locator('form button[type="submit"]').click();
   await expect(page).toHaveURL(/\/account$/);
 }

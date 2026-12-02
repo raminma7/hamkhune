@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     rl_organizer: str = "5/86400"
     rl_event: str = "60/86400"
     rl_follow: str = "60/600"
+    rl_mfa: str = "5/900"  # administrator sign-in and step-up codes per account
     login_max_failures: int = 5
     login_lockout_seconds: int = 900
 

@@ -622,26 +622,26 @@ Build comprehensive administration and moderation functionality.
 
 ### Administration Modules
 
-- [ ] Administrative overview.
-- [ ] User management.
-- [ ] Role and permission management.
-- [ ] Business management.
-- [ ] Event management.
-- [ ] Organizer management.
-- [ ] Country and city management.
-- [ ] Category management.
-- [ ] Translation management.
-- [ ] Media management.
-- [ ] Business ownership claims.
-- [ ] Verification requests.
-- [ ] Review moderation.
-- [ ] User reports.
-- [ ] Duplicate content management.
-- [ ] Account suspension.
-- [ ] Homepage content management.
-- [ ] Platform settings.
-- [ ] Feature availability management.
-- [ ] Administrative activity logs.
+- [x] Administrative overview.
+- [x] User management.
+- [x] Role and permission management.
+- [x] Business management.
+- [x] Event management.
+- [x] Organizer management.
+- [x] Country and city management.
+- [x] Category management.
+- [x] Translation management.
+- [x] Media management.
+- [x] Business ownership claims.
+- [x] Verification requests.
+- [x] Review moderation.
+- [x] User reports.
+- [x] Duplicate content management.
+- [x] Account suspension.
+- [x] Homepage content management.
+- [x] Platform settings.
+- [x] Feature availability management.
+- [x] Administrative activity logs.
 
 ### Content Statuses
 
@@ -659,34 +659,36 @@ Event lifecycle statuses must be managed separately:
 - Upcoming.
 - Ongoing.
 - Completed.
+
+(Done in Phase 5: every content type uses the six publishing statuses through one moderation core; upcoming, ongoing and completed are computed from an event's dates, and postponed, rescheduled and cancelled are its separate `schedule_status`.)
 - Postponed.
 - Rescheduled.
 - Canceled.
 
 ### Moderation and Verification
 
-- [ ] Business ownership verification.
-- [ ] Organizer verification.
-- [ ] Business approval workflows.
-- [ ] Event approval workflows.
-- [ ] Review moderation workflows.
-- [ ] Configurable moderation requirements.
-- [ ] Content reporting.
-- [ ] Rejection reasons.
-- [ ] Moderation history.
-- [ ] Appeal or correction requests.
-- [ ] Suspicious activity management.
-- [ ] Spam prevention.
-- [ ] Fraud prevention.
+- [x] Business ownership verification.
+- [x] Organizer verification.
+- [x] Business approval workflows.
+- [x] Event approval workflows.
+- [x] Review moderation workflows.
+- [x] Configurable moderation requirements.
+- [x] Content reporting.
+- [x] Rejection reasons.
+- [x] Moderation history.
+- [x] Appeal or correction requests.
+- [x] Suspicious activity management.
+- [x] Spam prevention.
+- [x] Fraud prevention.
 
 ### Administrative Security
 
-- [ ] Granular administrative permissions.
-- [ ] Restricted access to sensitive information.
-- [ ] Administrative activity tracking.
-- [ ] Confirmation for destructive actions.
-- [ ] Audit logs for important changes.
-- [ ] Secure administrative authentication.
+- [x] Granular administrative permissions.
+- [x] Restricted access to sensitive information.
+- [x] Administrative activity tracking.
+- [x] Confirmation for destructive actions.
+- [x] Audit logs for important changes.
+- [x] Secure administrative authentication.
 
 Basic moderation must be implemented alongside business and event publishing rather than postponed entirely to this phase.
 
@@ -1450,7 +1452,7 @@ This section is kept up to date by every development session. Read it before sta
 | 2 | Public website and discovery | Built; the map waits for a tile provider (setup guide in README) |
 | 3 | Business directory | Done; memberships, promotion and invoices are Phase 6 hooks (see Notes for Phase 4) |
 | 4 | Events and cultural activities | Done; featured promotion is a Phase 6 hook and native ticketing Phase 7 (see Notes for Phase 5) |
-| 5 | Administration and trust | Next; needs the owner's approval to start |
+| 5 | Administration and trust | Done; text messages and native ticketing still need their providers and phases (see Notes for Phase 6) |
 | 6–12 | See the phases above | Not started |
 
 ## Technical decisions
@@ -1487,6 +1489,13 @@ This section is kept up to date by every development session. Read it before sta
 - **Events data (4):** `app/models/events.py`, migration `0005`. Times are UTC instants plus the city's IANA zone; organizers type local wall-clock times (`starts_local`), times skipped by daylight saving are refused, recurrences keep the local time across changes. `schedule_status` (scheduled, rescheduled, postponed, cancelled) and `phase` (upcoming, past) are separate from the moderation status. Prices are the organizer's own, in an enabled currency they choose, displayed as entered (no fees, nothing sold). Ticket links are external and counted. Per-organizer access in `organizer_members` (`services/events.managed_organizer/managed_event`, 404 for others; `events.manage` for administrators); invitations and transfers are hashed tokens; `event_organizer` is given automatically. Daily counters hold no personal data.
 - **Events in search, moderation and jobs (4):** `event` and `organizer` in `SEARCHABLE` (feature "events") and `MODERATABLE`; attributes `price:free|paid`, `schedule:*`, `collection:<slug>`. The search date filter now uses each item's local day (`data.tz`). Follower notices are a background job started after the commit (`notifications.AfterCommit`, carried in the same list as emails); `archive_past_events` runs hourly. Seasonal collections = automatic rule (categories within an event-date window) + administrators' additions, pins and exclusions + organizers' tags (approved by administrators when the collection says so), shown only inside their display window.
 - **Dates on the web (4):** `lib/jalali.ts` uses ICU's Solar Hijri arithmetic (unit-checked against the browser's calendar from 1990 to 2080; the API's `services/jalali.py` is the same, for emails). `DatePicker` (Solar Hijri in Persian with Gregorian days beside, Gregorian in English) replaced every browser date input. Event dates are formatted in the event's own timezone; Persian dates are built from parts (Node's ICU orders them differently from browsers). Calendar addresses always hold a Gregorian day.
+- **Administrator sign-in (5, owner's choice):** an emailed six-digit code at every sign-in of an account holding `admin.access` (`services/mfa.py`, `login_codes`, `sessions.mfa_at`); until it is entered the session holds no administrative permission (`rbac.effective_permissions`, 403 `mfa_required`). The most sensitive actions (roles, account suspension, settings, features, moderation rules, revealing personal data) use `require_fresh()`: a new code when the last one is older than 15 minutes (403 `step_up_required`; the web app's `StepUpDialog` asks and retries). Codes: hashed, per session, 10 minutes, five tries, `HK_RL_MFA` per account.
+- **Moderation configuration (5):** reasons are rows (`moderation_reasons`, keys `c_<slug>`, both languages, per content type and action: reject, suspend, report, appeal); while a type and action has none, the built-in `REASONS` apply. Nothing is seeded. Requirements per content type (`moderation_rules`): pre-approval (still the settings), minimum account age, back to review after N reports (a SYSTEM transition `published → pending`), hold flagged accounts, note required. Custom labels travel with notifications (`reason_labels`).
+- **Appeals (5, owner's choices):** owners and authors of rejected or suspended content, rejected business claims or organizer verifications, and suspended accounts (`POST /auth/appeal` with email and password, no session) appeal once per decision within `moderation.appeal_days` (30); any reviewer with `appeals.review` plus that kind's permission decides. Upheld = the decision is undone (reviewer transition with history, account reactivated, or the request back in its queue); denied = final, with a reason.
+- **Trust (5, owner's choice: flag, hold, rate-limit):** `services/trust.py` records signals (sign-up bursts per network, repeated text, many links, many reports, many rejections, failed sign-in and phone codes) in `risk_signals`, flags accounts (`users.risk_flagged_at`): their new content waits for review and their limits (and a flagged network's sign-ups) are divided by `trust.rate_factor`. Nothing suspends automatically. Addresses are kept only as HMAC hashes (`HK_SECRET_KEY`) for `trust.retention_days`; loopback addresses are ignored. Thresholds are settings in the `trust` group.
+- **Personal data (5, owner's choice):** emails, phones and addresses are masked in every administration response (`services/privacy.py`); `pii.reveal` (super administrators) shows one value after a fresh code and writes `pii.revealed`.
+- **Translations (5, owner's choice):** interface overrides are rows (`translation_overrides`) served by `GET /api/i18n/{locale}/overrides` and merged over the bundled dictionaries by the root layout (refreshed every 60 seconds); `npm run i18n` writes `apps/api/app/data/messages.json` (keys, placeholders, plural) so the API refuses unknown keys and changed placeholders. Content translations use the `TRANSLATABLE` registry (categories, collections, places, currencies, timezone labels, custom roles, moderation reasons) and re-index search.
+- **Event lifecycle (5, owner's choice):** computed, never stored: `events.lifecycle()` and an SQL clause for filters.
 - **SEO (2):** server-rendered place pages with localized titles and descriptions, canonical URL and `fa`/`en`/`x-default` hreflang on every public page (`src/lib/seo.ts`); `/sitemap.xml` (both languages with alternates, every public country and city) and `/robots.txt`.
 
 ## Progress log
@@ -1517,6 +1526,11 @@ This section is kept up to date by every development session. Read it before sta
   - **Web:** Solar Hijri date picker (closes the 1A item); events front door, event page (status banner, both calendars, local time, JSON-LD `Event` with `eventStatus`), organizer page, category, collection, country and city event pages, calendar, event filters in search; organizer dashboard and event editor; saved events, following, invitations and transfers; administration of categories, collections and their events, all events and organizers, verification; DateTile, EventCard and display-only TicketTier ported from the design system. Notifications now fill in every stored value (this also fixes business names missing from Phase 3 notices).
   - **Verified:** 209 API tests (48 new: categories, approval on and off, organizer must be published, DST and skipped times, every field, currencies and decimals, reschedule/postpone/cancel/restore with in-app and Persian email notices, saving and following need sign-in, follower notice only once, duplicate, weekly/monthly nth/last/chosen-date recurrence and the cap, another organizer gets 404 on 26 routes, managers vs owners, transfer, administrators, nothing paid can be switched on, Persian/Arabic-letter search, category/price/local-day filters, calendar by local day and multi-day events, related events, home/map/sitemap, statistics, archive with the default length and postponed events, collections by rule/tags/approval/pins/exclusions/windows, verification with and without text messages, private documents). ruff; `alembic upgrade`, `alembic check`, downgrade/upgrade. ESLint, TypeScript, `npm run i18n` (1919 messages), `npm run test:unit` (Solar Hijri against Intl, 90 years), production build. 32 Playwright tests (4 new) against the real API, worker and Redis: Persian organizer and event with the Solar Hijri picker, moderation, the event page in the city's time from a Tokyo browser, search filters, calendar, collection and city pages; English saving, following, notices, cancel/back on/reschedule, recurrence, duplicate, ticket link statistics; team invitation and verification with a texted code; 13 new screens in Persian and English, Rooz and Shab, 1280 and 390 px with no horizontal scroll (screenshots checked by eye; fixes made for the hero title colour, the date picker on phones and its month name, the venue block, the ticket button and the timezone note's direction).
 
+- 2026-12-02 — Phase 5 built and verified (owner approved the start; emailed codes for administrators with step-up; content and interface translations; reasons and requirements per content type; appeals by owners within 30 days decided by any reviewer; signals that flag, hold and rate-limit; masked personal data with a reveal permission; computed event lifecycle):
+  - **API:** migration `0006`; two-step administrator sign-in and step-up; configurable reasons (CRUD, public choices and labels) and rules per content type with auto-hold after reports; appeals for content, claims, verifications and suspended accounts; abuse signals with flags, holds, stricter limits, unflagging and a daily purge; masking everywhere in the administration and a logged reveal; interface overrides and the content translation hub; computed event lifecycle with an administration filter; overview counts for every queue; an administration reviews list and a suspensions view; claim and verification rejections use the configurable reasons; five new permissions given to moderator and administrator.
+  - **Web:** sign-in code page, step-up dialog, account appeal page for suspended accounts; administration navigation in groups (with a menu on phones); new screens: overview with every queue, appeals, suspicious activity, moderation rules and reasons, translations (interface and content), suspensions, reviews, organizers; events list with separate moderation, date and lifecycle filters; masked values with a Reveal button; "Appeal this decision" on businesses, organizers, events, offers, replies, reviews, files, claims and verifications, and "My appeals"; reason pickers load the reasons for each type and action; "Happening now" on event pages; administrators' text overrides reach every page.
+  - **Verified:** 231 API tests (22 new: codes, expiry, attempts, member routes unaffected, step-up, masking and reveal, roles' new permissions, custom reasons per type and action with fallback, rules, auto-hold, minimum account age, appeals for files, claims and accounts with windows, duplicates, ownership 404 and decider permissions, signals for bursts (public addresses only), repeated text, failed codes, unflagging, overrides with placeholder and plural checks and ETag, content hub with re-indexing, lifecycle at its boundaries, overview, reviews and suspensions lists, 401/403 on new routes). ruff; `alembic upgrade`, `alembic check`, downgrade/upgrade. ESLint, TypeScript, `npm run i18n` (2280 messages), `npm run test:unit` (Solar Hijri, override lookup), production build. 37 Playwright tests (5 new) against the real API, worker and Redis: Persian code page with a wrong code; a custom reason in a rejection, a Persian appeal and its approval; an interface text changed, seen by visitors, placeholders protected and reset; a category's Persian description from the content hub; failed codes raising a signal and lifting the flag; 10 new screens in Persian and English, Rooz and Shab, 1280 and 390 px with no horizontal scroll (screenshots checked by eye; the overview's linked cards overlapped and were fixed).
+
 ## Known issues and technical debt
 
 - **Not verified here:** `docker compose up` and the Docker images (no Docker daemon in the build container), and delivery to a real SMTP server (the memory backend and the worker queue were tested). CI on GitHub Actions is green (API, web and Persian/English end-to-end jobs). The Phase 1A box "Repository skeleton, local stack, CI" stays open only until `docker compose up` has been run once.
@@ -1528,11 +1542,11 @@ This section is kept up to date by every development session. Read it before sta
 - PDF checks are pattern-based (active-content keywords, hex-escaped names); content hidden in compressed object streams isn't inspected, and there is no virus scanner. PDFs are therefore always private downloads with a sandboxing CSP.
 - Only in-app and email notification channels exist; push comes with the mobile app. Notification frequency (digests) and marketing consent are Phase 8 and 11.
 - Announcements are sent to every matching account at once; there is no scheduling or cancelling yet.
-- Moderation reasons and report reasons are a fixed list in code (with labels in both languages), not yet editable by administrators ("configurable moderation requirements", Phase 5).
+- Moderation and report reasons are configurable since Phase 5; the built-in list in code remains the fallback.
 - The bell polls the unread count every minute; there is no live push.
 - Countries have one default currency; several currencies per country and per-country commercial settings belong to Phase 10.
 - `docker compose up` (with the new media volume) is still unverified here (no Docker daemon).
-- Two-factor authentication for administrators ("secure administrative authentication", Phase 5) is not built yet.
+- Administrator two-factor is an emailed code (owner's choice): only as strong as the administrator's mailbox. Authenticator apps or passkeys can be added behind the same `mfa_at` session flag.
 - Account deletion and personal data export are Phase 11.
 - **Map tiles (2):** no tile provider is chosen, so `map.style_url` is empty and maps show "not available yet". Choose a provider (MapTiler, Stadia, Protomaps/self-hosted, …), set the style URL and check Persian labels: Persian place names on vector tiles may need MapLibre's RTL text plugin (`setRTLTextPlugin`, not added yet). The map with real tiles is unverified.
 - **IP location (2):** off by default. Before switching on `discovery.ip_location`: get a GeoLite2 (or other) database and accept its licence (MaxMind requires an account, attribution and updates within 30 days), set `HK_GEOIP_DB`, keep the file updated, and confirm the legal basis (an IP address is personal data under GDPR; it is used only on the visitor's request and not stored) and mention it in the privacy policy (Phase 11).
@@ -1564,7 +1578,24 @@ This section is kept up to date by every development session. Read it before sta
   - Event statistics are simple daily counters; richer analytics are Phase 9.
   - The Persian copy of the events screens needs a native editor's review, like the rest.
 
-## Notes for Phase 5
+- **Administration and trust (5):**
+  - The step-up dialog is tested by the API tests (aged sessions); the end-to-end tests can't age a session, so the dialog itself was only checked by hand.
+  - Interface overrides reach pages within a minute (Next.js data cache); the bundled dictionaries are still shipped to browsers, with the overrides on top.
+  - Network signals use the client address the trusted proxies report; set `HK_TRUSTED_PROXIES` correctly or every visitor looks like the proxy. Loopback addresses are never counted.
+  - Signals never suspend; holds and stricter limits stay until someone lifts the flag. Thresholds are first guesses: tune the `trust.*` settings with real traffic.
+  - Masking covers the administration's lists and details; data exports and account deletion (Phase 11) must apply the same rule.
+  - Appeals for an event whose date has passed restore its publishing status only; dates aren't changed.
+  - The Persian copy of the Phase 5 screens needs a native editor's review, like the rest.
+
+## Notes for Phase 6
+
+- Commercial features stay locked: `commercial_ready()` still answers no; `FEATURED_SOURCES`, `SPONSORED_SOURCES`, `promotion_state()`, `ticketing_state()` and the dashboards' "not available yet" cards are the hooks.
+- New paid features need permissions in the catalogue (they are administrative, so they get the sign-in code automatically) and, for refunds or payouts, `require_fresh()`.
+- Invoices and payment data must go through `services/privacy.py` masking in the administration and get their own `pii.reveal` targets.
+- Moderation reasons can be defined per content type for adverts and promotions once those types join `MODERATABLE`; appeals work for any registered type.
+- Add `audit.action.*` labels and `trust` signals (e.g. payment failures) through the same registries.
+
+## Notes for Phase 5 (kept for reference)
 
 - The moderation queue already holds `event` and `organizer` (with reports and history); Phase 5's configurable reasons and requirements should cover them, and the organizer verification queue (`/admin/events/verification`) alongside business claims.
 - Content statuses: events have three independent states — moderation (`status`), date (`schedule_status`) and `phase`; keep them separate in any new admin views.

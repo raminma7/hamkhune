@@ -333,6 +333,13 @@ async def reasons(
     return await mod.reason_choices(db, type, action)
 
 
+@router.get("/moderation/reasons/labels")
+async def reason_label_list(db: Db):
+    """Both-language labels of every administrator-defined reason (also switched-off ones, for old decisions)."""
+    rows = (await db.execute(select(ModerationReason))).scalars()
+    return {r.key: {"en": r.label_en, "fa": r.label_fa, "help_en": r.help_en, "help_fa": r.help_fa} for r in rows}
+
+
 APPEAL_SUBJECTS = ("claim", "verification", "account")
 SLUG = r"^[a-z0-9][a-z0-9_]{0,29}$"
 

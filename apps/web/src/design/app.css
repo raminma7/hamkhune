@@ -84,12 +84,18 @@ a { color: inherit; }
 .hk-side a:hover { background: var(--surface-sunken); }
 .hk-side a[aria-current="page"] { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
 .hk-content { padding: 32px; display: flex; flex-direction: column; gap: 24px; min-width: 0; max-width: 1100px; }
+.hk-side-group { font-size: 12px; font-weight: 700; color: var(--ink-muted); padding: 14px 12px 4px; }
+.hk-side-toggle { display: none; }
 @media (max-width: 860px) {
   .hk-shell { grid-template-columns: 1fr; }
-  .hk-side { flex-direction: row; flex-wrap: wrap; border-inline-end: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; }
+  .hk-side { border-inline-end: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; }
   .hk-side-title { display: none; }
+  .hk-side-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+  .hk-side:not([data-open]) > a, .hk-side:not([data-open]) > .hk-side-group, .hk-side:not([data-open]) > div { display: none; }
+  .hk-side:not([data-open]) > .hk-btn { display: none; }
   .hk-content { padding: 20px 16px; }
 }
+.hk-masked { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .hk-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .hk-panel h2 { margin: 0; font-size: 18px; line-height: 1.4; }
 .hk-panel h2:dir(rtl) { font-size: 19px; line-height: 1.7; }
@@ -548,3 +554,21 @@ a.hk-collection-band { text-decoration: none; color: var(--ink); justify-content
 a.hk-collection-band:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
 .hk-event .hk-meta { flex-wrap: nowrap; align-items: flex-start; }
 .hk-event .hk-meta .hk-icon { flex: none; margin-block-start: 2px; }
+
+/* Phase 5: administration and trust */
+.hk-stack { display: flex; flex-direction: column; gap: 12px; }
+.hk-subhead { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+.hk-stat-link { color: inherit; text-decoration: none; border-radius: var(--radius-lg); display: flex; flex-direction: column; }
+.hk-stat-link > .hk-stat { flex: 1; transition: box-shadow 150ms, transform 150ms; }
+.hk-stat-link:hover > .hk-stat { box-shadow: var(--shadow-card); transform: translateY(-2px); }
+.hk-kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.hk-kv dt { color: var(--ink-muted); font-size: 14px; }
+.hk-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.hk-msg-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.hk-msg-text { overflow-wrap: anywhere; }
+.hk-check-row { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+@media (max-width: 560px) {
+  .hk-kv { grid-template-columns: 1fr; gap: 2px; }
+  .hk-kv dd { margin-block-end: 8px; }
+}
+.hk-fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
