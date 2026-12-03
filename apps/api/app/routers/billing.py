@@ -38,7 +38,7 @@ from app.services import billing, promotions
 from app.services import directory as d
 from app.services import events as ev
 from app.services.notifications import send_outgoing
-from app.services.payments import provider, verify_signature, webhook_secret
+from app.services.payments import connect_webhook_secret, provider, verify_signature, webhook_secret
 
 router = APIRouter(tags=["billing"])
 public = APIRouter(tags=["billing"])
@@ -493,10 +493,10 @@ async def promo_click(campaign_id: uuid.UUID, request: Request, db: Db):
 # ---------- the provider's webhook ----------
 
 
-async def receive(db, raw: bytes, sig: str | None) -> dict:
+async def receive(db, raw: bytes, sig: str | None, secret: str | None = None) -> dict:
     """Verifies, de-duplicates and applies one provider event. A replayed event is acknowledged and ignored; an event
     that failed is applied again when the provider retries it."""
-    event = verify_signature(raw, sig, webhook_secret())
+    event = verify_signature(raw, sig, secret if secret is not None else webhook_secret())
     eid, kind = str(event["id"])[:80], str(event["type"])[:64]
     inserted = await db.scalar(
         pg_insert(WebhookEvent)
@@ -533,6 +533,16 @@ async def stripe_webhook(request: Request, db: Db, stripe_signature: Annotated[s
     if provider().name == "none":
         raise ApiError(404, "not_found", "Not found.")
     return await receive(db, await request.body(), stripe_signature)
+
+
+@public.post("/billing/webhooks/stripe-connect")
+async def stripe_connect_webhook(
+    request: Request, db: Db, stripe_signature: Annotated[str | None, Header(alias="Stripe-Signature")] = None
+):
+    """Events about the organizers' connected accounts and their payouts (Phase 7), signed with the Connect secret."""
+    if provider().name == "none":
+        raise ApiError(404, "not_found", "Not found.")
+    return await receive(db, await request.body(), stripe_signature, connect_webhook_secret())
 
 
 # ---------- development: the fake provider's checkout page ----------
@@ -577,6 +587,11 @@ async def fake_checkout_action(session_id: str, action: Literal["pay", "fail", "
         for e in await fakepay.checkout_events(db, pay, "pay" if action == "pay" else "fail"):
             await fakepay.deliver(e)
     base = get_settings().app_url.rstrip("/")
+    if pay.kind == "ticket":
+        oid = (pay.purpose or {}).get("order_id")
+        return RedirectResponse(
+            f"{base}/{pay.locale}/account/tickets/orders/{oid}" + ("?paid=1" if action == "pay" else ""), status_code=303
+        )
     if action == "pay":
         return RedirectResponse(f"{base}/{pay.locale}/account/billing/return?payment={pay.id}", status_code=303)
     back = f"/account/businesses/{pay.business_id}/membership" if pay.kind == "subscription" else "/account/billing"
@@ -594,6 +609,49 @@ async def fake_renewal(business_id: uuid.UUID, outcome: Literal["renew", "fail"]
     if sub is None or not sub.provider_subscription_id:
         raise not_found("Subscription")
     return await fakepay.deliver(await fakepay.invoice_event(db, sub, "paid" if outcome == "renew" else "failed"))
+
+
+@dev.get("/connect/{account_id}", response_class=HTMLResponse)
+async def fake_connect_page(account_id: str, back: str = ""):
+    """A stand-in for the provider's identity and bank-account pages for organizers (development only)."""
+    if provider().name != "fake":
+        raise not_found("Account")
+    aid = html.escape(account_id)
+    b = html.escape(back)
+    return HTMLResponse(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test payouts</title></head><body>'
+        f"<h1>Test payout account</h1><p>Nothing is real. Account {aid}.</p>"
+        f'<form method="post" action="/api/dev/connect/{aid}/verify?back={b}">'
+        '<button data-testid="fake-verify">Verify (test)</button></form>'
+        "</body></html>"
+    )
+
+
+@dev.post("/connect/{account_id}/verify")
+async def fake_connect_verify(account_id: str, back: str = ""):
+    from app.services import fakepay  # noqa: PLC0415
+
+    if provider().name != "fake":
+        raise not_found("Account")
+    await fakepay.deliver(fakepay.account_event(account_id), connect=True)
+    base = get_settings().app_url.rstrip("/")
+    target = back if back.startswith(base + "/") else base
+    return RedirectResponse(target, status_code=303)
+
+
+@dev.post("/ticketing/payouts/run")
+async def fake_run_payouts(db: Db):
+    """Development: run the payout job now, then mark what was sent as paid (as the provider would)."""
+    from app.models import Payout  # noqa: PLC0415
+    from app.services import fakepay, ticketing  # noqa: PLC0415
+
+    if provider().name != "fake":
+        raise not_found("Payouts")
+    n = await ticketing.run_payouts(db)
+    await db.commit()
+    for po in (await db.execute(select(Payout).where(Payout.status == "in_transit"))).scalars().all():
+        await fakepay.deliver(fakepay.payout_event(po.provider_payout_id), connect=True)
+    return {"processed": n}
 
 
 __all__ = ["router", "public", "dev", "Organizer", "Event"]

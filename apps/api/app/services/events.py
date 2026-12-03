@@ -344,8 +344,13 @@ async def promotion_state(db: AsyncSession, e: Event) -> dict:
 
 
 async def ticketing_state(db: AsyncSession, e: Event) -> dict:
-    """Phase 7 hook: native ticketing. Organizers use external ticket links until it exists."""
-    return {"native": e.native_ticketing, "available": await commercial_ready(db, "ticketing")}
+    """Native ticketing (Phase 7): `available` when the platform's ticketing is on for the event's country; `native`
+    when this event sells its tickets here (external ticket links stay possible)."""
+    from app.services import ticketing  # noqa: PLC0415
+
+    available = await commercial_ready(db, "ticketing") and await ticketing.feature_on(db, e)
+    t = await ticketing.settings_of(db, e.id)
+    return {"native": bool(available and t is not None and t.on_sale), "available": available}
 
 
 # ---------- collections ----------

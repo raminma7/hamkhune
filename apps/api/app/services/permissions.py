@@ -59,6 +59,11 @@ CATALOGUE: tuple[Permission, ...] = (
     Permission("billing.configure", "billing", sensitive=True),  # plans, packages, placements, prices, discounts, tax
     Permission("billing.grant", "billing", sensitive=True),  # activating a plan or campaign without payment
     Permission("billing.refund", "billing", sensitive=True),
+    # Native ticketing (Phase 7). Selling, checking in and refunding for one organizer is checked in organizer_members;
+    # these are the administration's. Refunding a ticket order uses billing.refund (with a fresh code).
+    Permission("ticketing.read", "ticketing", sensitive=True),  # orders, tickets, payouts and statements of every organizer
+    Permission("ticketing.configure", "ticketing", sensitive=True),  # commission rules
+    Permission("payouts.manage", "ticketing", sensitive=True),  # hold, release and retry organizers' payouts
 )
 
 KEYS: frozenset[str] = frozenset(p.key for p in CATALOGUE)
@@ -170,6 +175,9 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "billing.configure",
             "billing.grant",
             "billing.refund",
+            "ticketing.read",
+            "ticketing.configure",
+            "payouts.manage",
         ),
     ),
     SystemRole(

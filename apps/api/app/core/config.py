@@ -91,6 +91,9 @@ class Settings(BaseSettings):
     payment_backend: str = "none"
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
+    # Native ticketing (Phase 7): organizers are paid through Stripe Connect (Express accounts). Events about their
+    # accounts and payouts come to a second webhook endpoint ("Connect" events) signed with this secret.
+    stripe_connect_webhook_secret: str = ""
 
     # Background jobs: "saq" (Redis queue, `python -m app.worker`) or "inline" (tests: run immediately).
     queue: str = "saq"

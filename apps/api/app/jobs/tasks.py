@@ -308,7 +308,52 @@ async def billing_reconcile(ctx) -> dict:
     return {"found": n}
 
 
+async def ticketing_holds(ctx) -> dict:
+    """Releases ticket holds whose checkout time is up."""
+    from app.services import ticketing
+
+    async with SessionLocal() as db:
+        n = await ticketing.expire_holds(db)
+        await db.commit()
+    return {"released": n}
+
+
+async def ticketing_payouts(ctx) -> dict:
+    """Schedules organizers' payouts for ended events and sends those whose day has come."""
+    from app.services import ticketing
+    from app.services.payments import provider
+
+    if not provider().connect_ready:
+        return {"skipped": True}
+    async with SessionLocal() as db:
+        n = await ticketing.run_payouts(db)
+        await db.commit()
+    return {"processed": n}
+
+
+async def ticket_holders_changed(ctx, *, event_id: str, change: str) -> dict:
+    """Tells ticket holders that their event changed; a cancelled event also refunds every order in full."""
+    import uuid
+
+    from app.models import Event
+    from app.services import ticketing
+
+    async with SessionLocal() as db:
+        e = await db.get(Event, uuid.UUID(event_id))
+        if e is None:
+            return {"skipped": True}
+        out = await ticketing.tell_holders(db, e, change)
+        if change == "cancelled":
+            out += await ticketing.cancel_event(db, e)
+        await db.commit()
+    await send_outgoing(out)
+    return {"notices": len(out)}
+
+
 FUNCTIONS = [
+    ticketing_holds,
+    ticketing_payouts,
+    ticket_holders_changed,
     billing_expire,
     campaigns_tick,
     billing_renewal_notices,
@@ -334,4 +379,6 @@ CRON = [
     ("campaigns_tick", "2 * * * *"),
     ("billing_renewal_notices", "37 9 * * *"),
     ("billing_reconcile", "51 4 * * *"),
+    ("ticketing_holds", "*/10 * * * *"),
+    ("ticketing_payouts", "29 6 * * *"),
 ]

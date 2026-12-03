@@ -5,7 +5,8 @@ stored values. The web app holds every key's name in both languages (`setting.<k
 
 Paid features (memberships, advertising, event promotion, ticketing) can't be switched on until their commercial
 configuration exists: `commercial_ready()` answers yes only when a payment provider is configured and at least one
-enabled offer with an enabled price exists for the feature (Phase 6). Native ticketing waits for Phase 7.
+enabled offer with an enabled price exists for the feature (Phase 6). Native ticketing (Phase 7) needs a provider that
+can pay organizers (Stripe Connect) and at least one enabled commission rule.
 """
 
 import re
@@ -94,6 +95,19 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("billing.seller_email", "email", "", "billing"),
     # Invoice numbers are <prefix>-<year>-<sequence>; letters, digits and dashes.
     Setting("billing.invoice_prefix", "text", "INV", "billing", max_length=12),
+    # Native ticketing (Phase 7). Operational rules only: commissions are rows administrators create, ticket prices
+    # are the organizers' own.
+    # Minutes tickets stay held while a checkout is open (the provider's page needs at least 30).
+    Setting("ticketing.hold_minutes", "int", 30, "ticketing", public=True, min=30, max=120),
+    # Days after an event ends before the organizer's share is paid out (time for refunds and disputes).
+    Setting("ticketing.payout_delay_days", "int", 7, "ticketing", min=0, max=90),
+    # Whether a refund the organizer approves on request also returns the platform's fee the buyer paid. A cancelled
+    # event always refunds everything.
+    Setting("ticketing.refund_fee_on_request", "bool", True, "ticketing", public=True),
+    # The most tickets in one order.
+    Setting("ticketing.max_per_order", "int", 20, "ticketing", public=True, min=1, max=100),
+    # Receipt numbers for ticket orders are <prefix>-<year>-<sequence> (the organizer is the seller).
+    Setting("ticketing.receipt_prefix", "text", "TKT", "ticketing", max_length=12),
 )
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 
@@ -120,7 +134,7 @@ FEATURES_BY_KEY = {f.key: f for f in FEATURES}
 async def commercial_ready(db: AsyncSession, key: str) -> bool:
     """Whether a paid feature has its commercial configuration: a configured payment provider and at least one enabled
     offer with an enabled price (a paid plan for memberships; a package, in an enabled placement, for advertising and
-    event promotion). Native ticketing is Phase 7."""
+    event promotion; an enabled commission rule and organizer payouts for ticketing)."""
     from app.services import billing  # noqa: PLC0415 - billing imports this module
 
     return await billing.ready(db, key)
@@ -151,7 +165,7 @@ def clean_value(setting: Setting, value: object) -> object:
         raise bad()
     if setting.type == "url" and v and not URL.match(v):
         raise bad()
-    if setting.key == "billing.invoice_prefix" and not re.fullmatch(r"[A-Z0-9][A-Z0-9-]{0,11}", v):
+    if setting.key in ("billing.invoice_prefix", "ticketing.receipt_prefix") and not re.fullmatch(r"[A-Z0-9][A-Z0-9-]{0,11}", v):
         raise bad()
     return v
 

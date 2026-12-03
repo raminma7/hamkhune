@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from app.core.deps import Db, Principal, client_ip, require, require_fresh
 from app.core.errors import ApiError, not_found
-from app.models import AuditLog, EmailLog, Invoice, OrganizerVerification, RiskSignal, User
+from app.models import AuditLog, EmailLog, Invoice, OrganizerVerification, RiskSignal, Ticket, TicketOrder, User
 from app.models.base import utcnow
 from app.routers.common import page_bounds, paged
 from app.services import moderation as mod
@@ -198,9 +198,9 @@ async def suspensions(
 
 
 class RevealIn(BaseModel):
-    target_type: Literal["user", "audit", "verification", "email_log", "invoice"]
+    target_type: Literal["user", "audit", "verification", "email_log", "invoice", "ticket_order", "ticket"]
     target_id: uuid.UUID
-    field: Literal["email", "ip", "phone", "to"]
+    field: Literal["email", "ip", "phone", "to", "name"]
 
 
 @router.post("/pii/reveal")
@@ -213,6 +213,9 @@ async def reveal(body: RevealIn, request: Request, db: Db, p: Principal = requir
         ("email_log", "to"): (EmailLog, "to"),
         # The buyer's email copied onto an invoice (Phase 6).
         ("invoice", "email"): (Invoice, "buyer"),
+        # A ticket buyer's address and an attendee's name (Phase 7).
+        ("ticket_order", "email"): (TicketOrder, "buyer_id"),
+        ("ticket", "name"): (Ticket, "attendee_name"),
     }
     found = pairs.get((body.target_type, body.field))
     if found is None:
@@ -234,4 +237,7 @@ async def reveal(body: RevealIn, request: Request, db: Db, p: Principal = requir
     value = getattr(row, attr)
     if body.target_type == "invoice":
         value = (value or {}).get("email")
+    if body.target_type == "ticket_order":
+        buyer = await db.get(User, value) if value else None
+        value = buyer.email if buyer else None
     return {"value": value}

@@ -48,6 +48,7 @@ from app.models import (
     OrganizerStatDay,
     OrganizerTransfer,
     OrganizerVerification,
+    TicketOrder,
     User,
 )
 from app.models.base import utcnow
@@ -57,6 +58,7 @@ from app.schemas import _clean_name
 from app.services import directory, search, sms, trust
 from app.services import events as ev
 from app.services import moderation as mod
+from app.services import ticketing as tk
 from app.services.audit import audit
 from app.services.notifications import AfterCommit, Outgoing, notify, send_outgoing
 from app.services.registry import get_setting, require_feature
@@ -1350,6 +1352,13 @@ async def schedule(event_id: uuid.UUID, body: ScheduleIn, request: Request, db: 
     out: list = []
     if await ev.event_public(db, e, o):
         out.append(AfterCommit("notify_savers", {"event_id": str(e.id), "change": change}))
+    if await db.scalar(select(TicketOrder.id).where(TicketOrder.event_id == e.id).limit(1)):
+        # Ticket holders are told (and refunded in full when it is cancelled), whatever the event's visibility.
+        out.append(AfterCommit("ticket_holders_changed", {"event_id": str(e.id), "change": change}))
+    if body.action == "cancel":
+        t = await tk.settings_of(db, e.id)
+        if t is not None:
+            t.on_sale = False
     await db.commit()
     await send_outgoing(out)
     return await _event_detail(db, e, o, role)

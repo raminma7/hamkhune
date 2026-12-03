@@ -343,13 +343,17 @@ def _organizer_transfer_offered(lang: str, *, name: str, organizer: str, link: s
 
 def _admin_code(lang: str, *, name: str, code: str, minutes: int, purpose: str = "sign_in", **_) -> tuple[str, str]:
     if lang == "fa":
-        why = "ورود به بخش مدیریت" if purpose == "sign_in" else "تأیید یک کار حساس در بخش مدیریت"
+        why = "ورود به بخش مدیریت" if purpose == "sign_in" else "تأیید یک کار حساس (مثل کار با پول یا بخش مدیریت)"
         return (
             f"کد ورود هم‌خونه: {fa_num(code)}",
             f"سلام {name}،\n\nکد {why}:\n\n{fa_num(code)}\n\nاین کد تا {fa_num(minutes)} دقیقه کار می‌کنه. "
             "به هیچ‌کس نگو، حتی اگه خودش رو از تیم هم‌خونه معرفی کرد. اگه تو درخواستش ندادی، رمز عبورت رو عوض کن.",
         )
-    why = "to sign in to the administration" if purpose == "sign_in" else "to confirm a sensitive action in the administration"
+    why = (
+        "to sign in to the administration"
+        if purpose == "sign_in"
+        else "to confirm a sensitive action (such as moving money or an administration change)"
+    )
     return (
         f"Your Hamkhuneh code: {code}",
         f"Hi {name},\n\nYour code {why}:\n\n{code}\n\nIt works for {minutes} minutes. Never share it, even with someone who "
@@ -509,6 +513,78 @@ def _refund_issued(lang: str, *, name: str, item: str, amount=None, link: str = 
     )
 
 
+# ---------- tickets (Phase 7) ----------
+
+LRI, PDI = "\u2066", "\u2069"  # keep Latin codes whole inside Persian text
+
+
+def _ticket_order(
+    lang: str, *, name: str, event: str, order: str, codes=(), when: str = "", venue: str = "", amount=None, link: str = "", **_
+) -> tuple[str, str]:
+    codes = list(codes or [])
+    if lang == "fa":
+        lines = "\n".join(f"  • {LRI}{c}{PDI}" for c in codes)
+        paid = f"\nمبلغ پرداختی: {_money(amount, lang)}" if amount else ""
+        where = f"\nمکان: {venue}" if venue else ""
+        return (
+            f"بلیت‌هات برای «{event}»",
+            f"سلام {name}،\n\nسفارش {LRI}{order}{PDI} ثبت شد و {fa_num(len(codes))} بلیت داری.{paid}\n"
+            f"زمان: {when}{where}\n\nکد بلیت‌ها (دم در اسکن یا خونده می‌شه):\n{lines}\n\n"
+            f"بلیت‌ها با QR، نسخه‌ی قابل چاپ و رسید اینجاست:\n\n{link}".rstrip(),
+        )
+    lines = "\n".join(f"  • {c}" for c in codes)
+    paid = f"\nAmount paid: {_money(amount, lang)}" if amount else ""
+    where = f"\nVenue: {venue}" if venue else ""
+    return (
+        f"Your tickets for “{event}”",
+        f"Hi {name},\n\nOrder {order} is confirmed: {len(codes)} ticket{'s' if len(codes) != 1 else ''}.{paid}\n"
+        f"When: {when}{where}\n\nTicket codes (scanned or typed at the door):\n{lines}\n\n"
+        f"Your tickets with their QR codes, a printable copy and the receipt:\n\n{link}".rstrip(),
+    )
+
+
+def _ticket_event_changed(lang: str, *, name: str, event: str, change: str, when: str = "", link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        body = {
+            "rescheduled": f"تاریخ «{event}» عوض شد: {when}. بلیتت برای تاریخ تازه هم معتبره.",
+            "postponed": f"«{event}» عقب افتاد. بلیتت معتبر می‌مونه و برگزارکننده تاریخ تازه رو اعلام می‌کنه.",
+            "restored": f"«{event}» دوباره برقراره: {when}.",
+        }.get(change, f"«{event}» تغییر کرد.")
+        return (f"تغییر در «{event}»", f"سلام {name}،\n\n{body}\n\n{link}".rstrip())
+    body = {
+        "rescheduled": f"“{event}” moved to a new date: {when}. Your ticket is valid for the new date.",
+        "postponed": f"“{event}” was postponed. Your ticket stays valid; the organizer will announce the new date.",
+        "restored": f"“{event}” is back on: {when}.",
+    }.get(change, f"“{event}” changed.")
+    return (f"A change to “{event}”", f"Hi {name},\n\n{body}\n\n{link}".rstrip())
+
+
+def _ticket_event_cancelled(lang: str, *, name: str, event: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            f"«{event}» لغو شد",
+            f"سلام {name}،\n\nمتأسفانه «{event}» لغو شد. کل پولت (با کارمزد) خودکار برگشت داده می‌شه "
+            f"و جداگانه خبرت می‌کنیم. بلیت‌های رایگان هم باطل شدن.\n\n{link}".rstrip(),
+        )
+    return (
+        f"“{event}” was cancelled",
+        f"Hi {name},\n\nWe're sorry: “{event}” was cancelled. Everything you paid (fees included) is refunded "
+        f"automatically; we'll confirm it separately. Free tickets are cancelled.\n\n{link}".rstrip(),
+    )
+
+
+def _payout_paid(lang: str, *, name: str, event: str, amount=None, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "تسویه انجام شد",
+            f"سلام {name}،\n\nسهمت از فروش بلیت «{event}» به مبلغ {_money(amount, lang)} پرداخت شد.\n\n{link}".rstrip(),
+        )
+    return (
+        "Your payout was sent",
+        f"Hi {name},\n\nYour share of the ticket sales for “{event}”, {_money(amount, lang)}, was paid out.\n\n{link}".rstrip(),
+    )
+
+
 TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
     "payment_succeeded": _payment_succeeded,
     "payment_failed": _payment_failed,
@@ -516,6 +592,10 @@ TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
     "trial_ending": _trial_ending,
     "subscription_expired": _subscription_expired,
     "refund_issued": _refund_issued,
+    "ticket_order": _ticket_order,
+    "ticket_event_changed": _ticket_event_changed,
+    "ticket_event_cancelled": _ticket_event_cancelled,
+    "payout_paid": _payout_paid,
     "appeal_decided": _appeal_decided,
     "admin_code": _admin_code,
     "verify": _verify,
