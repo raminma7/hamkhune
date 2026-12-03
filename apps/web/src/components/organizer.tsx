@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 
 import { useI18n } from "@/i18n/client";
 import { formatEventDate, formatEventTime } from "@/i18n/format";
-import { api, type BusinessSummary, type EventSummary, type Media, type OrganizerStats, type OrganizerVerification, type OwnedOrganizer, type Page, type Team } from "@/lib/api";
+import { api, type BusinessSummary, type Campaign, type EventSummary, type Media, type OrganizerStats, type OrganizerVerification, type OwnedOrganizer, type Page, type Team } from "@/lib/api";
 import { errorText, fieldError } from "@/lib/errors";
 import { useData } from "@/lib/use-data";
 
+import { CampaignList } from "./billing";
 import { ScheduleBadge } from "./events";
 import { Check, FilterTabs, SelectField, StatusBadge, TextArea, useAction } from "./kit";
 import { MediaPicker } from "./media-picker";
@@ -513,25 +514,32 @@ function VerificationTab({ o, reload }: Ctx) {
 
 /* ---------- promotion (Phase 6 hook) ---------- */
 
-function PromotionTab() {
-  const { t } = useI18n();
+/** The organizer's promotions: each event is promoted from its own Promotion tab; this lists them all. */
+function PromotionTab({ o }: { o: OwnedOrganizer }) {
+  const { t, locale } = useI18n();
+  const campaigns = useData<{ items: Campaign[] }>(`/me/promotions?organizer_id=${o.id}`);
   return (
     <>
-      {[
-        ["org.promote", "org.promoteBody"],
-        ["org.nativeTicketing", "org.nativeTicketingBody"],
-        ["owner.invoices", "owner.invoicesBody"],
-      ].map(([title, body]) => (
-        <section key={title} className="hk-panel">
-          <div className="hk-row">
-            <h2>{t(title)}</h2>
-            <Badge tone="neutral" dot>
-              {t("home.soon")}
-            </Badge>
-          </div>
-          <p className="hk-muted">{t(body)}</p>
-        </section>
-      ))}
+      <section className="hk-panel">
+        <h2>{t("org.promote")}</h2>
+        <p className="hk-muted">{t("promo.organizerHelp")}</p>
+        <Link href={`/${locale}/account/organizers/${o.id}/events`}>{t("promo.chooseEvent")}</Link>
+      </section>
+      <section className="hk-panel">
+        <h2>{t("promo.campaigns")}</h2>
+        {campaigns.error ? <Alert tone="danger">{errorText(campaigns.error, t)}</Alert> : null}
+        {!campaigns.data && !campaigns.error ? <Loading rows={2} /> : null}
+        {campaigns.data ? <CampaignList items={campaigns.data.items} /> : null}
+      </section>
+      <section className="hk-panel">
+        <div className="hk-row">
+          <h2>{t("org.nativeTicketing")}</h2>
+          <Badge tone="neutral" dot>
+            {t("home.soon")}
+          </Badge>
+        </div>
+        <p className="hk-muted">{t("org.nativeTicketingBody")}</p>
+      </section>
     </>
   );
 }
@@ -635,7 +643,7 @@ export function OrganizerDashboard({ id, tab }: { id: string; tab: OrgTab }) {
       {tab === "media" ? <MediaTab {...ctx} /> : null}
       {tab === "team" ? <TeamTab {...ctx} /> : null}
       {tab === "verification" ? <VerificationTab {...ctx} /> : null}
-      {tab === "promotion" ? <PromotionTab /> : null}
+      {tab === "promotion" ? <PromotionTab o={o} /> : null}
       {o.role === "owner" && tab === "profile" ? (
         <section className="hk-panel">
           <h2>{o.status === "archived" ? t("owner.restore") : t("owner.archive")}</h2>

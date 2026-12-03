@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MembershipPanel, PromotionPanel } from "./billing";
 import { DatePicker } from "./date-picker";
 import { useEffect, useState } from "react";
 
@@ -985,43 +986,19 @@ export function Verification({ b, reload }: Ctx) {
   );
 }
 
-/* ---------- membership (Phase 6 hook: free plan, nothing to buy) ---------- */
+/* ---------- membership and promotion (Phase 6) ---------- */
 
 export function MembershipSection({ b }: Ctx) {
-  const { t } = useI18n();
-  return (
-    <>
-      <section className="hk-panel">
-        <div className="hk-row">
-          <h2>{t("owner.plan")}</h2>
-          <Badge tone="firuzeh" dot>
-            {t(`owner.planName.${b.membership.plan === "free" ? "free" : "other"}`)}
-          </Badge>
-        </div>
-        <p>{t("owner.freePlan")}</p>
-      </section>
-      {[
-        ["owner.paidPlans", "owner.paidPlansBody"],
-        ["owner.promotion", "owner.promotionBody"],
-        ["owner.invoices", "owner.invoicesBody"],
-      ].map(([title, body]) => (
-        <section key={title} className="hk-panel">
-          <div className="hk-row">
-            <h2>{t(title)}</h2>
-            <Badge tone="neutral" dot>
-              {t("home.soon")}
-            </Badge>
-          </div>
-          <p className="hk-muted">{t(body)}</p>
-        </section>
-      ))}
-    </>
-  );
+  return <MembershipPanel businessId={b.id} />;
+}
+
+function PromotionSection({ b }: Ctx) {
+  return <PromotionPanel businessId={b.id} canBuy={b.role === "owner"} />;
 }
 
 /* ---------- the dashboard frame ---------- */
 
-export const TABS = ["overview", "profile", "locations", "media", "services", "reviews", "offers", "team", "verification", "membership"] as const;
+export const TABS = ["overview", "profile", "locations", "media", "services", "reviews", "offers", "team", "verification", "membership", "promotion"] as const;
 export type Tab = (typeof TABS)[number];
 const TAB_ICON: Record<Tab, Parameters<typeof Icon>[0]["name"]> = {
   overview: "chart",
@@ -1034,6 +1011,7 @@ const TAB_ICON: Record<Tab, Parameters<typeof Icon>[0]["name"]> = {
   team: "user",
   verification: "check",
   membership: "home",
+  promotion: "sparkle",
 };
 
 export function BusinessDashboard({ id, tab }: { id: string; tab: Tab }) {
@@ -1125,6 +1103,7 @@ export function BusinessDashboard({ id, tab }: { id: string; tab: Tab }) {
       {tab === "team" ? <TeamSection {...ctx} /> : null}
       {tab === "verification" ? <Verification {...ctx} /> : null}
       {tab === "membership" ? <MembershipSection {...ctx} /> : null}
+      {tab === "promotion" ? <PromotionSection {...ctx} /> : null}
       {b.role === "owner" && tab === "profile" ? (
         <section className="hk-panel">
           <h2>{b.status === "archived" ? t("owner.restore") : t("owner.archive")}</h2>

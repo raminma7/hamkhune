@@ -223,6 +223,36 @@ fam("susp.kind", ["accounts", "content"]);
 fam("event.lifecycle", ["upcoming", "ongoing", "completed"]);
 fam("audit.action", ["signal.cleared", "signal.actioned"]);
 
+// Phase 6: plans, payments and promotions.
+const billingPy = readFileSync(join(root, "../api/app/services/billing.py"), "utf8");
+const promotionsPy = readFileSync(join(root, "../api/app/services/promotions.py"), "utf8");
+const limitKeys = [...billingPy.match(/LIMITS: tuple\[str, \.\.\.\] = \(([^)]*)\)/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+const placementKeys = [...promotionsPy.slice(promotionsPy.indexOf("PLACEMENTS: tuple"), promotionsPy.indexOf("PLACEMENTS_BY_KEY")).matchAll(/Placement\("([a-z_]+)", "([a-z_]+)"/g)].map((m) => m[1]);
+fam("billing.limit", limitKeys);
+fam("commerce.limit", limitKeys);
+fam("promo.placement", placementKeys);
+fam("commerce.placementHelp", placementKeys);
+fam("commerce.targetKind", ["none", "country", "city", "category"]);
+fam("billing.status", ["trialing", "active", "past_due", "paused", "canceled", "expired"]);
+fam("billing.payment", ["pending", "succeeded", "failed", "refunded", "partially_refunded", "disputed", "canceled"]);
+fam("billing.kind", ["subscription", "renewal", "upgrade", "promotion"]);
+fam("billing.interval", ["month", "year"]);
+fam("billing.per", ["month", "year"]);
+fam("billing.totalPer", ["month", "year"]);
+fam("promo.state", ["awaiting_payment", "in_review", "scheduled", "live", "ended", "rejected", "suspended", "archived", "paused"]);
+fam("promo.source", ["admin", "credit"]);
+fam("commerce.feature", ["memberships", "advertising", "event_promotion", "ticketing"]);
+fam("commerce.providerName", ["fake", "stripe"]);
+fam("commerce.subject", ["business", "event"]);
+fam("commerce.subSource", ["payment", "admin"]);
+fam("commerce.duration", ["once", "repeating", "forever"]);
+fam("commerce.applies", ["all", "plans", "packages"]);
+fam("commerce.kind", ["percent", "fixed"]);
+fam("commerce.refundReason", [...billingPy.match(/REFUND_REASONS = \(([^)]*)\)/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
+fam("commerce.disputeStatus", ["open", "closed", "won", "lost", "warning_closed"]);
+fam("commerce.issueKind", ["missing_payment", "amount_mismatch", "status_mismatch"]);
+fam("owner.tab", ["promotion"]);
+
 for (const k of [...used].sort()) if (!(k in en)) problems.push(`code uses "${k}", which en.json doesn't have`);
 
 if (problems.length) {

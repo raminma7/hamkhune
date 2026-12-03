@@ -12,6 +12,7 @@ import { weekdayNames } from "@/lib/hours";
 import { localName } from "@/lib/names";
 import { useData } from "@/lib/use-data";
 
+import { PromotionPanel } from "./billing";
 import { DatePicker } from "./date-picker";
 import { ScheduleBadge } from "./events";
 import { Check, FormDialog, SelectField, StatusBadge, TextArea, useAction } from "./kit";
@@ -890,19 +891,8 @@ function Stats({ e }: Ctx) {
   );
 }
 
-function Promotion() {
-  const { t } = useI18n();
-  return (
-    <section className="hk-panel">
-      <div className="hk-row">
-        <h2>{t("org.promote")}</h2>
-        <Badge tone="neutral" dot>
-          {t("home.soon")}
-        </Badge>
-      </div>
-      <p className="hk-muted">{t("org.promoteBody")}</p>
-    </section>
-  );
+function Promotion({ e }: { e: OwnedEvent }) {
+  return <PromotionPanel eventId={e.id} canBuy={e.role === "owner"} />;
 }
 
 /* ---------- the frame ---------- */
@@ -1011,7 +1001,7 @@ export function EventEditor({ id, tab }: { id: string; tab: EventTab }) {
       {tab === "media" ? <MediaTab {...ctx} /> : null}
       {tab === "collections" ? <Collections {...ctx} /> : null}
       {tab === "stats" ? <Stats {...ctx} /> : null}
-      {tab === "promotion" ? <Promotion /> : null}
+      {tab === "promotion" ? <Promotion e={e} /> : null}
       {tab === "details" ? (
         <section className="hk-panel">
           <h2>{e.status === "archived" ? t("owner.restore") : t("ev.unpublish")}</h2>

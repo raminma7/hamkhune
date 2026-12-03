@@ -86,6 +86,8 @@ async def test_buy_review_feature_and_expire():
     pkg = await ads_on(admin)
     offers = (await owner.get("/api/me/promotions/offers", params={"business_id": b["id"]})).json()
     assert offers["available"] is True and offers["items"][0]["id"] == pkg["id"]
+    tg = offers["targets"]
+    assert tg["country"]["id"] == w["ca"]["id"] and len(tg["cities"]) == 1 and len(tg["categories"]) >= 1
     r = await buy(owner, pkg, business_id=b["id"])
     assert r.status_code == 200, r.text
     out = r.json()

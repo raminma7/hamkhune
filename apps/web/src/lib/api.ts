@@ -1021,4 +1021,9 @@ export type PromotionOffers = {
   credits: Record<string, number>;
   country: { id: string; code: string } | null;
   placements: { key: PlacementKey; target: string; available: boolean; enabled: boolean }[];
+  targets: {
+    country: (Named & { id: string; code: string }) | null;
+    cities: (Named & { id: string })[];
+    categories: (Named & { id: string; key: string })[];
+  };
 };

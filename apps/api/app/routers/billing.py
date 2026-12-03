@@ -289,6 +289,42 @@ async def promotion_offers(db: Db, p: Principal = require(), business_id: uuid.U
             {"key": x.key, "target": x.target, "available": x.available, "enabled": (await promotions.setting(db, x.key)).enabled}
             for x in promotions.PLACEMENTS
         ],
+        "targets": await _targets(db, b, e, country),
+    }
+
+
+async def _targets(db, b, e, country) -> dict:
+    """Where this business or event can be promoted: its own country, cities and categories."""
+    from app.models import BusinessCategory, BusinessCategoryLink, BusinessLocation, City, EventCategory  # noqa: PLC0415
+
+    def named(x) -> dict:
+        return {"id": x.id, "name_en": x.name_en, "name_fa": x.name_fa}
+
+    if b is not None:
+        cities = (
+            await db.execute(
+                select(City)
+                .join(BusinessLocation, BusinessLocation.city_id == City.id)
+                .where(BusinessLocation.business_id == b.id, City.enabled)
+                .distinct()
+            )
+        ).scalars()
+        cats = (
+            await db.execute(
+                select(BusinessCategory)
+                .join(BusinessCategoryLink, BusinessCategoryLink.category_id == BusinessCategory.id)
+                .where(BusinessCategoryLink.business_id == b.id, BusinessCategory.enabled)
+            )
+        ).scalars()
+    else:
+        city = await db.get(City, e.city_id) if e.city_id else None
+        cities = [city] if city is not None and city.enabled else []
+        cat = await db.get(EventCategory, e.category_id) if e.category_id else None
+        cats = [cat] if cat is not None and cat.enabled else []
+    return {
+        "country": named(country) | {"code": country.code} if country else None,
+        "cities": [named(c) for c in cities],
+        "categories": [named(c) | {"key": c.key} for c in cats],
     }
 
 
@@ -422,9 +458,18 @@ async def promotion_with_credit(body: CreditIn, request: Request, db: Db, p: Pri
 
 
 @router.get("/me/promotions")
-async def my_campaigns(db: Db, p: Principal = require(), business_id: uuid.UUID | None = None, organizer_id: uuid.UUID | None = None):
+async def my_campaigns(
+    db: Db,
+    p: Principal = require(),
+    business_id: uuid.UUID | None = None,
+    organizer_id: uuid.UUID | None = None,
+    event_id: uuid.UUID | None = None,
+):
     q = select(Campaign).where(Campaign.status != "draft")
-    if business_id is not None:
+    if event_id is not None:
+        e, _, _ = await ev.managed_event(db, event_id, p)
+        q = q.where(Campaign.event_id == e.id)
+    elif business_id is not None:
         b, _ = await d.managed(db, business_id, p)
         q = q.where(Campaign.business_id == b.id)
     elif organizer_id is not None:
