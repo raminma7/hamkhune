@@ -35,6 +35,9 @@ KINDS: tuple[str, ...] = (
     "many_rejections",
     "mfa_failed",
     "code_failed",
+    # Billing (Phase 6): repeated failed payments of one account; a payment dispute (chargeback).
+    "payment_failed",
+    "payment_dispute",
 )
 # Counted failures and the signal they raise when they pass `trust.failure_threshold` within the window.
 FAILURES = {"mfa_failed": "mfa_failed", "code_failed": "code_failed"}

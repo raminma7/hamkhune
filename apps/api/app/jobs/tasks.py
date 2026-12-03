@@ -263,7 +263,56 @@ async def purge_trust_data(ctx) -> dict:
     return {"deleted": n}
 
 
+async def billing_expire(ctx) -> dict:
+    """Ends grace periods, administrators' grants and canceled plans whose time is up (back to the free plan)."""
+    from app.services import billing, promotions  # noqa: F401 - registers the campaign moderation adapter
+
+    async with SessionLocal() as db:
+        out = await billing.run_expiry(db)
+        await db.commit()
+    await send_outgoing(out)
+    return {"notices": len(out)}
+
+
+async def campaigns_tick(ctx) -> dict:
+    """Starts and ends promotions (with notices), keeps event flags and moves impression and click counters."""
+    from app.services import promotions
+
+    async with SessionLocal() as db:
+        out = await promotions.tick(db)
+        await db.commit()
+    await send_outgoing(out)
+    return {"notices": len(out)}
+
+
+async def billing_renewal_notices(ctx) -> dict:
+    from app.services import billing
+
+    async with SessionLocal() as db:
+        out = await billing.renewal_notices(db)
+        await db.commit()
+    await send_outgoing(out)
+    return {"notices": len(out)}
+
+
+async def billing_reconcile(ctx) -> dict:
+    """Compares the payment provider's recent charges with our payment records."""
+    from app.services import billing
+    from app.services.payments import provider
+
+    if not provider().configured:
+        return {"skipped": True}
+    async with SessionLocal() as db:
+        n = await billing.reconcile(db)
+        await db.commit()
+    return {"found": n}
+
+
 FUNCTIONS = [
+    billing_expire,
+    campaigns_tick,
+    billing_renewal_notices,
+    billing_reconcile,
     purge_trust_data,
     send_email,
     send_announcement,
@@ -281,4 +330,8 @@ CRON = [
     ("archive_past_events", "9 * * * *"),
     ("refresh_geoip", "41 4 * * 2"),
     ("purge_trust_data", "23 3 * * *"),
+    ("billing_expire", "13 * * * *"),
+    ("campaigns_tick", "2 * * * *"),
+    ("billing_renewal_notices", "37 9 * * *"),
+    ("billing_reconcile", "51 4 * * *"),
 ]

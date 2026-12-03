@@ -54,6 +54,11 @@ CATALOGUE: tuple[Permission, ...] = (
     Permission("signals.review", "moderation", sensitive=True),
     Permission("pii.reveal", "users", sensitive=True),
     Permission("translations.manage", "settings"),
+    # Monetization (Phase 6). Every write that changes money or grants a paid feature also needs a fresh code.
+    Permission("billing.read", "billing", sensitive=True),  # subscriptions, payments, invoices, disputes
+    Permission("billing.configure", "billing", sensitive=True),  # plans, packages, placements, prices, discounts, tax
+    Permission("billing.grant", "billing", sensitive=True),  # activating a plan or campaign without payment
+    Permission("billing.refund", "billing", sensitive=True),
 )
 
 KEYS: frozenset[str] = frozenset(p.key for p in CATALOGUE)
@@ -161,6 +166,10 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "appeals.review",
             "signals.review",
             "translations.manage",
+            "billing.read",
+            "billing.configure",
+            "billing.grant",
+            "billing.refund",
         ),
     ),
     SystemRole(

@@ -44,7 +44,8 @@ SECTIONS: tuple[Section, ...] = (
 )
 SECTIONS_BY_KEY = {s.key: s for s in SECTIONS}
 
-# Phase 6 registers providers of featured items here: async (db, kind, country_id, city_id, limit) -> [doc ids].
+# Providers of featured (paid) items: async (db, kind, country_id, city_id, limit) -> [doc ids], or None while the
+# paid placement isn't available. Registered by app/services/promotions.py (Phase 6).
 FEATURED_SOURCES: dict[str, object] = {}
 
 ITEMS_PER_SECTION = 8
@@ -142,7 +143,16 @@ async def section_items(
         if source is None:
             return False, []
         ids = await source(db, s.source, country_id, city_id, ITEMS_PER_SECTION)  # type: ignore[operator]
-        stmt = stmt.where(d.item_id.in_(ids or [""]))
+        if ids is None:
+            return False, []
+        rows = (await db.execute(stmt.where(d.item_id.in_(ids or [""])))).scalars().all()
+        order = {i: n for n, i in enumerate(ids)}
+        items = [doc_out(x, sponsored=True) for x in sorted(rows, key=lambda x: order.get(x.item_id, len(order)))[:ITEMS_PER_SECTION]]
+        from app.services.search import SHOWN_HOOKS  # noqa: PLC0415
+
+        for hook in SHOWN_HOOKS:
+            await hook(db, items)
+        return True, items
     elif s.order == "upcoming":
         stmt = stmt.where(func.coalesce(d.ends_at, d.starts_at) >= datetime.now(UTC)).order_by(d.starts_at)
     elif s.order == "all":

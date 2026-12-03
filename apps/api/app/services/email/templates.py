@@ -404,7 +404,118 @@ def _appeal_decided(
     )
 
 
+# ---------- billing (Phase 6) ----------
+# Amounts arrive formatted for each language ({"en": "45.00 CAD", "fa": "۴۵٫۰۰ CAD"}) and dates as ISO strings.
+
+
+def _money(amount, lang: str) -> str:
+    return amount.get(lang, amount.get("en", "")) if isinstance(amount, dict) else str(amount or "")
+
+
+def _day(iso: str | None, lang: str) -> str:
+    if not iso:
+        return ""
+    from datetime import datetime  # noqa: PLC0415
+
+    from app.services import jalali  # noqa: PLC0415
+
+    d = datetime.fromisoformat(iso)
+    return jalali.format_fa(d, with_time=False) if lang == "fa" else jalali.format_en(d, with_time=False)
+
+
+def _payment_succeeded(lang: str, *, name: str, item: str, amount=None, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "پرداختت انجام شد",
+            f"سلام {name}،\n\nپرداخت «{item}» به مبلغ {_money(amount, lang)} انجام شد. "
+            f"صورتحساب و تاریخچه‌ی پرداخت‌ها اینجاست:\n\n{link}".rstrip(),
+        )
+    return (
+        "Payment received",
+        f"Hi {name},\n\nWe received your payment of {_money(amount, lang)} for “{item}”. "
+        f"Your invoice and payment history are here:\n\n{link}".rstrip(),
+    )
+
+
+def _payment_failed(
+    lang: str, *, name: str, item: str, amount=None, grace_until: str | None = None, link: str = "", **_
+) -> tuple[str, str]:
+    if lang == "fa":
+        until = f" امکانات اشتراکت تا {_day(grace_until, lang)} سر جاشه." if grace_until else ""
+        return (
+            "پرداخت تمدید انجام نشد",
+            f"سلام {name}،\n\nپرداخت {_money(amount, lang)} برای تمدید «{item}» انجام نشد.{until} "
+            f"لطفاً روش پرداختت رو به‌روز کن:\n\n{link}".rstrip(),
+        )
+    until = f" Your plan's benefits continue until {_day(grace_until, lang)}." if grace_until else ""
+    return (
+        "Your renewal payment didn't go through",
+        f"Hi {name},\n\nThe payment of {_money(amount, lang)} to renew “{item}” didn't go through.{until} "
+        f"Please update your payment method:\n\n{link}".rstrip(),
+    )
+
+
+def _renewal_upcoming(lang: str, *, name: str, item: str, date: str | None = None, amount=None, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "اشتراکت به‌زودی تمدید می‌شه",
+            f"سلام {name}،\n\n«{item}» در {_day(date, lang)} به مبلغ {_money(amount, lang)} تمدید می‌شه. "
+            f"اگه می‌خوای تغییرش بدی یا لغوش کنی، از اینجا:\n\n{link}".rstrip(),
+        )
+    return (
+        "Your plan renews soon",
+        f"Hi {name},\n\n“{item}” renews on {_day(date, lang)} for {_money(amount, lang)}. To change or cancel it:\n\n{link}".rstrip(),
+    )
+
+
+def _trial_ending(lang: str, *, name: str, item: str, date: str | None = None, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "دوره‌ی آزمایشی‌ت تموم می‌شه",
+            f"سلام {name}،\n\nدوره‌ی آزمایشی «{item}» در {_day(date, lang)} تموم می‌شه و بعدش پرداخت شروع می‌شه. "
+            f"اگه نمی‌خوای ادامه بدی، قبلش لغوش کن:\n\n{link}".rstrip(),
+        )
+    return (
+        "Your trial ends soon",
+        f"Hi {name},\n\nThe trial of “{item}” ends on {_day(date, lang)}; payments start after that. "
+        f"If you don't want to continue, cancel before then:\n\n{link}".rstrip(),
+    )
+
+
+def _subscription_expired(lang: str, *, name: str, item: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "اشتراکت تموم شد",
+            f"سلام {name}،\n\n«{item}» تموم شد و کسب‌وکارت به پلن رایگان برگشت. صفحه‌ی کسب‌وکارت سر جاشه و چیزی پاک نشده.\n\n{link}".rstrip(),
+        )
+    return (
+        "Your plan has ended",
+        f"Hi {name},\n\n“{item}” has ended and your business is back on the free plan. Your listing stays as it was; "
+        f"nothing was deleted.\n\n{link}".rstrip(),
+    )
+
+
+def _refund_issued(lang: str, *, name: str, item: str, amount=None, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            "پولت برگشت داده شد",
+            f"سلام {name}،\n\n{_money(amount, lang)} بابت «{item}» بهت برگشت داده شد. "
+            f"بسته به بانکت، چند روز طول می‌کشه تا به حسابت برسه.\n\n{link}".rstrip(),
+        )
+    return (
+        "Your refund is on its way",
+        f"Hi {name},\n\nWe refunded {_money(amount, lang)} for “{item}”. Depending on your bank it can take a few days to arrive."
+        f"\n\n{link}".rstrip(),
+    )
+
+
 TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
+    "payment_succeeded": _payment_succeeded,
+    "payment_failed": _payment_failed,
+    "renewal_upcoming": _renewal_upcoming,
+    "trial_ending": _trial_ending,
+    "subscription_expired": _subscription_expired,
+    "refund_issued": _refund_issued,
     "appeal_decided": _appeal_decided,
     "admin_code": _admin_code,
     "verify": _verify,

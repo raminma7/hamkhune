@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from app.core.deps import Db, Principal, client_ip, require, require_fresh
 from app.core.errors import ApiError, not_found
-from app.models import AuditLog, EmailLog, OrganizerVerification, RiskSignal, User
+from app.models import AuditLog, EmailLog, Invoice, OrganizerVerification, RiskSignal, User
 from app.models.base import utcnow
 from app.routers.common import page_bounds, paged
 from app.services import moderation as mod
@@ -198,7 +198,7 @@ async def suspensions(
 
 
 class RevealIn(BaseModel):
-    target_type: Literal["user", "audit", "verification", "email_log"]
+    target_type: Literal["user", "audit", "verification", "email_log", "invoice"]
     target_id: uuid.UUID
     field: Literal["email", "ip", "phone", "to"]
 
@@ -211,6 +211,8 @@ async def reveal(body: RevealIn, request: Request, db: Db, p: Principal = requir
         ("audit", "ip"): (AuditLog, "ip"),
         ("verification", "phone"): (OrganizerVerification, "phone"),
         ("email_log", "to"): (EmailLog, "to"),
+        # The buyer's email copied onto an invoice (Phase 6).
+        ("invoice", "email"): (Invoice, "buyer"),
     }
     found = pairs.get((body.target_type, body.field))
     if found is None:
@@ -229,4 +231,7 @@ async def reveal(body: RevealIn, request: Request, db: Db, p: Principal = requir
         field=body.field,
     )
     await db.commit()
-    return {"value": getattr(row, attr)}
+    value = getattr(row, attr)
+    if body.target_type == "invoice":
+        value = (value or {}).get("email")
+    return {"value": value}

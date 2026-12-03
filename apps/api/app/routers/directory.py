@@ -46,10 +46,10 @@ from app.models import (
 from app.models.base import utcnow
 from app.routers.common import like, page_bounds, paged
 from app.schemas import _clean_name
+from app.services import billing, sms, trust
 from app.services import directory as d
 from app.services import moderation as mod
 from app.services import reviews as rv
-from app.services import sms, trust
 from app.services.audit import audit
 from app.services.notifications import Outgoing, notify, send_outgoing
 from app.services.privacy import mask_email
@@ -187,12 +187,19 @@ def offer_out(o: Offer, *, full: bool = False) -> dict:
     return out
 
 
+async def _offers(db, business_id: uuid.UUID, public_only: bool) -> list:
+    rows = await d.active_offers(db, business_id)
+    return await billing.visible(db, business_id, "offers_active_max", rows) if public_only else rows
+
+
 async def business_out(db, b: Business, *, public_only: bool) -> dict:
     """Everything shown on a business's page (`public_only`: only what visitors may see)."""
     cats = await d.categories_of(db, b.id, enabled_only=public_only)
-    services = (
-        await db.execute(select(BusinessService).where(BusinessService.business_id == b.id).order_by(BusinessService.sort_order))
-    ).scalars()
+    services = list(
+        (
+            await db.execute(select(BusinessService).where(BusinessService.business_id == b.id).order_by(BusinessService.sort_order))
+        ).scalars()
+    )
     areas = (
         await db.execute(
             select(City, Country)
@@ -212,11 +219,15 @@ async def business_out(db, b: Business, *, public_only: bool) -> dict:
     ).scalars()
     if public_only:
         logo, cover = await d.public_media(db, b.logo_id), await d.public_media(db, b.cover_id)
-        gallery = [m for m in gallery_rows if m.status == "published" and m.visibility == "public"]
+        gallery = await billing.visible(
+            db, b.id, "gallery_max", [m for m in gallery_rows if m.status == "published" and m.visibility == "public"]
+        )
+        services = await billing.visible(db, b.id, "services_max", services)
     else:
         logo = await db.get(Media, b.logo_id) if b.logo_id else None
         cover = await db.get(Media, b.cover_id) if b.cover_id else None
         gallery = list(gallery_rows)
+    locs = await locations_out(db, b.id, public_only=public_only)
     return {
         "id": b.id,
         "slug": b.slug,
@@ -243,16 +254,16 @@ async def business_out(db, b: Business, *, public_only: bool) -> dict:
             for c, co in areas
             if not public_only or (c.enabled and co.enabled)
         ],
-        "locations": await locations_out(db, b.id, public_only=public_only),
+        "locations": (await billing.visible(db, b.id, "locations_max", locs)) if public_only else locs,
         "operating_status": b.operating_status,
         "reopens_on": b.reopens_on,
         "verification": b.verification,
         "verified_at": b.verified_at,
         "claimed": b.owner_id is not None,
         "status": b.status,
-        "membership": d.membership(b),
+        "membership": await d.membership(db, b),
         "rating": await d.rating(db, b.id),
-        "offers": [offer_out(o) for o in await d.active_offers(db, b.id)],
+        "offers": [offer_out(o) for o in await _offers(db, b.id, public_only)],
         "created_at": b.created_at,
         "updated_at": b.updated_at,
     }

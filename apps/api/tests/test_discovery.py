@@ -169,7 +169,7 @@ async def test_no_match_returns_nothing_and_unregistered_kinds_are_ignored(admin
 async def test_sponsored_results_must_match_the_query(admin, client, monkeypatch):
     w = await _world(admin)
 
-    async def paid(db, kinds, country_id, city_id):
+    async def paid(db, kinds, country_id, city_id, **_):
         return [("city", str(w["berlin"]["id"])), ("city", str(w["toronto"]["id"]))]
 
     monkeypatch.setattr(search_service, "SPONSORED_SOURCES", [paid])

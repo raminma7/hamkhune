@@ -7,8 +7,10 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.routers import (
     admin,
+    admin_billing,
     appeals,
     auth,
+    billing,
     config,
     directory,
     discover,
@@ -91,6 +93,9 @@ def create_app() -> FastAPI:
         appeals.router,
         trust.router,
         translations.router,
+        billing.router,
+        billing.public,
+        admin_billing.router,
     ):
         api.include_router(r)
 
@@ -125,6 +130,7 @@ def create_app() -> FastAPI:
             return [m for m in rows if to is None or m["to"] == sms.e164(to)][-20:]
 
         api.include_router(dev)
+        api.include_router(billing.dev)
 
     app.include_router(api)
     return app

@@ -86,6 +86,12 @@ class Settings(BaseSettings):
     maxmind_license_key: str = ""
     maxmind_edition: str = "GeoLite2-City"
 
+    # Payments (Phase 6): "none" (nothing can be bought), "stripe" (with the two keys below, from the environment only)
+    # or "fake" (development and end-to-end runs: a local checkout page and signed fake events; refused in production).
+    payment_backend: str = "none"
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+
     # Background jobs: "saq" (Redis queue, `python -m app.worker`) or "inline" (tests: run immediately).
     queue: str = "saq"
 
@@ -108,6 +114,10 @@ class Settings(BaseSettings):
                 raise ValueError("HK_SMS_BACKEND must be none or twilio in production.")
             if self.sms_backend == "twilio" and not (self.twilio_account_sid and self.twilio_auth_token and self.twilio_from):
                 raise ValueError("HK_SMS_BACKEND=twilio needs HK_TWILIO_ACCOUNT_SID, HK_TWILIO_AUTH_TOKEN and HK_TWILIO_FROM.")
+            if self.payment_backend == "fake":
+                raise ValueError("HK_PAYMENT_BACKEND must be none or stripe in production.")
+            if self.payment_backend == "stripe" and not (self.stripe_secret_key and self.stripe_webhook_secret):
+                raise ValueError("HK_PAYMENT_BACKEND=stripe needs HK_STRIPE_SECRET_KEY and HK_STRIPE_WEBHOOK_SECRET.")
         return self
 
 
