@@ -11,6 +11,7 @@ import {
   type Campaign,
   type CampaignState,
   type Invoice,
+  type InvoiceLine,
   type MembershipDetail,
   type Payment,
   type PaymentStatus,
@@ -101,6 +102,15 @@ export function planName(p: { name_en: string; name_fa: string } | null | undefi
   return (locale === "fa" ? p.name_fa : p.name_en) || p.name_en || p.name_fa;
 }
 
+/** An invoice line's name; ticket receipts (Phase 7) carry a key, the event and the quantity instead of a name. */
+function lineName(l: InvoiceLine, locale: string, t: (k: string, p?: Record<string, string | number>) => string, number: (n: number) => string): string {
+  const name = (locale === "fa" ? l.name_fa || l.name_en : l.name_en || l.name_fa) || "";
+  if (l.key === "ticket") return t("billing.line.ticket", { event: l.event ?? "", type: name || t("tk.ticketWord"), n: number(l.quantity ?? 1) });
+  if (l.key === "ticket_fee") return t("billing.line.ticket_fee");
+  if (l.key === "ticket_refund") return t("billing.line.ticket_refund", { event: l.event ?? "" });
+  return name;
+}
+
 function itemName(p: Payment, locale: string, t: (k: string) => string): string {
   const name = p.item ? (locale === "fa" ? p.item.name_fa : p.item.name_en) || p.item.name_en : "";
   return name || t(`billing.kind.${p.kind}`);
@@ -183,7 +193,7 @@ export function PaymentsPanel({ url, title }: { url: string; title?: string }) {
 /* ---------- invoices ---------- */
 
 export function InvoiceDocument({ inv }: { inv: Invoice }) {
-  const { t, locale, date } = useI18n();
+  const { t, locale, date, number } = useI18n();
   const money = (n: number) => <Price minor={n} currency={inv.currency} units={inv.minor_units} />;
   const tax = inv.tax;
   return (
@@ -210,6 +220,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
             </span>
           ) : null}
           {inv.seller.email ? <bdi className="hk-ltr">{inv.seller.email}</bdi> : null}
+          {inv.seller.platform ? <span className="hk-small hk-muted">{t("billing.soldVia", { platform: inv.seller.platform })}</span> : null}
         </div>
       </header>
       <section className="hk-invoice-party">
@@ -217,6 +228,11 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
         {inv.buyer.business ? <bdi>{inv.buyer.business}</bdi> : null}
         {inv.buyer.name ? <bdi>{inv.buyer.name}</bdi> : null}
         {inv.buyer.email ? <bdi className="hk-ltr">{inv.buyer.email}</bdi> : null}
+        {inv.buyer.order ? (
+          <span>
+            {t("billing.order")} <bdi className="hk-mono hk-ltr">{inv.buyer.order}</bdi>
+          </span>
+        ) : null}
       </section>
       <div className="hk-table-wrap">
         <table className="hk-table">
@@ -233,7 +249,7 @@ export function InvoiceDocument({ inv }: { inv: Invoice }) {
             {inv.lines.map((l, i) => (
               <tr key={i}>
                 <td>
-                  <bdi>{(locale === "fa" ? l.name_fa : l.name_en) || l.name_en}</bdi>
+                  <bdi>{lineName(l, locale, t, number)}</bdi>
                 </td>
                 <td>{l.period_start && l.period_end ? t("billing.periodRange", { from: date(l.period_start), to: date(l.period_end) }) : "—"}</td>
                 <td style={{ textAlign: "end" }}>{money(l.amount_minor)}</td>

@@ -44,6 +44,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           { href: `${base}/billing/promotions`, label: t("admin.nav.promotions"), icon: "sparkle", perm: "billing.read", group: commerce },
           { href: `${base}/billing/campaigns`, label: t("admin.nav.campaigns"), icon: "eye", perm: "billing.read", group: commerce },
           { href: `${base}/billing/subscriptions`, label: t("admin.nav.subscriptions"), icon: "user", perm: "billing.read", group: commerce },
+          { href: `${base}/billing/ticketing`, label: t("admin.nav.ticketing"), icon: "qr", perm: "ticketing.read", group: commerce },
           { href: `${base}/billing/payments`, label: t("admin.nav.payments"), icon: "ticket", perm: "billing.read", group: commerce },
           { href: `${base}/billing/disputes`, label: t("admin.nav.disputes"), icon: "bell", perm: "billing.read", group: commerce },
           { href: `${base}/billing/discounts`, label: t("admin.nav.discounts"), icon: "filter", perm: "billing.read", group: commerce },

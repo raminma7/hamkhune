@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EventActions, EventTile, EventWhen, FollowButton, ReportLink, TicketLinks, TrackEventView } from "@/components/events";
+import { EventTicketBox } from "@/components/tickets";
 import { Breadcrumbs } from "@/components/place-sections";
 import { ArchImage, Badge, GirihPattern, Icon, SectionHead, TicketTier } from "@/components/ui";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -58,7 +59,8 @@ const LD_STATUS: Record<string, string> = {
 
 /* An event's public page (WebEvent of the design system): night hero with the arched poster, both calendars in
    Persian, the time in the venue's own timezone, the date status in words, details, performers, venue and organizer;
-   the side panel holds the organizer's own prices (shown as entered) and ticket links. Native ticketing is Phase 7. */
+   the side panel holds the native ticket box when the organizer sells here (Phase 7), otherwise the organizer's own
+   prices (shown as entered); external ticket links either way. */
 export default async function EventPage({ params }: { params: Params }) {
   const { locale: l, slug } = await params;
   const locale: Locale = isLocale(l) ? l : "en";
@@ -348,35 +350,34 @@ export default async function EventPage({ params }: { params: Params }) {
         <aside className="hk-event-side" aria-labelledby="ev-tickets">
           <div className="hk-row" style={{ justifyContent: "space-between" }}>
             <h2 id="ev-tickets">{t("event.tickets")}</h2>
-            {e.prices[0] ? <span className="hk-small hk-muted">{t("event.pricesIn", { currency: e.prices[0].currency })}</span> : null}
+            {e.prices[0] && !e.ticketing?.native ? <span className="hk-small hk-muted">{t("event.pricesIn", { currency: e.prices[0].currency })}</span> : null}
           </div>
-          {e.is_free ? (
-            <TicketTier name={t("event.free")} desc={t("event.freeDesc")} price={t("event.free")} />
-          ) : e.prices.length ? (
-            <div className="hk-tier-list">
-              {e.prices.map((p) => (
-                <TicketTier
-                  key={p.id}
-                  name={pick(locale, p.label_en, p.label_fa).text || t("event.ticket")}
-                  desc={pick(locale, p.note_en, p.note_fa).text || undefined}
-                  price={formatMoney(p.amount, p.currency, locale, p.minor_units)}
-                />
-              ))}
-              <span className="hk-small hk-muted">{t("event.pricesByOrganizer")}</span>
-            </div>
+          {e.ticketing?.native ? (
+            <EventTicketBox eventId={e.id} />
           ) : (
-            <span className="hk-small hk-muted">{t("event.noPrices")}</span>
+            <>
+              {e.is_free ? (
+                <TicketTier name={t("event.free")} desc={t("event.freeDesc")} price={t("event.free")} />
+              ) : e.prices.length ? (
+                <div className="hk-tier-list">
+                  {e.prices.map((p) => (
+                    <TicketTier
+                      key={p.id}
+                      name={pick(locale, p.label_en, p.label_fa).text || t("event.ticket")}
+                      desc={pick(locale, p.note_en, p.note_fa).text || undefined}
+                      price={formatMoney(p.amount, p.currency, locale, p.minor_units)}
+                    />
+                  ))}
+                  <span className="hk-small hk-muted">{t("event.pricesByOrganizer")}</span>
+                </div>
+              ) : (
+                <span className="hk-small hk-muted">{t("event.noPrices")}</span>
+              )}
+            </>
           )}
           {past || status === "cancelled" ? null : e.ticket_links.length ? (
             <TicketLinks id={e.id} links={e.ticket_links} />
           ) : null}
-          <div className="hk-event-banner">
-            <Icon name="ticket" />
-            <div>
-              <b>{t("event.nativeTicketing")}</b>
-              <Badge tone="neutral">{t("home.soon")}</Badge>
-            </div>
-          </div>
           {policy.text ? (
             <details>
               <summary className="hk-small">{t("event.cancellationPolicy")}</summary>

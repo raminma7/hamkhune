@@ -1137,7 +1137,7 @@ async def open_request(
     from app.services import events as ev  # noqa: PLC0415
 
     out = await ev.tell_members(
-        db, e.organizer_id, "ticket.request_opened", link=ev.event_link(e.id, "tickets"), event=e.title, order=order.number
+        db, e.organizer_id, "ticket.request_opened", link=ev.event_link(e.id, "attendees"), event=e.title, order=order.number
     )
     return req, out
 

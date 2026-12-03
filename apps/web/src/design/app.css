@@ -593,3 +593,33 @@ a.hk-collection-band:hover h3 { text-decoration: underline; text-underline-offse
   .hk-invoice { border: 0; padding: 0; max-width: none; }
   body { background: none; }
 }
+
+/* Phase 7: native ticketing, built from the tokens and the design system's tier, stepper and ticket. */
+.hk-ticketbox { display: flex; flex-direction: column; gap: 14px; }
+.hk-ticketbox .hk-tier { flex-wrap: wrap; }
+.hk-tier-note { display: block; font-size: 13px; color: var(--ink-muted); }
+.hk-breakdown { font-size: 15px; }
+.hk-breakdown dd { text-align: end; }
+.hk-qr { display: block; background: #fff; border-radius: var(--radius-sm); max-width: 100%; height: auto; }
+.hk-ticket-bottom .hk-qr { flex: none; padding: 6px; }
+.hk-ticket-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 20px; justify-items: center; }
+.hk-ticket-wrap { inline-size: 100%; max-inline-size: 340px; }
+.hk-ticket-wrap .hk-ticket-code .hk-badge { margin-block-start: 6px; align-self: flex-start; }
+.hk-ticket-print { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.hk-ticket-print .hk-kv { text-align: start; inline-size: min(420px, 100%); }
+.hk-scanner { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; border-radius: var(--radius-lg); background: var(--surface-sunken); }
+.hk-scanner video { display: none; inline-size: 100%; max-inline-size: 420px; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-md); background: var(--night); }
+.hk-scanner[data-on] video { display: block; }
+.hk-scan-result { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: var(--radius-lg); border: 2px solid var(--line-strong); background: var(--surface); font-size: 17px; }
+.hk-scan-result[data-result="ok"] { border-color: var(--firuzeh); background: var(--firuzeh-soft); }
+.hk-scan-result[data-result="duplicate"] { border-color: var(--zafaran); background: var(--zafaran-soft); }
+.hk-scan-result[data-result="invalid"], .hk-scan-result[data-result="wrong_event"], .hk-scan-result[data-result="canceled"] { border-color: var(--danger); background: var(--danger-soft); }
+.hk-scan-result .hk-icon { flex: none; }
+@media (max-width: 560px) {
+  .hk-breakdown { grid-template-columns: minmax(0, 1fr) max-content; }
+}
+@media print {
+  .hk-ticket { filter: none; break-inside: avoid; }
+  .hk-ticket-list { display: block; }
+  .hk-ticket-list > * { margin-block-end: 24px; break-inside: avoid; }
+}

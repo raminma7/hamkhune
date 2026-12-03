@@ -43,6 +43,7 @@ const ACTION_GROUPS = [
   "organizer.",
   "event.",
   "events.",
+  "ticketing.",
 ];
 
 function AuditLog() {

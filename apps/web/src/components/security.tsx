@@ -105,7 +105,7 @@ export function MaskedValue({
   target,
 }: {
   value: string | null | undefined;
-  target?: { type: "user" | "audit" | "verification" | "email_log"; id: string; field: "email" | "ip" | "phone" | "to" };
+  target?: { type: "user" | "audit" | "verification" | "email_log" | "invoice" | "ticket_order" | "ticket"; id: string; field: "email" | "ip" | "phone" | "to" | "name" };
 }) {
   const { t } = useI18n();
   const { can } = useSession();

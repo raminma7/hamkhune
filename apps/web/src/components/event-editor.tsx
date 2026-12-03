@@ -23,6 +23,7 @@ import { Alert, ConfirmDialog, Loading } from "./states";
 import { ArchImage, Badge, Button, ButtonLink, Chip, Field, Icon, StatCard } from "./ui";
 import { useReasonText } from "./moderation";
 import { AppealButton } from "./appeals";
+import { AttendeesTab, CheckInTab, SellingTab } from "./ticketing-organizer";
 
 /* The event editor. Times are typed as the venue's local wall-clock time (date with the Persian or Gregorian date
    picker, plus a time); the server stores them with the city's timezone. Once an event has been public its date only
@@ -897,7 +898,7 @@ function Promotion({ e }: { e: OwnedEvent }) {
 
 /* ---------- the frame ---------- */
 
-export const EVENT_TABS = ["details", "schedule", "venue", "performers", "tickets", "media", "collections", "stats", "promotion"] as const;
+export const EVENT_TABS = ["details", "schedule", "venue", "performers", "tickets", "selling", "attendees", "checkin", "media", "collections", "stats", "promotion"] as const;
 export type EventTab = (typeof EVENT_TABS)[number];
 const TAB_ICON: Record<EventTab, Parameters<typeof Icon>[0]["name"]> = {
   details: "edit",
@@ -905,6 +906,9 @@ const TAB_ICON: Record<EventTab, Parameters<typeof Icon>[0]["name"]> = {
   venue: "pin",
   performers: "music",
   tickets: "ticket",
+  selling: "chart",
+  attendees: "user",
+  checkin: "qr",
   media: "sparkle",
   collections: "star",
   stats: "chart",
@@ -998,6 +1002,9 @@ export function EventEditor({ id, tab }: { id: string; tab: EventTab }) {
       {tab === "venue" ? <Venue {...ctx} /> : null}
       {tab === "performers" ? <Performers {...ctx} /> : null}
       {tab === "tickets" ? <Tickets {...ctx} /> : null}
+      {tab === "selling" ? <SellingTab e={e} /> : null}
+      {tab === "attendees" ? <AttendeesTab e={e} /> : null}
+      {tab === "checkin" ? <CheckInTab e={e} /> : null}
       {tab === "media" ? <MediaTab {...ctx} /> : null}
       {tab === "collections" ? <Collections {...ctx} /> : null}
       {tab === "stats" ? <Stats {...ctx} /> : null}
