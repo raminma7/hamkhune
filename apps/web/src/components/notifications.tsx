@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "@/i18n/client";
-import { formatEventDate, formatEventTime } from "@/i18n/format";
+import { formatDate, formatEventDate, formatEventTime } from "@/i18n/format";
 import { api, type AppNotification } from "@/lib/api";
 
 import { Icon } from "./ui";
@@ -19,6 +19,11 @@ export function useNotificationText() {
     const own = p.reason_labels as { en?: string; fa?: string } | undefined;
     if (own && (own.en || own.fa)) return (locale === "fa" ? own.fa || own.en : own.en || own.fa) ?? "";
     return typeof p.reason === "string" ? reasonText(p.reason) : "";
+  };
+  const textOf = (v: unknown): string => {
+    if (typeof v === "string") return v;
+    const o = v as { en?: string; fa?: string } | null | undefined;
+    return (locale === "fa" ? o?.fa || o?.en : o?.en || o?.fa) ?? "";
   };
   return (n: AppNotification): { title: string; body: string } => {
     const p = n.params ?? {};
@@ -39,6 +44,12 @@ export function useNotificationText() {
       decision: p.decision ? t(`notification.decision.${p.decision}`) : "",
       outcome: typeof p.outcome === "string" ? t(`appeals.outcome.${p.outcome}`) : "",
       subject: typeof p.type === "string" ? t(`appeals.subject.${p.type}`) : "",
+      // Billing (Phase 6): amounts come formatted in both languages, dates as ISO, plan names in both languages.
+      amount: textOf(p.amount),
+      date: typeof p.date === "string" ? formatDate(p.date, locale) : "",
+      grace_until: typeof p.grace_until === "string" ? formatDate(p.grace_until, locale) : "",
+      plan: (locale === "fa" ? p.plan_fa : p.plan_en) ?? p.plan ?? "",
+      placement: typeof p.placement === "string" ? t(`promo.placement.${p.placement}`) : "",
     });
     let body = t(`notification.${n.kind}.body`, params);
     if (p.note) body += `\n${t("notification.note", { note: p.note })}`;

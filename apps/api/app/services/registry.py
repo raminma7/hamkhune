@@ -3,8 +3,9 @@
 Both are registries in code, so the server knows each key's type, default and limits; administrators change the
 stored values. The web app holds every key's name in both languages (`setting.<key>`, `feature.<key>`).
 
-Paid features (memberships, advertising, ticketing, event promotion) can't be switched on until the commercial
-configuration of Phase 6 exists: `commercial_ready()` says so, and today it always answers no.
+Paid features (memberships, advertising, event promotion, ticketing) can't be switched on until their commercial
+configuration exists: `commercial_ready()` answers yes only when a payment provider is configured and at least one
+enabled offer with an enabled price exists for the feature (Phase 6). Native ticketing waits for Phase 7.
 """
 
 import re
@@ -77,6 +78,22 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("trust.rejection_threshold", "int", 5, "trust", min=2, max=1000),
     Setting("trust.rate_factor", "int", 4, "trust", min=1, max=20),
     Setting("trust.retention_days", "int", 30, "trust", min=1, max=365),
+    # Billing (Phase 6). Operational rules only: prices, plans and offers are rows administrators create.
+    # Days a business keeps its paid plan after a renewal payment fails (the provider retries meanwhile).
+    Setting("billing.grace_days", "int", 7, "billing", min=0, max=60),
+    # Days before a renewal (and before a trial ends) that the owner is told.
+    Setting("billing.renewal_notice_days", "int", 7, "billing", min=1, max=60),
+    # Minutes a promotion slot stays held while its checkout is open.
+    Setting("billing.slot_hold_minutes", "int", 30, "billing", min=5, max=240),
+    # Failed payments of one account (within trust.window_hours) that raise a suspicious-activity signal.
+    Setting("billing.failure_threshold", "int", 3, "billing", min=1, max=100),
+    # The seller on invoices.
+    Setting("billing.seller_name", "text", "", "billing", max_length=150),
+    Setting("billing.seller_address", "text", "", "billing", max_length=500),
+    Setting("billing.seller_tax_id", "text", "", "billing", max_length=60),
+    Setting("billing.seller_email", "email", "", "billing"),
+    # Invoice numbers are <prefix>-<year>-<sequence>; letters, digits and dashes.
+    Setting("billing.invoice_prefix", "text", "INV", "billing", max_length=12),
 )
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 
@@ -100,10 +117,13 @@ FEATURES: tuple[Feature, ...] = (
 FEATURES_BY_KEY = {f.key: f for f in FEATURES}
 
 
-def commercial_ready(key: str) -> bool:
-    """Whether a paid feature has its commercial configuration (prices, payment provider). Phase 6 implements this;
-    until then nothing paid can be switched on."""
-    return False
+async def commercial_ready(db: AsyncSession, key: str) -> bool:
+    """Whether a paid feature has its commercial configuration: a configured payment provider and at least one enabled
+    offer with an enabled price (a paid plan for memberships; a package, in an enabled placement, for advertising and
+    event promotion). Native ticketing is Phase 7."""
+    from app.services import billing  # noqa: PLC0415 - billing imports this module
+
+    return await billing.ready(db, key)
 
 
 def clean_value(setting: Setting, value: object) -> object:
@@ -130,6 +150,8 @@ def clean_value(setting: Setting, value: object) -> object:
     if setting.type == "email" and v and not EMAIL.match(v):
         raise bad()
     if setting.type == "url" and v and not URL.match(v):
+        raise bad()
+    if setting.key == "billing.invoice_prefix" and not re.fullmatch(r"[A-Z0-9][A-Z0-9-]{0,11}", v):
         raise bad()
     return v
 
@@ -164,7 +186,7 @@ async def is_enabled(db: AsyncSession, key: str, country: str | None = None) -> 
     row = await db.get(FeatureFlag, key)
     if row is None or not row.enabled:
         return False
-    if feature.paid and not commercial_ready(key):
+    if feature.paid and not await commercial_ready(db, key):
         return False
     if country and row.country_codes:
         return country.upper() in row.country_codes

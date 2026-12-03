@@ -1,5 +1,27 @@
 from app.models.audit import AuditLog
 from app.models.base import Base
+from app.models.billing import (
+    BillingCustomer,
+    Campaign,
+    CampaignStatDay,
+    DiscountCode,
+    DiscountRedemption,
+    Dispute,
+    Invoice,
+    InvoiceCounter,
+    PackagePrice,
+    Payment,
+    PlacementSetting,
+    Plan,
+    PlanPrice,
+    PromotionCredit,
+    PromotionPackage,
+    ReconciliationIssue,
+    Refund,
+    Subscription,
+    TaxRate,
+    WebhookEvent,
+)
 from app.models.config import FeatureFlag, PlatformSetting
 from app.models.directory import (
     Business,
@@ -61,6 +83,26 @@ from app.models.trust import (
 from app.models.user import EmailToken, Session, User
 
 __all__ = [
+    "BillingCustomer",
+    "Campaign",
+    "CampaignStatDay",
+    "DiscountCode",
+    "DiscountRedemption",
+    "Dispute",
+    "Invoice",
+    "InvoiceCounter",
+    "PackagePrice",
+    "Payment",
+    "PlacementSetting",
+    "Plan",
+    "PlanPrice",
+    "PromotionCredit",
+    "PromotionPackage",
+    "ReconciliationIssue",
+    "Refund",
+    "Subscription",
+    "TaxRate",
+    "WebhookEvent",
     "Appeal",
     "ContentFingerprint",
     "LoginCode",

@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { signInAdmin, signUp, tag, unique } from "./helpers";
 
-/* Phase 4 screens in Persian and English, Rooz and Shab, at desktop and phone width: none may scroll sideways. With
+/* Phase 4 and Phase 6 screens in Persian and English, Rooz and Shab, at desktop and phone width: none may scroll sideways. With
    HK_SCREENSHOTS=<folder> the screens are also saved there for a person to look at. Test data only. */
 
 const OUT = process.env.HK_SCREENSHOTS;
@@ -123,4 +123,127 @@ test("event screens fit phones and desktops in both directions and both themes",
   await expect(o.locator(".hk-dp-pop")).toBeVisible();
   if (OUT) await o.screenshot({ path: `${OUT}/datepicker-fa-390.png` });
   await ctx.close();
+});
+
+test("commerce screens fit phones and desktops in both directions and both themes", async ({ page, browser }) => {
+  test.setTimeout(300_000);
+  await signInAdmin(page);
+  const t = tag();
+  const made = { plan: "", pkg: "" };
+  try {
+    await api(page, "put", "/api/admin/features/directory", { enabled: true });
+    const countries = (await (await page.request.get("/api/admin/geo/countries?q=XF")).json()).items as { id: string; code: string }[];
+    const country = countries.find((c) => c.code === "XF")?.id ?? (await api(page, "post", "/api/admin/geo/countries", { code: "XF", name_en: "Dirland", name_fa: "سرزمین راهنما", enabled: true })).id;
+    await page.request.post("/api/admin/timezones", { data: { name: TZ }, headers: origin(page) });
+    const city = await api(page, "post", `/api/admin/geo/countries/${country}/cities`, { slug: `bazar-${t}`, name_en: `Bazar ${t}`, name_fa: `بازار ${t}`, latitude: 44.6, longitude: -63.6, timezone: TZ });
+    const cat = await api(page, "post", "/api/admin/directory/categories", { key: `bakery-${t}`, name_en: `Bakeries ${t}`, name_fa: `نانوایی ${t}` });
+    await page.request.post("/api/admin/currencies", { data: { code: "XHS", name_en: "Test currency", name_fa: "ارز آزمایشی", minor_units: 2, enabled: true }, headers: origin(page) });
+    const cur = ((await (await page.request.get("/api/admin/currencies")).json()) as { id: string; code: string }[]).find((c) => c.code === "XHS")!;
+    await page.request.patch(`/api/admin/currencies/${cur.id}`, { data: { enabled: true }, headers: origin(page) });
+    // Test offers only: a plan with a monthly and a yearly test price, a home-page package with a test price.
+    const plan = await api(page, "post", "/api/admin/billing/plans", {
+      key: `screens-${t}`,
+      name_en: `Growth ${t}`,
+      name_fa: `رشد ${t}`,
+      description_en: "More photos and longer statistics for a growing business.",
+      description_fa: "عکس بیشتر و آمار طولانی‌تر برای کسب‌وکاری که داره رشد می‌کنه.",
+      tier: 1,
+      enabled: true,
+      limits: { gallery_max: 30, stats_days_max: 365 },
+      benefits: [{ en: "A plan badge on the page", fa: "نشان اشتراک روی صفحه" }],
+      promotion_credits: { home: 7 },
+    });
+    made.plan = plan.id;
+    await api(page, "post", `/api/admin/billing/plans/${plan.id}/prices`, { interval: "month", currency_id: cur.id, amount_minor: 1250, enabled: true });
+    await api(page, "post", `/api/admin/billing/plans/${plan.id}/prices`, { interval: "year", currency_id: cur.id, amount_minor: 12500, enabled: true });
+    await api(page, "put", "/api/admin/billing/placements/home", { enabled: true, max_live: 3, priority: 0 });
+    const pkg = await api(page, "post", "/api/admin/billing/packages", { placement: "home", subject: "business", name_en: `Showcase ${t}`, name_fa: `ویترین ${t}`, duration_days: 7, enabled: true });
+    made.pkg = pkg.id;
+    await api(page, "post", `/api/admin/billing/packages/${pkg.id}/prices`, { currency_id: cur.id, amount_minor: 2000, enabled: true });
+    await api(page, "put", "/api/admin/features/memberships", { enabled: true });
+    await api(page, "put", "/api/admin/features/advertising", { enabled: true });
+
+    // An owner with a paid plan (through the test checkout) and an invoice.
+    const ctx = await browser.newContext({ locale: "en-GB" });
+    const o = await ctx.newPage();
+    await signUp(o, "en", unique("commerce"), "Commerce");
+    const b = await api(o, "post", "/api/me/businesses", {
+      name: `Nan-e Barbari Bakery and Cafe ${t}`,
+      description_en: "Fresh bread every morning.",
+      description_fa: "نون تازه هر صبح.",
+      languages: ["fa", "en"],
+      location: { city_id: city.id, address: "1 Test St" },
+      category_ids: [cat.id],
+    });
+    const sub = await api(o, "post", `/api/me/businesses/${b.id}/submit`);
+    if (sub.status === "pending") await api(page, "post", `/api/admin/moderation/business/${b.id}/transition`, { status: "published" });
+    const m = (await (await o.request.get(`/api/me/businesses/${b.id}/membership`)).json()) as { offers: { id: string; prices: { id: string; interval: string }[] }[] };
+    const price = m.offers.find((p) => p.id === plan.id)!.prices.find((p) => p.interval === "month")!;
+    const out = await api(o, "post", `/api/me/businesses/${b.id}/membership/checkout`, { price_id: price.id });
+    await o.request.post(`${new URL(out.checkout_url).pathname}/pay`, { headers: origin(o), maxRedirects: 0 });
+    let invoice = "";
+    await expect
+      .poll(async () => {
+        const items = ((await (await o.request.get("/api/me/billing/payments")).json()) as { items: { invoice_id: string | null }[] }).items;
+        invoice = items.find((x) => x.invoice_id)?.invoice_id ?? "";
+        return invoice;
+      })
+      .toBeTruthy();
+
+    const ownerScreens: [string, string][] = [
+      ["membership", `/account/businesses/${b.id}/membership`],
+      ["promotion", `/account/businesses/${b.id}/promotion`],
+      ["billing", "/account/billing"],
+      ["invoice", `/account/billing/invoices/${invoice}`],
+    ];
+    const adminScreens: [string, string][] = [
+      ["admin-commerce", "/admin/billing"],
+      ["admin-plans", "/admin/billing/plans"],
+      ["admin-promotions", "/admin/billing/promotions"],
+      ["admin-subscriptions", "/admin/billing/subscriptions"],
+      ["admin-payments", "/admin/billing/payments"],
+      ["admin-discounts", "/admin/billing/discounts"],
+      ["admin-tax", "/admin/billing/tax"],
+      ["admin-disputes", "/admin/billing/disputes"],
+      ["admin-campaigns", "/admin/billing/campaigns"],
+    ];
+    if (OUT) mkdirSync(OUT, { recursive: true });
+    for (const [who, screens] of [
+      [o, ownerScreens],
+      [page, adminScreens],
+    ] as const) {
+      for (const locale of ["fa", "en"] as const) {
+        for (const theme of ["light", "dark"] as const) {
+          for (const width of [1280, 390]) {
+            await who.setViewportSize({ width, height: 900 });
+            await who.addInitScript((th) => localStorage.setItem("hk_theme", th), theme);
+            for (const [name, path] of screens) {
+              await who.goto(`/${locale}${path}`);
+              await expect(who.locator("main, #main").first()).toBeVisible();
+              await who.waitForLoadState("networkidle");
+              await expect(who.locator(".hk-skel").first()).toHaveCount(0);
+              const overflow = await who.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+              expect(overflow, `${locale} ${theme} ${width} ${name} scrolls sideways by ${overflow}px`).toBeLessThanOrEqual(0);
+              if (OUT) await who.screenshot({ path: `${OUT}/${name}-${locale}-${theme}-${width}.png`, fullPage: true });
+            }
+          }
+        }
+      }
+    }
+    // The checkout dialog (amounts first) in Persian on a phone.
+    await o.setViewportSize({ width: 390, height: 900 });
+    await o.goto(`/fa/account/businesses/${b.id}/promotion`);
+    await o.locator("section.hk-plan", { hasText: `ویترین ${t}` }).getByRole("button", { name: "خرید" }).click();
+    await expect(o.getByRole("dialog").getByLabel("تاریخ شروع")).toBeVisible();
+    await o.getByRole("dialog").getByRole("button", { name: "بعدی" }).click();
+    await expect(o.getByRole("dialog").getByText("جمع کل")).toBeVisible();
+    if (OUT) await o.screenshot({ path: `${OUT}/checkout-fa-390.png` });
+    await ctx.close();
+  } finally {
+    // Paid features and the test offers off again for the other specs.
+    await page.request.put("/api/admin/features/memberships", { data: { enabled: false }, headers: origin(page) });
+    await page.request.put("/api/admin/features/advertising", { data: { enabled: false }, headers: origin(page) });
+    if (made.plan) await page.request.patch(`/api/admin/billing/plans/${made.plan}`, { data: { enabled: false }, headers: origin(page) });
+    if (made.pkg) await page.request.patch(`/api/admin/billing/packages/${made.pkg}`, { data: { enabled: false }, headers: origin(page) });
+  }
 });

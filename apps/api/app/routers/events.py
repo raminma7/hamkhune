@@ -283,8 +283,8 @@ async def event_out(db, e: Event, *, public_only: bool) -> dict:
             {"id": c.id, "slug": c.slug, "name_en": c.name_en, "name_fa": c.name_fa} for c, _ in cols if ev.collection_visible(c)
         ],
         "saves": saves or 0,
-        "promotion": ev.promotion_state(e),
-        "ticketing": ev.ticketing_state(e),
+        "promotion": await ev.promotion_state(db, e),
+        "ticketing": await ev.ticketing_state(db, e),
         "first_published_at": e.first_published_at,
         "created_at": e.created_at,
         "updated_at": e.updated_at,

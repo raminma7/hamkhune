@@ -90,12 +90,12 @@ async def put_settings(body: SettingsIn, request: Request, db: Db, p: Principal 
 # ---------- features ----------
 
 
-def _feature_out(key: str, row: FeatureFlag | None) -> dict:
+async def _feature_out(db, key: str, row: FeatureFlag | None) -> dict:
     f = FEATURES_BY_KEY[key]
     return {
         "key": key,
         "paid": f.paid,
-        "commercial_ready": (not f.paid) or commercial_ready(key),
+        "commercial_ready": (not f.paid) or await commercial_ready(db, key),
         "enabled": bool(row and row.enabled),
         "country_codes": row.country_codes if row else None,
         "updated_at": row.updated_at if row else None,
@@ -105,7 +105,7 @@ def _feature_out(key: str, row: FeatureFlag | None) -> dict:
 @admin.get("/features")
 async def list_features(db: Db, p: Principal = require("features.manage")):
     rows = {r.key: r for r in (await db.execute(select(FeatureFlag))).scalars()}
-    return [_feature_out(f.key, rows.get(f.key)) for f in FEATURES]
+    return [await _feature_out(db, f.key, rows.get(f.key)) for f in FEATURES]
 
 
 class FeatureIn(BaseModel):
@@ -125,7 +125,7 @@ async def put_feature(
     f = FEATURES_BY_KEY.get(key)
     if f is None:
         raise not_found("Feature")
-    if body.enabled and f.paid and not commercial_ready(key):
+    if body.enabled and f.paid and not await commercial_ready(db, key):
         raise ApiError(409, "commercial_not_configured", "Paid features stay off until their commercial configuration exists.")
     codes = sorted(set(body.country_codes)) if body.country_codes else None
     if codes:
@@ -134,7 +134,7 @@ async def put_feature(
         if missing:
             raise ApiError(422, "unknown_country", "Add these countries in Geography first.", field="country_codes", codes=missing)
     row = await db.get(FeatureFlag, key)
-    before = _feature_out(key, row)
+    before = await _feature_out(db, key, row)
     if row is None:
         row = FeatureFlag(key=key)
         db.add(row)
@@ -151,4 +151,4 @@ async def put_feature(
             country_codes=codes,
         )
     await db.commit()
-    return _feature_out(key, row)
+    return await _feature_out(db, key, row)

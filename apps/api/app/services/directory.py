@@ -148,13 +148,13 @@ async def public_media(db: AsyncSession, media_id: uuid.UUID | None) -> Media | 
     return m if m is not None and m.status == "published" and m.visibility == "public" and m.kind == "image" else None
 
 
-def membership(b: Business) -> dict:
-    """The Phase 6 hook: the business's plan. Only the free plan exists until paid plans are configured; verification
-    and every free listing feature never depend on it."""
+async def membership(db: AsyncSession, b: Business) -> dict:
+    """The business's plan (Phase 6). Paid plans exist only once configured; verification and every free listing
+    feature never depend on it. The dashboard's Plan tab gets the full detail from `billing.membership`."""
     return {
         "plan": b.plan,
-        "paid_available": commercial_ready("memberships"),
-        "promotion_available": commercial_ready("advertising"),
+        "paid_available": await commercial_ready(db, "memberships"),
+        "promotion_available": await commercial_ready(db, "advertising"),
     }
 
 

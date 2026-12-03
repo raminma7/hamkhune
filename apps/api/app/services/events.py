@@ -338,14 +338,14 @@ async def event_public(db: AsyncSession, e: Event, o: Organizer | None = None) -
     return organizer_public(o) and await public_city(db, e.city_id) is not None
 
 
-def promotion_state(e: Event) -> dict:
-    """Phase 6 hook: paid promotion of an event. Nothing to buy until the commercial configuration exists."""
-    return {"promotion": e.promotion, "available": commercial_ready("event_promotion")}
+async def promotion_state(db: AsyncSession, e: Event) -> dict:
+    """Paid promotion of an event (Phase 6): available once a provider and an enabled, priced event package exist."""
+    return {"promotion": e.promotion, "available": await commercial_ready(db, "event_promotion")}
 
 
-def ticketing_state(e: Event) -> dict:
+async def ticketing_state(db: AsyncSession, e: Event) -> dict:
     """Phase 7 hook: native ticketing. Organizers use external ticket links until it exists."""
-    return {"native": e.native_ticketing, "available": commercial_ready("ticketing")}
+    return {"native": e.native_ticketing, "available": await commercial_ready(db, "ticketing")}
 
 
 # ---------- collections ----------

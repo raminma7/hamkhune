@@ -1,3 +1,4 @@
+import { minorToMajor } from "@/lib/money";
 import { type Locale } from "./config";
 import { intlTag } from "./translate";
 
@@ -127,4 +128,9 @@ export function formatMoney(amount: string, currency: string, locale: Locale, mi
   } catch {
     return `${formatNumber(n, locale)} ${currency}`;
   }
+}
+
+/** An amount stored in minor units (cents…), exact, in the interface language. */
+export function formatMinor(minor: number, currency: string, locale: Locale, minorUnits = 2): string {
+  return formatMoney(minorToMajor(minor, minorUnits), currency, locale, minorUnits);
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+
+import { promoClick } from "@/lib/promo";
 import { useEffect, useState } from "react";
 
 import { useI18n } from "@/i18n/client";
@@ -99,7 +101,7 @@ export function EventRow({ item }: { item: SearchItem }) {
   const cat = localSubtitle(item, locale);
   const price = priceText(d, locale, t);
   return (
-    <Link href={`/${locale}${item.path}`} className="hk-card hk-event-row hk-result">
+    <Link href={`/${locale}${item.path}`} onClick={() => promoClick(item.campaign_id)} className="hk-card hk-event-row hk-result">
       {item.starts_at ? <DateTile {...dateTileParts(item.starts_at, d.tz, locale)} /> : null}
       <span className="hk-event-row-main">
         <span className="hk-kicker hk-kicker-brand">{cat || t("search.kind.event")}</span>

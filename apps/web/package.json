@@ -11,7 +11,7 @@
     "tokens": "node scripts/build-tokens.mjs",
     "i18n": "node scripts/i18n.mjs",
     "test:e2e": "playwright test --trace off",
-    "test:unit": "node --experimental-strip-types --test tests/jalali.test.mjs tests/lookup.test.mjs"
+    "test:unit": "node --experimental-strip-types --test tests/jalali.test.mjs tests/lookup.test.mjs tests/money.test.mjs"
   },
   "dependencies": {
     "maplibre-gl": "6.17.0",

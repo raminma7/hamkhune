@@ -159,6 +159,8 @@ PLACE_KINDS = ("city", "country")
 # Phase 6 adds sources of paid placements here: async (db, kinds, country_id, city_id) -> [(kind, item_id), ...].
 # Whatever they return is shown only if it also matches the visitor's query and filters.
 SPONSORED_SOURCES: list[Callable[..., Awaitable[list[tuple[str, str]]]]] = []
+# Called with the sponsored or featured items about to be shown (Phase 6 counts impressions and adds campaign ids).
+SHOWN_HOOKS: list[Callable[..., Awaitable[None]]] = []
 
 
 # ---------- keeping the index up to date ----------
@@ -469,13 +471,18 @@ async def sponsored(db: AsyncSession, conds: list[ColumnElement], dist: ColumnEl
         return []
     wanted: list[tuple[str, str]] = []
     for source in SPONSORED_SOURCES:
-        wanted += await source(db, kinds, f.country_id, f.city_id)
+        wanted += await source(db, kinds, f.country_id, f.city_id, filters=f)
     if not wanted:
         return []
     d = SearchDocument
     pairs = or_(*[and_(d.kind == k, d.item_id == i) for k, i in wanted])
-    rows = (await db.execute(select(d, dist).where(*conds, pairs).limit(limit))).all()
-    return [doc_out(r[0], r[1], sponsored=True) for r in rows]
+    rows = (await db.execute(select(d, dist).where(*conds, pairs))).all()
+    order = {p: i for i, p in enumerate(dict.fromkeys(wanted))}
+    rows = sorted(rows, key=lambda r: order.get((r[0].kind, r[0].item_id), len(order)))[:limit]
+    items = [doc_out(r[0], r[1], sponsored=True) for r in rows]
+    for hook in SHOWN_HOOKS:
+        await hook(db, items)
+    return items
 
 
 async def suggest(

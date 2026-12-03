@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+
+import { promoClick } from "@/lib/promo";
 import { useEffect, useId, useState } from "react";
 
 import { useI18n } from "@/i18n/client";
@@ -88,7 +90,7 @@ export function BusinessRow({ item, distance }: { item: SearchItem; distance?: s
   const [weekly, special] = [hours?.weekly ?? NONE_H, hours?.special ?? NONE_S];
   const cat = localSubtitle(item, locale);
   return (
-    <Link href={`/${locale}${item.path}`} className="hk-card hk-bizrow hk-result">
+    <Link href={`/${locale}${item.path}`} onClick={() => promoClick(item.campaign_id)} className="hk-card hk-bizrow hk-result">
       {d.logo ? (
         <ArchImage tone="firuzeh" height={84} src={`/api/media/${d.logo}/file`} alt="" />
       ) : (

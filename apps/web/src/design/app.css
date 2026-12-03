@@ -572,3 +572,24 @@ a.hk-collection-band:hover h3 { text-decoration: underline; text-underline-offse
   .hk-kv dd { margin-block-end: 8px; }
 }
 .hk-fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+/* Phase 6: plans, promotions and invoices (built from the tokens; no plan cards exist in the design system). */
+.hk-price { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hk-plan { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.hk-plan > .hk-btn { align-self: flex-start; }
+.hk-plan-features { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--ink); }
+.hk-invoice { display: flex; flex-direction: column; gap: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 28px; max-width: 860px; }
+.hk-invoice h1 { margin: 0 0 12px; font-size: 26px; }
+.hk-invoice-head { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.hk-invoice-party { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.hk-invoice-address { white-space: pre-line; }
+.hk-invoice-totals { margin-inline-start: auto; min-width: min(320px, 100%); }
+.hk-invoice-totals dd { text-align: end; }
+@media (max-width: 560px) {
+  .hk-invoice { padding: 18px; }
+}
+@media print {
+  .hk-topbar, .hk-side, .hk-side-toggle, .hk-footer, .hk-no-print { display: none !important; }
+  .hk-invoice { border: 0; padding: 0; max-width: none; }
+  body { background: none; }
+}

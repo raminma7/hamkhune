@@ -52,9 +52,9 @@ from app.routers.directory import (
     summary_out,
 )
 from app.schemas import _clean_name
+from app.services import billing, search, trust
 from app.services import directory as d
 from app.services import moderation as mod
-from app.services import search, trust
 from app.services.audit import audit
 from app.services.notifications import Outgoing, notify, send_outgoing
 from app.services.registry import get_setting, require_feature
@@ -295,6 +295,7 @@ async def _add_location(db, b: Business, body: LocationIn) -> BusinessLocation:
     count = await db.scalar(select(func.count(BusinessLocation.id)).where(BusinessLocation.business_id == b.id))
     if (count or 0) >= MAX_LOCATIONS:
         raise ApiError(422, "too_many", "This business has the most locations allowed.", max=MAX_LOCATIONS)
+    await billing.check_growth(db, b.id, "locations_max", (count or 0) + 1, count or 0)
     primary = body.is_primary or not count
     if primary:
         for x in (await db.execute(select(BusinessLocation).where(BusinessLocation.business_id == b.id))).scalars():
@@ -518,6 +519,8 @@ async def put_categories(business_id: uuid.UUID, body: IdsIn, request: Request, 
 @router.put("/businesses/{business_id}/services")
 async def put_services(business_id: uuid.UUID, body: ServicesIn, request: Request, db: Db, p: Principal = require()):
     b, role = await d.managed(db, business_id, p)
+    old = await db.scalar(select(func.count()).select_from(BusinessService).where(BusinessService.business_id == b.id))
+    await billing.check_growth(db, b.id, "services_max", len(body.items), old or 0)
     await db.execute(delete(BusinessService).where(BusinessService.business_id == b.id))
     for i, s in enumerate(body.items):
         db.add(BusinessService(business_id=b.id, sort_order=i, **{k: v.strip() for k, v in s.model_dump().items()}))
@@ -647,6 +650,8 @@ async def put_media(business_id: uuid.UUID, body: MediaIn, request: Request, db:
     gallery = list(dict.fromkeys(body.gallery))
     if len(gallery) > limit:
         raise ApiError(422, "too_many", "The gallery is full.", field="gallery", max=limit)
+    old = await db.scalar(select(func.count()).select_from(BusinessMedia).where(BusinessMedia.business_id == b.id))
+    await billing.check_growth(db, b.id, "gallery_max", len(gallery), old or 0)
     for mid in [x for x in (body.logo_id, body.cover_id) if x] + gallery:
         await _media_ok(db, b, mid, p)
     b.logo_id, b.cover_id = body.logo_id, body.cover_id
@@ -923,6 +928,8 @@ async def create_offer(business_id: uuid.UUID, body: OfferIn, request: Request, 
     b, _ = await d.managed(db, business_id, p)
     if body.ends_at <= utcnow():
         raise ApiError(422, "invalid_input", "The offer has already ended.", field="ends_at")
+    active = len(await d.active_offers(db, b.id))
+    await billing.check_growth(db, b.id, "offers_active_max", active + 1, active)
     o = Offer(business_id=b.id, owner_id=p.user.id, status="published", starts_at=body.starts_at, ends_at=body.ends_at)
     _apply_offer(o, body)
     db.add(o)
@@ -1037,7 +1044,10 @@ async def request_verification(business_id: uuid.UUID, body: VerifyIn, request: 
 @router.get("/businesses/{business_id}/stats")
 async def business_stats(business_id: uuid.UUID, db: Db, p: Principal = require(), days: Annotated[int, Query(ge=7, le=365)] = 30):
     b, _ = await d.managed(db, business_id, p)
-    return await stats(db, b.id, days) | {"rating": await d.rating(db, b.id)}
+    allowed = await billing.limit(db, b.id, "stats_days_max")
+    if allowed is not None:
+        days = max(1, min(days, allowed))
+    return await stats(db, b.id, days) | {"rating": await d.rating(db, b.id), "days": days, "days_max": allowed}
 
 
 # ---------- administrators: unclaimed listings ----------

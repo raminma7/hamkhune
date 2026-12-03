@@ -10,6 +10,7 @@ os.environ["HK_ADMIN_EMAIL"] = "root@example.org"
 os.environ["HK_ADMIN_PASSWORD"] = "Admin-pass-123"
 os.environ["HK_MEDIA_ROOT"] = tempfile.mkdtemp(prefix="hk-media-")
 os.environ["HK_RL_UPLOAD"] = "1000/60"
+os.environ["HK_PAYMENT_BACKEND"] = "fake"
 
 import re  # noqa: E402
 
@@ -24,6 +25,7 @@ from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
 from app.seed import seed  # noqa: E402
 from app.services import email as mail  # noqa: E402
+from app.services.payments import FakeProvider  # noqa: E402
 
 PASSWORD = "Correct-horse-42"
 ADMIN = ("root@example.org", "Admin-pass-123")
@@ -44,6 +46,7 @@ async def database():
 async def clean(database):
     ratelimit.set_redis(fakeredis.FakeAsyncRedis(decode_responses=True))
     mail.OUTBOX.clear()
+    FakeProvider.reset()
     yield
     async with engine.begin() as conn:
         await conn.execute(
@@ -51,7 +54,10 @@ async def clean(database):
                 "TRUNCATE audit_log, email_tokens, sessions, user_roles, users, email_log, moderation_events, "
                 "search_documents, homepage_cities, homepage_sections, business_categories, event_categories, event_collections, "
                 "cities, regions, countries, currencies, timezones, platform_settings, feature_flags, "
-                "moderation_reasons, moderation_rules, translation_overrides, risk_signals, network_events, content_fingerprints CASCADE"
+                "moderation_reasons, moderation_rules, translation_overrides, risk_signals, network_events, content_fingerprints, "
+                "plans, plan_prices, subscriptions, billing_customers, placement_settings, promotion_packages, package_prices, "
+                "campaigns, campaign_stats_daily, promotion_credits, discount_codes, discount_redemptions, tax_rates, payments, "
+                "refunds, disputes, invoices, invoice_counters, webhook_events, reconciliation_issues CASCADE"
             )
         )
         await conn.execute(text("DELETE FROM roles WHERE NOT is_system"))

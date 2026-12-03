@@ -297,9 +297,10 @@ test("English: saving needs an account; followers and savers are told; cancel, r
   expect(o.url()).not.toContain(e.id);
   await expect(o.getByText("Draft").first()).toBeVisible();
 
-  // Promotion is honest about not being available.
+  // Promotion: events are promoted one by one; native ticketing is honest about not being available.
   await o.goto(`/en/account/organizers/${org.id}/promotion`);
-  await expect(o.getByText("Featured placement for events isn't available yet.", { exact: false })).toBeVisible();
+  await expect(o.getByText("Each event is promoted from its own Promotion tab.", { exact: false })).toBeVisible();
+  await expect(o.getByRole("heading", { name: "Selling tickets on Hamkhuneh" })).toBeVisible();
   await owner.ctx.close();
   await fan.ctx.close();
   await guestCtx.close();
