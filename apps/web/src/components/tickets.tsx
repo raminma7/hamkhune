@@ -17,7 +17,7 @@ import { useData } from "@/lib/use-data";
 
 import { Check, FormDialog, TextArea, useAction } from "./kit";
 import { Alert, Empty, Loading } from "./states";
-import { Badge, Button, ButtonLink, Field, Icon, Stepper, TicketStub, TicketTierPick, type Tone } from "./ui";
+import { Badge, Button, ButtonLink, Field, Icon, SectionHead, Stepper, TicketStub, TicketTierPick, type Tone } from "./ui";
 
 /* ---------- small pieces ---------- */
 
@@ -272,7 +272,7 @@ export function EventTicketBox({ eventId }: { eventId: string }) {
             </ButtonLink>
           ) : (
             <Button block busy={act.busy} disabled={!count || me === undefined} icon="ticket" onClick={() => void getQuote()}>
-              {count ? t("tk.continue", { n: number(count) }) : t("tk.choose")}
+              {count ? t("tk.continue", { count }) : t("tk.choose")}
             </Button>
           )}
           <p className="hk-small hk-muted">{o.refund_policy === "until" ? t("tk.policyUntil", { days: number(o.refund_days ?? 0) }) : t("tk.policyNone")}</p>
@@ -286,7 +286,7 @@ export function EventTicketBox({ eventId }: { eventId: string }) {
 /* ---------- the account: ticket history ---------- */
 
 export function MyTickets() {
-  const { t, locale, number } = useI18n();
+  const { t, locale } = useI18n();
   const data = useData<{ items: TicketOrder[] }>("/me/tickets");
   if (data.error) return <Alert tone="danger">{errorText(data.error, t)}</Alert>;
   if (!data.data) return <Loading rows={3} />;
@@ -309,7 +309,7 @@ export function MyTickets() {
             <span className="hk-small hk-muted">
               {o.event.starts_at ? formatEventDate(o.event.starts_at, o.event.timezone, locale, { weekday: true, year: true }) : t("tk.dateTba")}
               {" · "}
-              {t("tk.ticketCount", { n: number(valid) })}
+              {t("tk.ticketCount", { count: valid })}
             </span>
             <span className="hk-badges">
               <OrderBadge status={o.status} />
@@ -322,12 +322,7 @@ export function MyTickets() {
   };
   return (
     <>
-      <div className="hk-owner-head">
-        <div>
-          <span className="hk-shead-eyebrow">{t("account.title")}</span>
-          <h1 className="hk-shead-title">{t("tk.myTickets")}</h1>
-        </div>
-      </div>
+      <SectionHead as="h1" eyebrow={t("account.title")} title={t("tk.myTickets")} />
       {!items.length ? (
         <Empty title={t("tk.noTickets")}>
           <ButtonLink href={`/${locale}/events`} variant="secondary">
@@ -522,7 +517,7 @@ export function OrderView({ id }: { id: string }) {
               <dt>{t("tk.venue")}</dt>
               <dd>
                 <bdi>{o.event.venue_name}</bdi>
-                {o.event.address ? <span className="hk-cell-sub">{o.event.address}</span> : null}
+                {o.event.address ? <bdi className="hk-cell-sub">{o.event.address}</bdi> : null}
               </dd>
             </>
           ) : null}
@@ -620,7 +615,7 @@ export function TicketPage({ id }: { id: string }) {
               <dt>{t("tk.venue")}</dt>
               <dd>
                 <bdi>{o.event.venue_name}</bdi>
-                {o.event.address ? <span className="hk-cell-sub">{o.event.address}</span> : null}
+                {o.event.address ? <bdi className="hk-cell-sub">{o.event.address}</bdi> : null}
               </dd>
             </>
           ) : null}

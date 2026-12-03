@@ -535,11 +535,13 @@ function PromotionTab({ o }: { o: OwnedOrganizer }) {
       <section className="hk-panel">
         <div className="hk-row">
           <h2>{t("org.nativeTicketing")}</h2>
-          <Badge tone="neutral" dot>
-            {t("home.soon")}
-          </Badge>
         </div>
         <p className="hk-muted">{t("org.nativeTicketingBody")}</p>
+        <div className="hk-row">
+          <ButtonLink variant="secondary" icon="briefcase" href={`/${locale}/account/organizers/${o.id}/payouts`}>
+            {t("org.tab.payouts")}
+          </ButtonLink>
+        </div>
       </section>
     </>
   );

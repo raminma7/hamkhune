@@ -23,7 +23,7 @@ import { Alert, ConfirmDialog, Loading } from "./states";
 import { ArchImage, Badge, Button, ButtonLink, Chip, Field, Icon, StatCard } from "./ui";
 import { useReasonText } from "./moderation";
 import { AppealButton } from "./appeals";
-import { AttendeesTab, CheckInTab, SellingTab } from "./ticketing-organizer";
+import { AttendeesTab, CheckInTab, SellingLink, SellingTab } from "./ticketing-organizer";
 
 /* The event editor. Times are typed as the venue's local wall-clock time (date with the Persian or Gregorian date
    picker, plus a time); the server stores them with the city's timezone. Once an event has been public its date only
@@ -740,11 +740,11 @@ function Tickets({ e, setE }: Ctx) {
       <section className="hk-panel">
         <div className="hk-row">
           <h2>{t("org.nativeTicketing")}</h2>
-          <Badge tone="neutral" dot>
-            {t("home.soon")}
-          </Badge>
         </div>
         <p className="hk-muted">{t("org.nativeTicketingBody")}</p>
+        <div className="hk-row">
+          <SellingLink id={e.id} />
+        </div>
       </section>
     </>
   );

@@ -2,9 +2,9 @@ import { mkdirSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { signInAdmin, signUp, tag, unique } from "./helpers";
+import { lastCode, mailCode, signInAdmin, signUp, tag, unique } from "./helpers";
 
-/* Phase 4 and Phase 6 screens in Persian and English, Rooz and Shab, at desktop and phone width: none may scroll sideways. With
+/* Phase 4, 6 and 7 screens in Persian and English, Rooz and Shab, at desktop and phone width: none may scroll sideways. With
    HK_SCREENSHOTS=<folder> the screens are also saved there for a person to look at. Test data only. */
 
 const OUT = process.env.HK_SCREENSHOTS;
@@ -16,7 +16,7 @@ function origin(page: Page) {
 
 async function api(page: Page, method: "post" | "put", path: string, data: object = {}) {
   const r = await page.request[method](path, { data, headers: origin(page) });
-  expect([200, 201, 204], `${method} ${path}: ${r.status()} ${await r.text()}`).toContain(r.status());
+  expect([200, 201, 202, 204], `${method} ${path}: ${r.status()} ${await r.text()}`).toContain(r.status());
   return r.status() === 204 ? null : r.json();
 }
 
@@ -245,5 +245,139 @@ test("commerce screens fit phones and desktops in both directions and both theme
     await page.request.put("/api/admin/features/advertising", { data: { enabled: false }, headers: origin(page) });
     if (made.plan) await page.request.patch(`/api/admin/billing/plans/${made.plan}`, { data: { enabled: false }, headers: origin(page) });
     if (made.pkg) await page.request.patch(`/api/admin/billing/packages/${made.pkg}`, { data: { enabled: false }, headers: origin(page) });
+  }
+});
+
+test("ticketing screens fit phones and desktops in both directions and both themes", async ({ page, browser }) => {
+  test.setTimeout(300_000);
+  await signInAdmin(page);
+  const t = tag();
+  let rule = "";
+  try {
+    await api(page, "put", "/api/admin/features/events", { enabled: true });
+    await api(page, "put", "/api/admin/settings", { values: { "events.event_pre_approval": false, "events.organizer_pre_approval": false } });
+    await page.request.post("/api/admin/timezones", { data: { name: TZ }, headers: origin(page) });
+    const countries = (await (await page.request.get("/api/admin/geo/countries?q=XF")).json()).items as { id: string; code: string }[];
+    const country = countries.find((c) => c.code === "XF")?.id ?? (await api(page, "post", "/api/admin/geo/countries", { code: "XF", name_en: "Dirland", name_fa: "سرزمین راهنما", enabled: true })).id;
+    const city = await api(page, "post", `/api/admin/geo/countries/${country}/cities`, { slug: `bandar-${t}`, name_en: `Bandar ${t}`, name_fa: `بندر ${t}`, latitude: 44.6, longitude: -63.6, timezone: TZ });
+    const cat = await api(page, "post", "/api/admin/events/categories", { key: `nights-${t}`, name_en: `Nights ${t}`, name_fa: `شب‌ها ${t}`, icon: "music" });
+    await page.request.post("/api/admin/currencies", { data: { code: "XTS", name_en: "Test currency", name_fa: "ارز آزمایشی", minor_units: 2, enabled: true }, headers: origin(page) });
+    const cur = ((await (await page.request.get("/api/admin/currencies")).json()) as { id: string; code: string }[]).find((c) => c.code === "XTS")!;
+    await page.request.patch(`/api/admin/currencies/${cur.id}`, { data: { enabled: true }, headers: origin(page) });
+
+    // An organizer with a verified test payout account and an event selling two test ticket types.
+    const ctx = await browser.newContext({ locale: "en-GB" });
+    const o = await ctx.newPage();
+    const email = unique("tickets");
+    await signUp(o, "en", email, "Tickets");
+    const org = await api(o, "post", "/api/me/organizers", { name: `Kanoon-e Shab ${t}`, name_alt: `کانون شب ${t}`, description_en: "Music nights.", description_fa: "شب‌های موسیقی." });
+    const os = await api(o, "post", `/api/me/organizers/${org.id}/submit`);
+    if (os.status === "pending") await api(page, "post", `/api/admin/moderation/organizer/${org.id}/transition`, { status: "published" });
+    rule = (await api(page, "post", "/api/admin/ticketing/rules", { scope: "organizer", organizer_id: org.id, percent: "8", fixed_minor: 50, currency_id: cur.id, enabled: true })).id;
+    await api(page, "put", "/api/admin/features/ticketing", { enabled: true });
+    const before = await lastCode(o.request, email);
+    await api(o, "post", "/api/auth/mfa/send", { purpose: "step_up" });
+    await api(o, "post", "/api/auth/mfa/verify", { purpose: "step_up", code: await mailCode(o.request, email, before) });
+    const acct = await api(o, "post", `/api/me/organizers/${org.id}/payout-account`, { country: "CA" });
+    await o.request.post(`${new URL(acct.onboarding_url).pathname}/verify`, { headers: origin(o), maxRedirects: 0 });
+    const e = await api(o, "post", `/api/me/organizers/${org.id}/events`, {
+      title: `Shab-e Yalda: a night of music and poetry ${t}`,
+      title_alt: `شب یلدا: شبی با موسیقی و شعر ${t}`,
+      category_id: cat.id,
+      city_id: city.id,
+      starts_local: `${day(20)}T19:30`,
+      ends_local: `${day(20)}T23:00`,
+      venue_name: "Harbourfront Centre Concert Stage",
+      address: "235 Queens Quay West",
+      description_en: "Persian classical music and Hafez readings.",
+      description_fa: "موسیقی اصیل ایرانی و فال حافظ.",
+      capacity: 400,
+    });
+    const es = await api(o, "post", `/api/me/events/${e.id}/submit`);
+    // Published at once, or after a moderator's approval when the platform holds new accounts' content for review.
+    if (es.status === "pending") await api(page, "post", `/api/admin/moderation/event/${e.id}/transition`, { status: "published" });
+    await api(o, "put", `/api/me/events/${e.id}/ticketing`, { currency_id: cur.id, refund_policy: "until", refund_days: 3 });
+    const general = (await api(o, "post", `/api/me/events/${e.id}/ticket-types`, { name_en: "General admission", name_fa: "ورودی عمومی", price_minor: 4500, quantity: 300 })).types.find((x: { name_en: string }) => x.name_en === "General admission");
+    await api(o, "post", `/api/me/events/${e.id}/ticket-types`, { name_en: "Family table for six", name_fa: "میز خانوادگی شش‌نفره", badge: "vip", price_minor: 16000, quantity: 20 });
+    await api(o, "post", `/api/me/events/${e.id}/ticket-discounts`, { code: `YALDA${t}`.slice(0, 20), kind: "percent", percent: "10", enabled: true });
+    await api(o, "put", `/api/me/events/${e.id}/ticketing`, { on_sale: true });
+
+    // A buyer with a paid order (through the test checkout) and one ticket checked in.
+    const bctx = await browser.newContext({ locale: "en-GB" });
+    const b = await bctx.newPage();
+    await signUp(b, "en", unique("buyer"), "Buyer");
+    const out = await api(b, "post", `/api/events/${e.id}/tickets/orders`, { items: [{ ticket_type_id: general.id, quantity: 2 }], idempotency_key: `screens-${t}` });
+    await b.request.post(`${new URL(out.checkout_url).pathname}/pay`, { headers: origin(b), maxRedirects: 0 });
+    let order: { id: string; tickets: { id: string; code: string }[] } = { id: "", tickets: [] };
+    await expect
+      .poll(async () => {
+        order = await (await b.request.get(`/api/me/tickets/orders/${out.order.id}`)).json();
+        return order.tickets?.length ?? 0;
+      })
+      .toBe(2);
+    await api(o, "post", `/api/me/events/${e.id}/checkin`, { code: order.tickets[0].code, method: "typed" });
+    const slug = ((await (await o.request.get(`/api/me/events/${e.id}`)).json()) as { slug: string }).slug;
+
+    const groups: [Page, [string, string][]][] = [
+      [b, [
+        ["ticketbox", `/events/${slug}`],
+        ["my-tickets", "/account/tickets"],
+        ["order", `/account/tickets/orders/${order.id}`],
+        ["ticket", `/account/tickets/${order.tickets[1].id}`],
+      ]],
+      [o, [
+        ["selling", `/account/events/${e.id}/selling`],
+        ["attendees", `/account/events/${e.id}/attendees`],
+        ["checkin", `/account/events/${e.id}/checkin`],
+        ["payouts", `/account/organizers/${org.id}/payouts`],
+      ]],
+      [page, [["admin-ticketing", "/admin/billing/ticketing"]]],
+    ];
+    if (OUT) mkdirSync(OUT, { recursive: true });
+    for (const [p, screens] of groups) {
+      for (const locale of ["fa", "en"] as const) {
+        for (const theme of ["light", "dark"] as const) {
+          for (const width of [1280, 390]) {
+            await p.setViewportSize({ width, height: 900 });
+            await p.addInitScript((th) => localStorage.setItem("hk_theme", th), theme);
+            for (const [name, path] of screens) {
+              await p.goto(`/${locale}${path}`);
+              await expect(p.locator("main, #main").first()).toBeVisible();
+              await p.waitForLoadState("networkidle");
+              const overflow = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+              // On failure, name the widest elements that stick out (the innermost ones first).
+              const culprits =
+                overflow > 0
+                  ? await p.evaluate(() => {
+                      const w = document.documentElement.clientWidth;
+                      const out = (el: Element) => { const r = el.getBoundingClientRect(); return r.right > w + 1 || r.left < -1; };
+                      const clipped = (el: Element) => { for (let a = el.parentElement; a; a = a.parentElement) if (getComputedStyle(a).overflowX !== "visible") return true; return false; };
+                      return [...document.querySelectorAll("body *")]
+                        .filter((el) => out(el) && !clipped(el) && el.parentElement && !out(el.parentElement))
+                        .slice(0, 5)
+                        .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")} "${(el.textContent ?? "").trim().slice(0, 40)}"`)
+                        .join("; ");
+                    })
+                  : "";
+              expect(overflow, `${locale} ${theme} ${width} ${name} scrolls sideways by ${overflow}px: ${culprits}`).toBeLessThanOrEqual(0);
+              if (OUT) await p.screenshot({ path: `${OUT}/${name}-${locale}-${theme}-${width}.png`, fullPage: true });
+            }
+          }
+        }
+      }
+    }
+    // The ticket box with a quote, in Persian on a phone.
+    await b.setViewportSize({ width: 390, height: 900 });
+    await b.goto(`/fa/events/${slug}`);
+    await b.locator(".hk-ticketbox").getByRole("button", { name: "یکی بیشتر" }).first().click();
+    await b.locator(".hk-ticketbox").getByRole("button", { name: /^ادامه/ }).click();
+    await expect(b.locator(".hk-breakdown")).toBeVisible();
+    if (OUT) await b.screenshot({ path: `${OUT}/ticketbox-quote-fa-390.png`, fullPage: true });
+    await bctx.close();
+    await ctx.close();
+  } finally {
+    // Test data off again: the ticketing switch and this run's commission rule.
+    await page.request.put("/api/admin/features/ticketing", { data: { enabled: false }, headers: origin(page) });
+    if (rule) await page.request.delete(`/api/admin/ticketing/rules/${rule}`, { headers: origin(page) });
   }
 });

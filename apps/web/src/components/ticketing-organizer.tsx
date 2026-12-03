@@ -111,7 +111,7 @@ function SalesDashboard({ s }: { s: TicketSales }) {
       <div className="hk-stats">
         <StatCard label={t("tk.org.sold")} icon="ticket" value={number(s.sold)} delta={s.capacity ? t("tk.org.ofCapacity", { n: number(s.capacity) }) : t("tk.org.noCapacity")} tone="firuzeh" />
         <StatCard label={t("tk.org.checkedIn")} icon="check" value={number(s.checked_in)} delta={t("tk.org.held", { n: number(s.reserved) })} tone="lajvard" />
-        <StatCard label={t("tk.org.gross")} icon="chart" value={<Money minor={s.gross_minor} currency={s.currency} units={s.minor_units} />} delta={t("tk.org.orders", { n: number(s.orders) })} tone="zafaran" />
+        <StatCard label={t("tk.org.gross")} icon="chart" value={<Money minor={s.gross_minor} currency={s.currency} units={s.minor_units} />} delta={t("tk.org.orders", { count: s.orders })} tone="zafaran" />
         <StatCard label={t("tk.org.net")} icon="briefcase" value={<Money minor={s.net_minor} currency={s.currency} units={s.minor_units} />} delta={t("tk.org.afterFees")} tone="brand" />
       </div>
       {pct != null ? (
@@ -122,7 +122,7 @@ function SalesDashboard({ s }: { s: TicketSales }) {
           </div>
         </div>
       ) : null}
-      {s.open_requests ? <Alert tone="warn">{t("tk.org.openRequests", { n: number(s.open_requests) })}</Alert> : null}
+      {s.open_requests ? <Alert tone="warn">{t("tk.org.openRequests", { count: s.open_requests })}</Alert> : null}
       <dl className="hk-kv">
         <dt>{t("tk.fee")}</dt>
         <dd>
@@ -538,7 +538,7 @@ export function SellingTab({ e }: { e: OwnedEvent }) {
 /* ---------- attendees, orders and requests ---------- */
 
 export function AttendeesTab({ e }: { e: OwnedEvent }) {
-  const { t, locale, number, dateTime } = useI18n();
+  const { t, locale, dateTime } = useI18n();
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const list = useData<{ items: Attendee[]; total: number }>(`/me/events/${e.id}/attendees?q=${encodeURIComponent(query)}`);
@@ -657,7 +657,7 @@ export function AttendeesTab({ e }: { e: OwnedEvent }) {
             </table>
           </div>
         )}
-        {list.data ? <p className="hk-small hk-muted">{t("tk.org.attendeeCount", { n: number(list.data.total) })}</p> : null}
+        {list.data ? <p className="hk-small hk-muted">{t("tk.org.attendeeCount", { count: list.data.total })}</p> : null}
       </section>
 
       <section className="hk-panel" aria-labelledby="tk-orders">
@@ -723,7 +723,7 @@ export function AttendeesTab({ e }: { e: OwnedEvent }) {
             </table>
           </div>
         )}
-        <p className="hk-small hk-muted">{t("tk.org.ownerOnly")}</p>
+        {e.role === "manager" ? <p className="hk-small hk-muted">{t("tk.org.ownerOnly")}</p> : null}
       </section>
 
       <FormDialog
@@ -1102,7 +1102,7 @@ export function PayoutsTab({ o }: { o: OwnedOrganizer }) {
                 <OnOffBadge on={a.payouts_enabled} onLabel={t("tk.po.yes")} offLabel={t("tk.po.notYet")} />
               </dd>
             </dl>
-            {a.requirements.length ? <Alert tone="warn">{t("tk.po.requirements", { n: number(a.requirements.length) })}</Alert> : null}
+            {a.requirements.length ? <Alert tone="warn">{t("tk.po.requirements", { count: a.requirements.length })}</Alert> : null}
             <div className="hk-row">
               {owner ? (
                 <Button
@@ -1237,7 +1237,7 @@ export function PayoutsTab({ o }: { o: OwnedOrganizer }) {
                       <tr key={`${r.event_id}-${r.currency}`}>
                         <td>
                           <bdi>{r.event}</bdi>
-                          <span className="hk-cell-sub">{t("tk.org.orders", { n: number(r.orders) })}</span>
+                          <span className="hk-cell-sub">{t("tk.org.orders", { count: r.orders })}</span>
                         </td>
                         <td>
                           <Money minor={r.gross_minor} currency={r.currency} units={r.minor_units} />

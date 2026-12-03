@@ -69,7 +69,9 @@ export async function mailCode(request: APIRequestContext, to: string, previous 
 
 export async function lastCode(request: APIRequestContext, to: string): Promise<string> {
   const rows = (await (await request.get(`/api/dev/outbox?to=${encodeURIComponent(to)}`)).json()) as { subject: string }[];
-  const codes = rows.map((r) => r.subject.match(/\b(\d{6})\b/)?.[1]).filter((c): c is string => !!c);
+  // Persian mail writes the code in Persian digits.
+  const ascii = (x: string) => x.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+  const codes = rows.map((r) => ascii(r.subject).match(/\b(\d{6})\b/)?.[1]).filter((c): c is string => !!c);
   return codes[codes.length - 1] ?? "";
 }
 

@@ -88,6 +88,7 @@ Everything is configured by environment variables with the `HK_` prefix (`apps/a
 | `HK_GEOIP_DB` (optional) | A MaxMind-format database file for "find my city from my internet address". Off unless set and the `discovery.ip_location` setting is on; check its licence and the law first |
 | `HK_SMS_BACKEND` (optional) | `none` (default), or `twilio` with `HK_TWILIO_ACCOUNT_SID`, `HK_TWILIO_AUTH_TOKEN`, `HK_TWILIO_FROM`: text-message codes for claiming a listing. See "Text messages (Twilio)" below |
 | `HK_PAYMENT_BACKEND` (optional) | `none` (default: nothing can be bought), `stripe` with `HK_STRIPE_SECRET_KEY` and `HK_STRIPE_WEBHOOK_SECRET`, or `fake` (development and tests only; refused in production). See "Payments (Stripe)" below |
+| `HK_STRIPE_CONNECT_WEBHOOK_SECRET` (optional) | Signing secret of the Stripe Connect webhook endpoint; needed for ticket sales and payouts. See "Ticket sales (Stripe Connect)" below |
 | `HK_MAXMIND_ACCOUNT_ID`, `HK_MAXMIND_LICENSE_KEY` (optional) | Weekly refresh of the GeoLite2 file at `HK_GEOIP_DB`. See "Finding a city from the internet address" below |
 | `HK_MEDIA_ROOT` | Private folder for uploaded files (a volume shared by the API and the worker, outside the web root). Back it up with the database. |
 
@@ -158,6 +159,17 @@ Plans and promotions are paid on Stripe's hosted Checkout pages; renewals, retri
 3. In Administration → Commerce: add plans and packages with prices, the seller details and invoice prefix (Settings → Billing), tax rates if needed, switch them on, then switch on the features (Paid plans, Business promotions, Event promotions). Every paid feature stays off until a provider is connected and an enabled offer has an enabled price.
 
 Webhooks are verified (signature and a five-minute timestamp window), stored by event id and processed once; nothing is activated by the return page. A nightly job compares Stripe's recent charges with our payments (Commerce → Disputes and reconciliation). Use Stripe's test mode keys on a staging server before going live. In development, `HK_PAYMENT_BACKEND=fake` serves a stand-in checkout page at `/api/dev/checkout/<id>` and sends signed, Stripe-shaped events through the same webhook code.
+
+### Ticket sales (Stripe Connect)
+
+Organizers sell tickets through Stripe Connect Express with destination charges: the buyer pays on Stripe's hosted Checkout, the organizer's share goes to their connected account, and Hamkhuneh's commission is the application fee. Organizers verify their identity and bank account on Stripe's own onboarding pages; Hamkhuneh never sees those details. Payouts are only offered in the countries Stripe Connect supports (`CONNECT_COUNTRIES` in `services/payments.py`); elsewhere the screens say so.
+
+1. Set up "Payments (Stripe)" above first (the same secret key is used).
+2. In the Stripe dashboard enable Connect (Express accounts, platform profile, branding), then add a second webhook endpoint at `https://<your site>/api/billing/webhooks/stripe-connect`, listening to events on **connected accounts**: `account.updated`, `payout.paid`, `payout.failed`, `payout.canceled`.
+3. Set `HK_STRIPE_CONNECT_WEBHOOK_SECRET` (that endpoint's `whsec_…`) on the API server and the worker. Without it, ticket sales stay "not available". `HK_SECRET_KEY` signs the QR codes on tickets: keep it stable, or issued tickets stop scanning.
+4. In Administration → Commerce → Ticket sales add a commission rule (percent and/or a fixed amount per paid ticket, everywhere, per country or per organizer) and switch it on; check the tax rates and seller details (Settings → Billing) and the ticket settings (Settings → Ticket sales: reservation minutes, payout delay, fee refunds, most tickets per order, order prefix); then switch on the Ticket sales feature.
+
+Payouts are scheduled `ticketing.payout_delay_days` after each event and sent by the worker; a dispute holds them. In development, `HK_PAYMENT_BACKEND=fake` also serves a stand-in onboarding page at `/api/dev/connect/<account>`.
 
 ### Text messages (Twilio)
 

@@ -165,7 +165,8 @@ function Rules({ canEdit, onChanged }: { canEdit: boolean; onChanged: () => void
                     <span className="hk-cell-sub">
                       {r.country ? <bdi>{localName(r.country, locale)}</bdi> : null}
                       {r.organizer ? <bdi>{r.organizer.name}</bdi> : null}
-                      {r.currency ? <bdi className="hk-ltr"> {r.currency.code}</bdi> : ` ${t("tk.admin.anyCurrency")}`}
+                      {r.country || r.organizer ? " · " : null}
+                      {r.currency ? <bdi className="hk-ltr">{r.currency.code}</bdi> : t("tk.admin.anyCurrency")}
                     </span>
                   </td>
                   <td>
@@ -501,7 +502,7 @@ function Payouts({ canManage }: { canManage: boolean }) {
 }
 
 function Accounts() {
-  const { t, number } = useI18n();
+  const { t } = useI18n();
   const list = useData<{ items: AdminAccount[] }>("/admin/ticketing/accounts");
   return (
     <section className="hk-panel" aria-labelledby="tk-acc">
@@ -534,7 +535,7 @@ function Accounts() {
                     <Badge tone={a.status === "verified" ? "firuzeh" : a.status === "pending" ? "zafaran" : "neutral"} dot={a.status === "verified"}>
                       {t(`tk.po.status.${a.status}`)}
                     </Badge>
-                    {a.requirements.length ? <span className="hk-cell-sub">{t("tk.po.requirements", { n: number(a.requirements.length) })}</span> : null}
+                    {a.requirements.length ? <span className="hk-cell-sub">{t("tk.po.requirements", { count: a.requirements.length })}</span> : null}
                   </td>
                 </tr>
               ))}

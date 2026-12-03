@@ -234,8 +234,6 @@ test("English: saving needs an account; followers and savers are told; cancel, r
   await guest.goto(`/en/events/${e.slug}`);
   await expect(guest.getByRole("heading", { level: 1, name: `Nowruz Gala ${w.t}` })).toBeVisible();
   await expect(guest.getByText("Prices as the organizer set them.")).toBeVisible();
-  await expect(guest.getByText("Buying tickets on Hamkhuneh")).toBeVisible();
-  await expect(guest.getByText("Coming soon").first()).toBeVisible();
   await expect(guest.getByRole("link", { name: "Save" })).toHaveAttribute("href", /\/en\/sign-in\?next=/);
   // A ticket link click is counted for the organizer.
   const popup = guest.waitForEvent("popup");

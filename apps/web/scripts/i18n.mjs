@@ -60,6 +60,8 @@ for (const f of files(join(root, "src"))) {
   const src = readFileSync(f, "utf8");
   for (const m of src.matchAll(/\bt\(\s*"([^"]+)"/g)) used.add(m[1]);
   for (const m of src.matchAll(/\bt\(\s*`([^`$]+)`/g)) used.add(m[1]);
+  // t(cond ? "a" : "b")
+  for (const m of src.matchAll(/\bt\(\s*[\w.!]+(?:\s*===\s*"\w+")?\s*\?\s*"([^"]+)"\s*:\s*"([^"]+)"/g)) used.add(m[1]), used.add(m[2]);
 }
 
 // Families built from data.
