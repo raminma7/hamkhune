@@ -137,8 +137,8 @@ test("commerce screens fit phones and desktops in both directions and both theme
     await page.request.post("/api/admin/timezones", { data: { name: TZ }, headers: origin(page) });
     const city = await api(page, "post", `/api/admin/geo/countries/${country}/cities`, { slug: `bazar-${t}`, name_en: `Bazar ${t}`, name_fa: `بازار ${t}`, latitude: 44.6, longitude: -63.6, timezone: TZ });
     const cat = await api(page, "post", "/api/admin/directory/categories", { key: `bakery-${t}`, name_en: `Bakeries ${t}`, name_fa: `نانوایی ${t}` });
-    await page.request.post("/api/admin/currencies", { data: { code: "XTS", name_en: "Test currency", name_fa: "ارز آزمایشی", minor_units: 2, enabled: true }, headers: origin(page) });
-    const cur = ((await (await page.request.get("/api/admin/currencies")).json()) as { id: string; code: string }[]).find((c) => c.code === "XTS")!;
+    await page.request.post("/api/admin/currencies", { data: { code: "XHS", name_en: "Test currency", name_fa: "ارز آزمایشی", minor_units: 2, enabled: true }, headers: origin(page) });
+    const cur = ((await (await page.request.get("/api/admin/currencies")).json()) as { id: string; code: string }[]).find((c) => c.code === "XHS")!;
     await page.request.patch(`/api/admin/currencies/${cur.id}`, { data: { enabled: true }, headers: origin(page) });
     // Test offers only: a plan with a monthly and a yearly test price, a home-page package with a test price.
     const plan = await api(page, "post", "/api/admin/billing/plans", {

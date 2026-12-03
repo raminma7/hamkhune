@@ -7,7 +7,7 @@ import { signInAdmin, signUp, tag, unique } from "./helpers";
    price here is test data made by this spec and switched off again at the end. */
 
 const CODE = "XP"; // ISO private-use code: never a real country
-const CURRENCY = "XTS"; // ISO 4217's code reserved for testing
+const CURRENCY = "XHB"; // a made-up code for test data (geography.spec.ts adds "XTS" itself)
 
 type World = { t: string; country: string; city: string; cat: string; currency: string };
 
