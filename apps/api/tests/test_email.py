@@ -44,6 +44,7 @@ def test_every_template_exists_in_both_languages():
         "change": "cancelled",
         "code": "123456",
         "outcome": "denied",
+        "order": "T123456789",
     }
     for name, fn in TEMPLATES.items():
         import inspect

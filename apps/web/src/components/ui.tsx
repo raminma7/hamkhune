@@ -411,3 +411,65 @@ export function TicketTier({ name, desc, price, badge }: { name: ReactNode; desc
     </div>
   );
 }
+
+/** The quantity stepper of the design system (− count +), for choosing tickets. */
+export function Stepper({ value, display, min = 0, max, onChange, label, less, more }: { value: number; display?: ReactNode; min?: number; max: number; onChange: (n: number) => void; label: string; less: string; more: string }) {
+  return (
+    <span className="hk-stepper" role="group" aria-label={label}>
+      <button type="button" aria-label={less} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
+        <Icon name="minus" size={16} />
+      </button>
+      <output aria-live="polite">{display ?? value}</output>
+      <button type="button" aria-label={more} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
+        <Icon name="plus" size={16} />
+      </button>
+    </span>
+  );
+}
+
+/** A choosable ticket type (the design system's tier with a stepper): selected while its count is above zero. */
+export function TicketTierPick({ name, desc, price, badge, out, on, children }: { name: ReactNode; desc?: ReactNode; price: ReactNode; badge?: ReactNode; out?: boolean; on?: boolean; children?: ReactNode }) {
+  return (
+    <div className={cx("hk-tier", on && "is-on", out && "is-out")}>
+      <div className="hk-tier-main">
+        <span className="hk-tier-name">{name}</span>
+        {desc ? <span className="hk-tier-desc">{desc}</span> : null}
+        <span className="hk-tier-price">
+          {price}
+          {badge}
+        </span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** The design system's ticket: a night stub with the event, a cut, and the code with its QR. */
+export function TicketStub({ kind, title, facts, qr, codeLabel, code, footer }: { kind: ReactNode; title: ReactNode; facts: { label: ReactNode; value: ReactNode }[]; qr?: ReactNode; codeLabel: ReactNode; code: ReactNode; footer?: ReactNode }) {
+  return (
+    <div className="hk-ticket">
+      <div className="hk-ticket-top">
+        <GirihPattern />
+        <span className="hk-ticket-kind">{kind}</span>
+        <h3 className="hk-ticket-title">{title}</h3>
+        <div className="hk-ticket-grid">
+          {facts.map((f, i) => (
+            <span key={i}>
+              <small>{f.label}</small>
+              <b>{f.value}</b>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="hk-ticket-cut" aria-hidden="true" />
+      <div className="hk-ticket-bottom">
+        {qr}
+        <span className="hk-ticket-code">
+          <small>{codeLabel}</small>
+          <b>{code}</b>
+          {footer}
+        </span>
+      </div>
+    </div>
+  );
+}

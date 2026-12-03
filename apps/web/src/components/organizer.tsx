@@ -18,6 +18,7 @@ import { Alert, ConfirmDialog, Empty, Loading, Pager } from "./states";
 import { ArchImage, Badge, Button, ButtonLink, Field, Icon, StatCard } from "./ui";
 import { useReasonText } from "./moderation";
 import { AppealButton } from "./appeals";
+import { PayoutsTab } from "./ticketing-organizer";
 
 /* The organizer dashboard (WebOrganizer of the design system, in the account's frame): overview with statistics and
    the next event, the events table, profile, images, team and transfer, verification, and promotion (Phase 6). The
@@ -534,11 +535,13 @@ function PromotionTab({ o }: { o: OwnedOrganizer }) {
       <section className="hk-panel">
         <div className="hk-row">
           <h2>{t("org.nativeTicketing")}</h2>
-          <Badge tone="neutral" dot>
-            {t("home.soon")}
-          </Badge>
         </div>
         <p className="hk-muted">{t("org.nativeTicketingBody")}</p>
+        <div className="hk-row">
+          <ButtonLink variant="secondary" icon="briefcase" href={`/${locale}/account/organizers/${o.id}/payouts`}>
+            {t("org.tab.payouts")}
+          </ButtonLink>
+        </div>
       </section>
     </>
   );
@@ -546,7 +549,7 @@ function PromotionTab({ o }: { o: OwnedOrganizer }) {
 
 /* ---------- the frame ---------- */
 
-export const ORG_TABS = ["overview", "events", "profile", "media", "team", "verification", "promotion"] as const;
+export const ORG_TABS = ["overview", "events", "profile", "media", "team", "verification", "promotion", "payouts"] as const;
 export type OrgTab = (typeof ORG_TABS)[number];
 const TAB_ICON: Record<OrgTab, Parameters<typeof Icon>[0]["name"]> = {
   overview: "chart",
@@ -556,6 +559,7 @@ const TAB_ICON: Record<OrgTab, Parameters<typeof Icon>[0]["name"]> = {
   team: "user",
   verification: "check",
   promotion: "sparkle",
+  payouts: "briefcase",
 };
 
 export function OrganizerDashboard({ id, tab }: { id: string; tab: OrgTab }) {
@@ -644,6 +648,7 @@ export function OrganizerDashboard({ id, tab }: { id: string; tab: OrgTab }) {
       {tab === "team" ? <TeamTab {...ctx} /> : null}
       {tab === "verification" ? <VerificationTab {...ctx} /> : null}
       {tab === "promotion" ? <PromotionTab o={o} /> : null}
+      {tab === "payouts" ? <PayoutsTab o={o} /> : null}
       {o.role === "owner" && tab === "profile" ? (
         <section className="hk-panel">
           <h2>{o.status === "archived" ? t("owner.restore") : t("owner.archive")}</h2>

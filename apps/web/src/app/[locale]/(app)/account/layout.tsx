@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { StepUpDialog } from "@/components/security";
 import { NoAccess, Shell, ShellLoading } from "@/components/shell";
 import { useI18n } from "@/i18n/client";
 import { SessionProvider } from "@/lib/session";
@@ -21,14 +22,16 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
           { href: `${base}/businesses`, label: t("account.nav.businesses"), icon: "store", perm: "business.create" },
           { href: `${base}/reviews`, label: t("account.nav.reviews"), icon: "star", perm: "review.write" },
           { href: `${base}/organizers`, label: t("account.nav.organizers"), icon: "calendar", perm: "organizer.create" },
+          { href: `${base}/tickets`, label: t("account.nav.tickets"), icon: "ticket" },
           { href: `${base}/saved-events`, label: t("account.nav.savedEvents"), icon: "heart" },
           { href: `${base}/following`, label: t("account.nav.following"), icon: "user" },
-          { href: `${base}/billing`, label: t("account.nav.billing"), icon: "ticket" },
+          { href: `${base}/billing`, label: t("account.nav.billing"), icon: "briefcase" },
           { href: `${base}/appeals`, label: t("account.nav.appeals"), icon: "back" },
           { href: `/${locale}/admin`, label: t("admin.title"), icon: "chart", perm: "admin.access" },
         ]}
       >
         {children}
+        <StepUpDialog />
       </Shell>
     </SessionProvider>
   );

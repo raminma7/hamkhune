@@ -555,7 +555,7 @@ Each event should support:
 - [x] Free or paid event status.
 - [x] Ticket prices and currencies.
 - [x] External ticket purchase links.
-- [ ] Native ticketing configuration. *(Phase 7: shown as "not available yet")*
+- [x] Native ticketing configuration. *(Phase 7: the event's Ticket sales tab)*
 - [x] Age restrictions where applicable.
 - [x] Accessibility information.
 - [x] Contact information.
@@ -602,7 +602,7 @@ Organizers should be able to:
 - [x] Reschedule or cancel events. *(also postpone and "back on"; the status always in words)*
 - [x] Promote events. *(Phase 6: the event's Promotion tab)*
 - [x] Manage external ticket purchase links.
-- [ ] Manage native ticketing. *(Phase 7: shown as "not available yet")*
+- [x] Manage native ticketing. *(Phase 7: Ticket sales, Attendees and Check-in tabs; Payouts on the organizer)*
 - [x] View event performance statistics.
 - [x] Manage authorized organizer team members.
 
@@ -800,75 +800,75 @@ Native ticketing is a required part of the complete platform and must not be tre
 
 ### Ticket Management
 
-- [ ] Multiple ticket types.
-- [ ] Configurable ticket prices.
-- [ ] Ticket quantities.
-- [ ] Early-bird ticket functionality.
-- [ ] VIP ticket functionality.
-- [ ] Free and paid tickets.
-- [ ] Discount codes.
-- [ ] Sales start and end dates.
-- [ ] Ticket availability management.
-- [ ] Purchase limits.
-- [ ] Ticket reservation expiration.
-- [ ] Prevention of ticket overselling.
-- [ ] Configurable ticket fees.
-- [ ] Event capacity management.
-- [ ] Sold-out status.
+- [x] Multiple ticket types.
+- [x] Configurable ticket prices.
+- [x] Ticket quantities.
+- [x] Early-bird ticket functionality. *(a label plus its own price, quantity and sales dates)*
+- [x] VIP ticket functionality. *(the same, with the VIP label)*
+- [x] Free and paid tickets.
+- [x] Discount codes.
+- [x] Sales start and end dates.
+- [x] Ticket availability management.
+- [x] Purchase limits.
+- [x] Ticket reservation expiration.
+- [x] Prevention of ticket overselling.
+- [x] Configurable ticket fees.
+- [x] Event capacity management.
+- [x] Sold-out status.
 
 ### Customer Experience
 
-- [ ] Secure checkout.
-- [ ] Clear ticket price and fee breakdown.
-- [ ] Order confirmation.
-- [ ] Digital tickets.
-- [ ] Unique QR codes.
-- [ ] Personal ticket history.
-- [ ] Ticket delivery by email.
-- [ ] Downloadable tickets.
-- [ ] Cancellation requests.
-- [ ] Refund requests.
-- [ ] Event update notifications.
-- [ ] Event cancellation notifications.
+- [x] Secure checkout.
+- [x] Clear ticket price and fee breakdown.
+- [x] Order confirmation.
+- [x] Digital tickets.
+- [x] Unique QR codes.
+- [x] Personal ticket history.
+- [x] Ticket delivery by email.
+- [x] Downloadable tickets. *(printable ticket and order pages; "Save as PDF" from the print dialog)*
+- [x] Cancellation requests.
+- [x] Refund requests.
+- [x] Event update notifications.
+- [x] Event cancellation notifications.
 
 ### Organizer Features
 
-- [ ] Ticket sales dashboard.
-- [ ] Attendee management.
-- [ ] QR code validation.
-- [ ] Check-in management.
-- [ ] Prevention of duplicate ticket check-ins.
-- [ ] Ticket sales reports.
-- [ ] Attendee exports.
-- [ ] Revenue reports.
-- [ ] Refund management.
-- [ ] Event capacity monitoring.
+- [x] Ticket sales dashboard.
+- [x] Attendee management.
+- [x] QR code validation.
+- [x] Check-in management.
+- [x] Prevention of duplicate ticket check-ins.
+- [x] Ticket sales reports.
+- [x] Attendee exports.
+- [x] Revenue reports.
+- [x] Refund management.
+- [x] Event capacity monitoring.
 
 ### Financial Management
 
-- [ ] Configurable platform commissions.
-- [ ] Fixed and percentage-based fees.
-- [ ] Organizer payouts.
-- [ ] Organizer identity verification where required.
-- [ ] Refund calculations.
-- [ ] Transaction records.
-- [ ] Payment dispute handling.
-- [ ] Financial reconciliation.
-- [ ] Payout status tracking.
-- [ ] Organizer financial statements.
-- [ ] Applicable tax and consumer protection requirements.
+- [x] Configurable platform commissions.
+- [x] Fixed and percentage-based fees.
+- [x] Organizer payouts.
+- [x] Organizer identity verification where required. *(done by the provider during payout-account onboarding)*
+- [x] Refund calculations.
+- [x] Transaction records.
+- [x] Payment dispute handling.
+- [x] Financial reconciliation. *(ticket payments go through the Phase 6 payments and reconciliation; statements per organizer)*
+- [x] Payout status tracking.
+- [x] Organizer financial statements.
+- [x] Applicable tax and consumer protection requirements. *(Phase 6 tax rates on the quote and receipt, seller named on the receipt, refund policy shown before payment, full refund on cancellation; legal review still needed, see Known issues)*
 
 Actual payment and payout availability must depend on supported countries, providers, and applicable legal requirements.
 
 ### Ticketing Security
 
-- [ ] Prevent ticket duplication.
-- [ ] Prevent unauthorized ticket access.
-- [ ] Prevent duplicate purchases caused by repeated requests.
-- [ ] Validate ticket ownership.
-- [ ] Maintain ticket validation history.
-- [ ] Protect attendee information.
-- [ ] Handle concurrent purchases safely.
+- [x] Prevent ticket duplication.
+- [x] Prevent unauthorized ticket access.
+- [x] Prevent duplicate purchases caused by repeated requests.
+- [x] Validate ticket ownership.
+- [x] Maintain ticket validation history.
+- [x] Protect attendee information.
+- [x] Handle concurrent purchases safely.
 
 ### Expected Outcome
 
@@ -1454,7 +1454,8 @@ This section is kept up to date by every development session. Read it before sta
 | 4 | Events and cultural activities | Done; featured promotion is a Phase 6 hook and native ticketing Phase 7 (see Notes for Phase 5) |
 | 5 | Administration and trust | Done; text messages and native ticketing still need their providers and phases (see Notes for Phase 6) |
 | 6 | Monetization and subscriptions | Built and off until configured; real Stripe not yet exercised, newsletter placement is a hook for Phase 8 (see Notes for Phase 7) |
-| 7–12 | See the phases above | Not started |
+| 7 | Native ticketing | Built and off until configured (commission rule, Connect, feature switch); real Stripe Connect not yet exercised (see Notes for Phase 8) |
+| 8–12 | See the phases above | Not started |
 
 ## Technical decisions
 
@@ -1506,6 +1507,17 @@ This section is kept up to date by every development session. Read it before sta
 - **Tax and invoices (6, owner's choice):** manual tax rates per country (optional region), inclusive or exclusive, off by default; our own sequential invoice numbers (row-locked counter per prefix and year, `billing.invoice_prefix`, seller details from settings); refunds issue credit notes. Invoices are printable pages in the buyer's language.
 - **Refunds (6, owner's choice):** `billing.refund` for super administrators and administrators, with a fresh code; full or partial; optional end of the benefit; audited.
 
+- **Native ticketing (7, owner's choices):**
+  - Stripe Connect Express with destination charges: the buyer pays the platform's account, the organizer's share is transferred to their connected account, and the commission is the `application_fee`. The organizer is the seller and Hamkhuneh the intermediary (`on_behalf_of`); receipts name the organizer as seller, "sold via Hamkhuneh".
+  - Commission is a configurable rule (percent plus an optional fixed amount per paid ticket) at three scopes — organizer, country, everywhere — the most specific enabled one wins. Nothing is seeded. Ticketing counts as a paid feature: `commercial_ready("ticketing")` needs a provider with Connect, an enabled rule and the switch.
+  - Who pays the service fee (the commission) is chosen per event by the organizer: added on top for the buyer, or taken from the price.
+  - Refund policy per event: none, or requests until N days before the event; the organizer approves or declines (approving a money refund needs a fresh code). Free tickets cancel at once. A cancelled event refunds every paid ticket in full automatically. Administrators can refund any order with `billing.refund` and a fresh code; Phase 6's payment refund refuses ticket payments (`use_ticket_refund`).
+  - Sign-in is required to get tickets; tickets can't be transferred; attendee names are optional per event.
+  - Stock: the event's ticketing row is locked first, then ticket types by id, so concurrent orders can't oversell; reservations hold stock for `ticketing.hold_minutes` and expire (a payment that arrives after expiry is refunded). Orders are idempotent per (buyer, key); checkout reuses one payment per order.
+  - Tickets: a QR code carrying an HMAC-signed payload (`HK_SECRET_KEY`) and a short typed code. Check-in is online only, once per ticket, with every scan (ok, duplicate, invalid, wrong event, cancelled, undone) kept in a history.
+  - Payouts: one per event and currency, scheduled `ticketing.payout_delay_days` after the event ends and sent by the worker; a dispute on the event holds them. Administrators with `payouts.manage` and a fresh code can hold, release and retry. Payouts are only offered in the countries the provider supports (`CONNECT_COUNTRIES`); elsewhere the screens say "not available".
+  - Attendee data is masked in the administration (`ticket_order`, `ticket` reveal targets with `pii.reveal`).
+
 ## Progress log
 
 - 2026-12-01 — Phase 1 split into 1A and 1B. Phase 1A built and verified:
@@ -1543,6 +1555,12 @@ This section is kept up to date by every development session. Read it before sta
   - **API:** migration `0007` (plans, prices, subscriptions, customers, placements, packages, campaigns and daily statistics, promotion credits, discount codes and redemptions, tax rates, payments, refunds, disputes, invoices and counters, webhook events, reconciliation issues); provider layer (Stripe over `httpx`, stand-in provider); webhook handler for 12 Stripe event types; memberships (offers, quote, checkout, change, cancel and resume, portal, grace and expiry, renewal notices, trials); promotions (offers with targets, availability, slot holds, checkout, credits, review, live sources for the home page, search and place listings, statistics, click beacon); discounts (percent or fixed, durations, eligibility, limits, dates, trial days); tax and invoices; refunds and credit notes; disputes; nightly reconciliation; administration routes for all of it with four new permissions (`billing.read`, `billing.configure`, `billing.grant`, `billing.refund`; campaigns are reviewed in the moderation queue); new settings group `billing`; notification kinds for payments, renewals, grace, refunds, disputes and campaigns; trust signals for repeated failures and disputes; hourly and daily jobs. Nothing is seeded or switched on.
   - **Web:** business Plan tab (plans, prices in the buyer's currency, interval switch, discount code, checkout dialog, current subscription with grace and pause banners, change, cancel, resume, payments) and new Promotion tab (packages, where it shows, free start days, checkout or plan days, campaigns with their state and statistics); organizer and event promotion tabs; `/account/billing` (all payments), printable invoice pages and the return page that waits for the confirmation; administration group "Commerce" (overview, plans and prices, placements and packages, discounts, tax, subscriptions with grant/extend/end, payments with refunds, disputes and reconciliation, campaigns, invoices); Featured/Sponsored labels; ~455 new labels in both languages.
   - **Verified:** 259 API tests (28 new: nothing offered until configured, permissions and fresh codes, activation only from the provider, 404 for other owners, failed checkout and renewal grace then free plan keeping everything, renewals, cancel/resume/upgrade/downgrade, trials once, audited grants, refunds with credit notes, renewal notices, signatures and replays, duplicate checkouts refunded, disputes, discounts with eligibility, limits, expiry and trials, tax inclusive and exclusive, invoice numbers, reconciliation, placements and slot limits and holds (an ended campaign frees its slot at once), rejection refunds, plan promotion days, event promotions, country/city/category/search listings); ruff; ESLint; TypeScript; i18n check; unit tests; production build; Playwright `billing.spec.ts` in Persian (administrator creates a plan and price through the screens, owner subscribes through the stand-in checkout, invoice) and English (placement and package, purchase, review, featured on the home page with the label, statistics, failed payment, refund with credit note); screenshots of every commerce screen in both languages, both themes, at 1280 and 390 pixels with no horizontal scroll, checked by eye.
+
+- 2026-12-03 — Phase 7 built and verified (owner approved the start and chose: Connect Express with destination charges, fee payer and refund policy per event, automatic full refund on cancellation, organizer as seller, sign-in required, signed QR plus typed code with online check-in, payouts N days after the event, optional names, no transfers):
+  - **API:** migration `0008` (event ticketing settings, ticket types, discount codes and redemptions, orders, order items, tickets, check-in scans, refund requests, commission rules, payout accounts, payouts); `services/ticketing.py` (quote with discount, fee and tax; reserve with row locks; checkout through the Phase 6 payment path with `application_fee` and destination; confirmation, receipts and credit notes; hold expiry; refunds, requests and automatic refunds on cancellation; check-in with signed QR; payout accounts, scheduling, sending, webhooks and disputes; statements); routes for buyers, organizers (owner or manager; money actions owner-only with a fresh code) and administrators; Connect webhook endpoint with its own secret; three permissions (`ticketing.read`, `ticketing.configure`, `payouts.manage`), five settings, eleven notification kinds with emails.
+  - **Web:** ticket box on the event page (steppers, names, discount code, full breakdown before paying); My tickets, order page with QR codes, printable ticket, refund or cancel request; organizer event tabs Ticket sales (settings, types, codes, dashboard with capacity), Attendees (requests, search, CSV, refunds) and Check-in (camera with BarcodeDetector or jsQR, typed code, history with undo); organizer Payouts tab (account onboarding, payouts, statement with CSV); administration Ticket sales (readiness, commission rules, masked orders with refunds, payouts, payout accounts).
+  - **Verified:** 285 API tests (26 new: readiness and step-up, price math, free tickets and QR check-in including duplicates, forged codes and undo, paid breakdown, receipt, commission and destination, idempotency under concurrency and duplicate webhooks, no overselling with parallel buyers, holds and late payments, limits, dates and discounts, 401/403/404 cases, refund windows, partial and administrator refunds, cancellation and reschedule notices, masking and reveal, payout accounts by country, Connect signatures, payouts, statements, holds and disputes); web lint, typecheck, i18n (the check now also reads `t(cond ? "a" : "b")`), unit tests and build; Playwright in Persian and English with the stand-in provider (payout onboarding with step-up, selling setup, purchase, QR codes, typed check-in with duplicate refusal, refund request and approval, organizer refund, masked administrator orders); screenshots of the new screens at 390px in both directions and both themes, checked by eye.
+  - **Also fixed along the way:** on phones the account and administration layouts stretched the menu row on short pages (a large empty gap); the end-to-end helper now reads sign-in codes from Persian mail (Persian digits); the old "native ticketing soon" panels now link to the new tabs; the screen-fit test names the element that sticks out when a page scrolls sideways.
 
 ## Known issues and technical debt
 
@@ -1610,7 +1628,23 @@ This section is kept up to date by every development session. Read it before sta
   - Campaign statistics are daily counters; richer analytics are Phase 9.
   - The Persian copy of the commerce screens needs a native editor's review, like the rest.
 
-## Notes for Phase 7
+- **Ticketing (7):**
+  - Real Stripe Connect was not exercised from this container: every test uses the stand-in provider. Before going live, run onboarding, a paid order, a refund, a dispute and a payout with Stripe test-mode keys on a staging server (README, "Ticket sales (Stripe Connect)").
+  - Free tickets also need ticketing to be "ready" (provider with Connect, a commission rule and the switch), because ticketing is registered as a paid feature. A free-only mode would need its own switch.
+  - With destination charges the platform's account pays Stripe's processing fees; set the commission with that in mind.
+  - Fees, tax and the seller/intermediary wording on receipts need an accountant's and a lawyer's review per country before charging.
+  - Check-in needs a connection (no offline list); the camera scanner uses BarcodeDetector where the browser has it and jsQR otherwise.
+  - The Persian copy of the ticketing screens needs a native editor's review, like the rest.
+  - `npm audit` reports advisories in `next` and `postcss` that were there before this phase; upgrade them in a separate change.
+
+## Notes for Phase 8
+
+- **Obligation from Phase 6:** complete the `newsletter` placement (it exists in `PLACEMENTS` with `available=False`; the admin screen shows it as unavailable) when the newsletter is built, and make it sellable.
+- Ticketing notifications are in the mandatory `tickets` category; Phase 8 preferences must keep ticket, refund and event-change notices on.
+- Event reminders for ticket holders can use `ticketing.holders(db, event_id)`.
+- Group or community features that show attendance must not reveal attendee lists; they are private to the organizer (and masked for administrators).
+
+## Notes for Phase 7 (kept for reference)
 
 - Ticketing stays off: `commercial_ready(db, "ticketing")` and `events.ticketing_state()` answer "not available" until Phase 7 implements them; the display-only `TicketTier` remains.
 - Reuse the Phase 6 money path for ticket sales: `Payment` (add a `ticket` kind), the provider layer (`services/payments/`, hosted Checkout, idempotency keys), the webhook handler and its `webhook_events` table, invoices and credit notes, refunds with `billing.refund` and a fresh code, disputes and reconciliation. Organizer payouts (Stripe Connect or similar) and commissions are new and must stay unset until the owner configures them.

@@ -123,11 +123,39 @@ def dispute_event(pay: Payment, kind: str, status: str) -> dict:
     )
 
 
-async def deliver(ev: dict) -> dict:
+def account_event(account_id: str, *, verified: bool = True) -> dict:
+    """The provider's word that an organizer finished (or still owes) its identity checks (a Connect event)."""
+    a = fake().accounts.get(account_id) or {"id": account_id}
+    a.update(
+        {
+            "charges_enabled": verified,
+            "payouts_enabled": verified,
+            "details_submitted": True,
+            "requirements": {"currently_due": [] if verified else ["individual.verification.document"]},
+        }
+    )
+    return event("account.updated", {"object": "account", **{k: v for k, v in a.items() if k != "key"}}) | {"account": account_id}
+
+
+def payout_event(provider_payout_id: str, kind: str = "payout.paid") -> dict:
+    return event(
+        kind,
+        {
+            "id": provider_payout_id,
+            "object": "payout",
+            "status": kind.split(".")[1],
+            "failure_code": None if kind == "payout.paid" else "account_closed",
+        },
+    )
+
+
+async def deliver(ev: dict, *, connect: bool = False) -> dict:
     """Delivers a signed event to the webhook code in its own transaction (like a request from the provider)."""
     from app.core.db import SessionLocal  # noqa: PLC0415
     from app.routers.billing import receive  # noqa: PLC0415
+    from app.services.payments import connect_webhook_secret  # noqa: PLC0415
 
-    raw, sig = signed(ev)
+    secret = connect_webhook_secret() if connect else webhook_secret()
+    raw, sig = signed(ev, secret=secret)
     async with SessionLocal() as db:
-        return await receive(db, raw, sig)
+        return await receive(db, raw, sig, secret)

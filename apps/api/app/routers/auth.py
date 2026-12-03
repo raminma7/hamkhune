@@ -204,12 +204,14 @@ class CodeIn(CodeSendIn):
 
 @router.post("/mfa/send", status_code=202)
 async def mfa_send(body: CodeSendIn, request: Request, pair: CurrentSession, db: Db):
-    """Emails a new code: to finish an administrator's sign-in, or to confirm a sensitive action."""
+    """Emails a new code: to finish an administrator's sign-in, or to confirm a sensitive action (for administrators,
+    and since Phase 7 for anyone moving money, e.g. an organizer approving a refund or opening a payout account)."""
     sess, user = pair
     _, _, pending = await effective_permissions(db, user, sess)
-    holds_admin = pending or "admin.access" in (await effective_permissions(db, user, sess, confirmed=True))[0]
-    if not holds_admin or (body.purpose == "sign_in" and not pending):
+    if body.purpose == "sign_in" and not pending:
         raise ApiError(409, "mfa_not_needed", "No code is needed.")
+    if body.purpose != "sign_in" and not user.is_verified:
+        raise ApiError(403, "email_not_verified", "Confirm your email address to continue.")
     code = await mfa.issue(db, user, sess, body.purpose, client_ip(request))
     await db.commit()
     await mfa.send(user, code, body.purpose)

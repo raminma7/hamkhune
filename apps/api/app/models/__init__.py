@@ -70,6 +70,19 @@ from app.models.media import Media
 from app.models.moderation import ContentReport, ModerationEvent
 from app.models.notification import EmailLog, Notification, NotificationPreference
 from app.models.rbac import Role, UserRole
+from app.models.ticketing import (
+    CheckIn,
+    CommissionRule,
+    EventTicketing,
+    Payout,
+    PayoutAccount,
+    Ticket,
+    TicketDiscount,
+    TicketOrder,
+    TicketOrderItem,
+    TicketRequest,
+    TicketType,
+)
 from app.models.trust import (
     Appeal,
     ContentFingerprint,
@@ -171,4 +184,15 @@ __all__ = [
     "Timezone",
     "User",
     "UserRole",
+    "CheckIn",
+    "CommissionRule",
+    "EventTicketing",
+    "Payout",
+    "PayoutAccount",
+    "Ticket",
+    "TicketDiscount",
+    "TicketOrder",
+    "TicketOrderItem",
+    "TicketRequest",
+    "TicketType",
 ]

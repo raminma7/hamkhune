@@ -8,6 +8,7 @@ from app.core.config import get_settings
 from app.routers import (
     admin,
     admin_billing,
+    admin_ticketing,
     appeals,
     auth,
     billing,
@@ -22,6 +23,7 @@ from app.routers import (
     notifications,
     organizer,
     owner,
+    tickets,
     translations,
     trust,
 )
@@ -96,6 +98,9 @@ def create_app() -> FastAPI:
         billing.router,
         billing.public,
         admin_billing.router,
+        tickets.public,
+        tickets.router,
+        admin_ticketing.router,
     ):
         api.include_router(r)
 

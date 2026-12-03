@@ -60,6 +60,8 @@ for (const f of files(join(root, "src"))) {
   const src = readFileSync(f, "utf8");
   for (const m of src.matchAll(/\bt\(\s*"([^"]+)"/g)) used.add(m[1]);
   for (const m of src.matchAll(/\bt\(\s*`([^`$]+)`/g)) used.add(m[1]);
+  // t(cond ? "a" : "b")
+  for (const m of src.matchAll(/\bt\(\s*[\w.!]+(?:\s*===\s*"\w+")?\s*\?\s*"([^"]+)"\s*:\s*"([^"]+)"/g)) used.add(m[1]), used.add(m[2]);
 }
 
 // Families built from data.
@@ -252,6 +254,29 @@ fam("commerce.refundReason", [...billingPy.match(/REFUND_REASONS = \(([^)]*)\)/)
 fam("commerce.disputeStatus", ["open", "closed", "won", "lost", "warning_closed"]);
 fam("commerce.issueKind", ["missing_payment", "amount_mismatch", "status_mismatch"]);
 fam("owner.tab", ["promotion"]);
+
+// Phase 7: native ticketing.
+fam("tk.badge", ["none", "early_bird", "vip"]);
+fam("tk.order", ["reserved", "paid", "expired", "canceled", "refunded", "partially_refunded", "disputed"]);
+fam("tk.ticket", ["valid", "checkedIn", "canceled", "refunded"]);
+fam("tk.state", ["off", "not_started", "ended", "sold_out", "on_sale", "unavailable"]);
+fam("tk.reason", ["not_on_sale", "ticketing_unavailable", "event_closed", "sold_out"]);
+fam("tk.orderNote", ["expired", "canceled"]);
+fam("tk.requestStatus", ["open", "approved", "declined", "withdrawn"]);
+fam("tk.scan", ["ok", "duplicate", "invalid", "wrong_event", "canceled", "undone"]);
+fam("tk.payout", ["scheduled", "held", "in_transit", "paid", "failed", "canceled"]);
+fam("tk.po.status", ["verified", "pending", "incomplete"]);
+fam("tk.po.held", ["dispute", "review"]);
+fam("tk.admin.section", ["rules", "orders", "payouts", "accounts"]);
+fam("tk.admin.scope", ["global", "country", "organizer"]);
+fam("tk.org.feePayer", ["buyer", "organizer"]);
+fam("tk.org.policy", ["none", "until"]);
+fam("tk.org.codeKind", ["percent", "fixed"]);
+fam("tk.org.method", ["camera", "typed"]);
+fam("ev.tab", ["selling", "attendees", "checkin"]);
+fam("org.tab", ["payouts"]);
+fam("billing.kind", ["ticket"]);
+fam("audit.action", ["ticketing.payout_hold", "ticketing.payout_release", "ticketing.payout_retry"]);
 
 for (const k of [...used].sort()) if (!(k in en)) problems.push(`code uses "${k}", which en.json doesn't have`);
 

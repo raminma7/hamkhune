@@ -37,6 +37,8 @@ CATEGORIES: tuple[Category, ...] = (
     Category("announcements"),
     # Payments, renewals and refunds (Phase 6): always sent, like account security.
     Category("billing", mandatory=True),
+    # Tickets (Phase 7): confirmations, refunds and changes to events people hold tickets for. Always sent.
+    Category("tickets", mandatory=True),
 )
 CATEGORY_BY_KEY = {c.key: c for c in CATEGORIES}
 
@@ -87,6 +89,17 @@ KINDS: tuple[NotificationKind, ...] = (
     NotificationKind("billing.payment_disputed", "billing"),
     NotificationKind("campaign.started", "billing"),
     NotificationKind("campaign.ended", "billing"),
+    NotificationKind("ticket.order_confirmed", "tickets", "ticket_order"),
+    NotificationKind("ticket.refunded", "tickets", "refund_issued"),
+    NotificationKind("ticket.canceled", "tickets"),
+    NotificationKind("ticket.event_changed", "tickets", "ticket_event_changed"),
+    NotificationKind("ticket.event_cancelled", "tickets", "ticket_event_cancelled"),
+    NotificationKind("ticket.request_declined", "tickets"),
+    NotificationKind("ticket.request_opened", "tickets"),
+    NotificationKind("ticket.payout_paid", "tickets", "payout_paid"),
+    NotificationKind("ticket.payout_failed", "tickets"),
+    NotificationKind("ticket.payout_account_verified", "tickets"),
+    NotificationKind("ticket.payout_account_restricted", "tickets"),
 )
 KIND_BY_KEY = {k.key: k for k in KINDS}
 

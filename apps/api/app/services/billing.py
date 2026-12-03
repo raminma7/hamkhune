@@ -91,8 +91,14 @@ def money_out(amount_minor: int, cur: Currency) -> dict:
 
 
 async def ready(db: AsyncSession, key: str) -> bool:
-    if key == "ticketing" or not provider().configured:
+    if not provider().configured:
         return False
+    if key == "ticketing":
+        from app.models import CommissionRule  # noqa: PLC0415
+
+        if not provider().connect_ready:
+            return False
+        return bool(await db.scalar(select(CommissionRule.id).where(CommissionRule.enabled).limit(1)))
     if key == "memberships":
         q = (
             select(PlanPrice.id)
@@ -643,8 +649,8 @@ def payment_out(pay: Payment, cur: Currency, *, invoice: Invoice | None = None) 
 # ---------- invoices ----------
 
 
-async def _next_number(db: AsyncSession) -> str:
-    prefix = str(await get_setting(db, "billing.invoice_prefix") or "INV")
+async def _next_number(db: AsyncSession, setting: str = "billing.invoice_prefix") -> str:
+    prefix = str(await get_setting(db, setting) or "INV")
     series = f"{prefix}-{utcnow().year}"
     await db.execute(pg_insert(InvoiceCounter).values(series=series, last=0).on_conflict_do_nothing())
     n = await db.scalar(text("UPDATE invoice_counters SET last = last + 1 WHERE series = :s RETURNING last").bindparams(s=series))
@@ -1005,6 +1011,8 @@ async def set_cancel(db: AsyncSession, sub: Subscription, flag: bool, user: User
 
 async def refund(db: AsyncSession, pay: Payment, amount: int, *, reason: str, note: str, actor_id: uuid.UUID | None) -> list[Outgoing]:
     """Refunds part or all of a payment through the provider; writes the refund, a credit note and the audit row."""
+    if pay.kind == "ticket":
+        raise ApiError(409, "use_ticket_refund", "Refund ticket orders from the order, so their tickets are cancelled too.")
     if pay.status not in ("succeeded", "partially_refunded", "disputed") or not pay.payment_intent_id:
         raise ApiError(409, "not_refundable", "This payment can't be refunded.")
     left = pay.total_minor - pay.refunded_minor
@@ -1088,6 +1096,10 @@ async def on_checkout_completed(db: AsyncSession, obj: dict) -> list[Outgoing]:
         r.status = "redeemed"
     audit(db, "billing.payment_succeeded", target_type="payment", target_id=pay.id, kind=pay.kind, total_minor=pay.total_minor)
     out: list[Outgoing] = []
+    if pay.kind == "ticket":
+        from app.services import ticketing  # noqa: PLC0415
+
+        return await ticketing.paid(db, pay)
     if pay.kind == "subscription":
         sub_obj = await provider().get_subscription(obj["subscription"])
         out += await activate_from_checkout(db, pay, sub_obj)
@@ -1120,6 +1132,10 @@ async def on_checkout_failed(db: AsyncSession, obj: dict, status: str) -> list[O
     pay = await _payment_for(db, obj)
     if pay is None:
         return []
+    if pay.kind == "ticket" and pay.status == "pending":
+        from app.services import ticketing  # noqa: PLC0415
+
+        await ticketing.checkout_closed(db, pay, status)
     await _close_pending(db, pay, status)
     if status == "failed":
         audit(db, "billing.payment_failed", target_type="payment", target_id=pay.id, kind=pay.kind)
@@ -1339,10 +1355,15 @@ async def on_charge_refunded(db: AsyncSession, obj: dict) -> list[Outgoing]:
         db.add(row)
         pay.refunded_minor += row.amount_minor
         await db.flush()
-        await issue_invoice(db, pay, refund=row)
+        if pay.kind != "ticket":
+            await issue_invoice(db, pay, refund=row)
         audit(db, "billing.refund_issued", target_type="payment", target_id=pay.id, amount_minor=row.amount_minor, reason="provider")
     if pay.status != "disputed" and pay.refunded_minor:
         pay.status = "refunded" if pay.refunded_minor >= pay.total_minor else "partially_refunded"
+    if pay.kind == "ticket":
+        from app.services import ticketing  # noqa: PLC0415
+
+        await ticketing.on_provider_refund(db, pay)
     return out
 
 
@@ -1373,6 +1394,10 @@ async def on_dispute(db: AsyncSession, obj: dict, event_type: str) -> list[Outgo
         db.add(d)
     d.status = obj.get("status") or d.status
     out: list[Outgoing] = []
+    if pay is not None and pay.kind == "ticket" and event_type in ("charge.dispute.created", "charge.dispute.closed"):
+        from app.services import ticketing  # noqa: PLC0415
+
+        await ticketing.on_dispute(db, pay, event_type, d.status)
     if event_type == "charge.dispute.created":
         audit(db, "billing.dispute_opened", target_type="payment", target_id=pay.id if pay else None, dispute=obj["id"], reason=d.reason)
         if pay is not None:
@@ -1414,7 +1439,18 @@ HANDLERS = {
     "charge.dispute.created": on_dispute,
     "charge.dispute.updated": on_dispute,
     "charge.dispute.closed": on_dispute,
+    # Connect events (the organizers' accounts and payouts), received on the Connect endpoint.
+    "account.updated": lambda db, o, t: _ticketing("on_account_updated")(db, o),
+    "payout.paid": lambda db, o, t: _ticketing("on_payout_event")(db, o, t),
+    "payout.failed": lambda db, o, t: _ticketing("on_payout_event")(db, o, t),
+    "payout.canceled": lambda db, o, t: _ticketing("on_payout_event")(db, o, t),
 }
+
+
+def _ticketing(name: str):
+    from app.services import ticketing  # noqa: PLC0415
+
+    return getattr(ticketing, name)
 
 
 async def handle_event(db: AsyncSession, event: dict) -> list[Outgoing]:

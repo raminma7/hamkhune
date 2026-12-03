@@ -56,6 +56,64 @@ def webhook_secret() -> str:
     return s.stripe_webhook_secret
 
 
+def connect_webhook_secret() -> str:
+    s = get_settings()
+    if s.payment_backend == "fake" and not s.stripe_connect_webhook_secret:
+        return FAKE_WEBHOOK_SECRET
+    return s.stripe_connect_webhook_secret
+
+
+# Countries where Stripe Connect Express accounts can be opened for organizers (Stripe's list of supported countries
+# for connected accounts; check https://stripe.com/global before relying on a new one). Elsewhere organizers are told
+# honestly that payouts aren't available, and only free tickets can be offered.
+CONNECT_COUNTRIES = frozenset(
+    {
+        "AT",
+        "AU",
+        "BE",
+        "BG",
+        "CA",
+        "CH",
+        "CY",
+        "CZ",
+        "DE",
+        "DK",
+        "EE",
+        "ES",
+        "FI",
+        "FR",
+        "GB",
+        "GI",
+        "GR",
+        "HK",
+        "HR",
+        "HU",
+        "IE",
+        "IT",
+        "JP",
+        "LI",
+        "LT",
+        "LU",
+        "LV",
+        "MT",
+        "MX",
+        "NL",
+        "NO",
+        "NZ",
+        "PL",
+        "PT",
+        "RO",
+        "SE",
+        "SG",
+        "SI",
+        "SK",
+        "TH",
+        "US",
+        "AE",
+    }
+)
+
+
 def sign(payload: bytes, secret: str, timestamp: int | None = None) -> str:
     """A Stripe-Signature header for `payload` (used by the fake provider and the tests)."""
     t = int(time.time()) if timestamp is None else timestamp
@@ -166,6 +224,59 @@ class Provider:
     async def recent_charges(self, since: datetime) -> list[dict]:
         return []
 
+    # ----- ticketing (Stripe Connect) -----
+
+    @property
+    def connect_ready(self) -> bool:
+        return False
+
+    async def create_account(self, *, country: str, email: str, organizer_id: str, key: str) -> dict:
+        self._off()
+
+    async def get_account(self, account_id: str) -> dict:
+        self._off()
+
+    async def account_link(self, account_id: str, *, refresh_url: str, return_url: str) -> str:
+        self._off()
+
+    async def login_link(self, account_id: str) -> str:
+        self._off()
+
+    async def create_ticket_checkout(
+        self,
+        *,
+        customer: str,
+        lines: list[CheckoutLine],
+        application_fee: int,
+        destination: str,
+        success_url: str,
+        cancel_url: str,
+        metadata: dict,
+        key: str,
+        locale: str,
+        expires_in_minutes: int,
+    ) -> dict:
+        self._off()
+
+    async def connected_refund(self, payment_intent: str, amount_minor: int, *, key: str, refund_application_fee: bool) -> dict:
+        self._off()
+
+    async def create_payout(self, account_id: str, amount_minor: int, currency: str, *, key: str, metadata: dict) -> dict:
+        self._off()
+
+
+def account_flags(obj: dict) -> dict:
+    """Our copy of a connected account's state (from the provider's account object)."""
+    req = obj.get("requirements") or {}
+    due = list(req.get("currently_due") or []) + [x for x in (req.get("past_due") or []) if x not in (req.get("currently_due") or [])]
+    return {
+        "charges_enabled": bool(obj.get("charges_enabled")),
+        "payouts_enabled": bool(obj.get("payouts_enabled")),
+        "details_submitted": bool(obj.get("details_submitted")),
+        "requirements": [str(x)[:120] for x in due][:50],
+        "disabled_reason": (req.get("disabled_reason") or None),
+    }
+
 
 class StripeProvider(Provider):
     name = "stripe"
@@ -177,10 +288,14 @@ class StripeProvider(Provider):
     def configured(self) -> bool:
         return bool(self.key and webhook_secret())
 
-    async def _call(self, method: str, path: str, data: dict | None = None, *, key: str | None = None, params=None) -> dict:
+    async def _call(
+        self, method: str, path: str, data: dict | None = None, *, key: str | None = None, params=None, account: str | None = None
+    ) -> dict:
         headers = {"Authorization": f"Bearer {self.key}", "Stripe-Version": STRIPE_VERSION}
         if key:
             headers["Idempotency-Key"] = key
+        if account:
+            headers["Stripe-Account"] = account
         try:
             async with httpx.AsyncClient(timeout=20) as c:
                 r = await c.request(method, STRIPE_API + path, data=_flatten(data or {}), params=params, headers=headers)
@@ -315,6 +430,89 @@ class StripeProvider(Provider):
             params["starting_after"] = page["data"][-1]["id"]
         return out
 
+    # ----- ticketing (Stripe Connect Express, destination charges for the organizer) -----
+
+    @property
+    def connect_ready(self) -> bool:
+        return self.configured and bool(connect_webhook_secret())
+
+    async def create_account(self, *, country: str, email: str, organizer_id: str, key: str) -> dict:
+        data = {
+            "type": "express",
+            "country": country,
+            "email": email or None,
+            "capabilities": {"card_payments": {"requested": True}, "transfers": {"requested": True}},
+            # Payouts wait until the event is over (services/ticketing.run_payouts starts them).
+            "settings": {"payouts": {"schedule": {"interval": "manual"}}},
+            "metadata": {"organizer_id": organizer_id},
+        }
+        return await self._call("POST", "/accounts", data, key=key)
+
+    async def get_account(self, account_id: str) -> dict:
+        return await self._call("GET", f"/accounts/{account_id}")
+
+    async def account_link(self, account_id: str, *, refresh_url: str, return_url: str) -> str:
+        data = {"account": account_id, "refresh_url": refresh_url, "return_url": return_url, "type": "account_onboarding"}
+        return (await self._call("POST", "/account_links", data))["url"]
+
+    async def login_link(self, account_id: str) -> str:
+        return (await self._call("POST", f"/accounts/{account_id}/login_links"))["url"]
+
+    async def create_ticket_checkout(
+        self,
+        *,
+        customer: str,
+        lines: list[CheckoutLine],
+        application_fee: int,
+        destination: str,
+        success_url: str,
+        cancel_url: str,
+        metadata: dict,
+        key: str,
+        locale: str,
+        expires_in_minutes: int,
+    ) -> dict:
+        items = [
+            {
+                "price_data": {"currency": ln.currency.lower(), "product_data": {"name": ln.name[:250]}, "unit_amount": ln.amount_minor},
+                "quantity": 1,
+            }
+            for ln in lines
+        ]
+        pid: dict = {"metadata": metadata, "transfer_data": {"destination": destination}, "on_behalf_of": destination}
+        if application_fee > 0:
+            pid["application_fee_amount"] = application_fee
+        data = {
+            "mode": "payment",
+            "customer": customer,
+            "line_items": items,
+            "success_url": success_url,
+            "cancel_url": cancel_url,
+            "client_reference_id": metadata.get("payment_id"),
+            "metadata": metadata,
+            "locale": "auto" if locale == "fa" else locale,
+            "expires_at": int(time.time()) + max(30, expires_in_minutes) * 60 + 60,
+            "payment_intent_data": pid,
+        }
+        s = await self._call("POST", "/checkout/sessions", data, key=key)
+        return {"id": s["id"], "url": s["url"], "expires_at": datetime.fromtimestamp(s["expires_at"], UTC)}
+
+    async def connected_refund(self, payment_intent: str, amount_minor: int, *, key: str, refund_application_fee: bool) -> dict:
+        data = {
+            "payment_intent": payment_intent,
+            "amount": amount_minor,
+            "reverse_transfer": True,  # the organizer's share comes back from its account
+            "refund_application_fee": refund_application_fee,  # and the platform's fee in the same proportion
+        }
+        r = await self._call("POST", "/refunds", data, key=key)
+        return {"id": r["id"], "status": r.get("status", "pending")}
+
+    async def create_payout(self, account_id: str, amount_minor: int, currency: str, *, key: str, metadata: dict) -> dict:
+        r = await self._call(
+            "POST", "/payouts", {"amount": amount_minor, "currency": currency.lower(), "metadata": metadata}, key=key, account=account_id
+        )
+        return {"id": r["id"], "status": r.get("status", "pending")}
+
 
 class FakeProvider(Provider):
     """Development and tests: answers like Stripe and keeps subscriptions in memory. The dev checkout page
@@ -336,6 +534,9 @@ class FakeProvider(Provider):
         cls.refunds.clear()
         cls.charges.clear()
         cls.calls.clear()
+        cls.accounts.clear()
+        cls.payouts.clear()
+        cls.fail_payouts = False
 
     def _id(self, prefix: str) -> str:
         return f"{prefix}_fake_{secrets.token_hex(8)}"
@@ -422,6 +623,78 @@ class FakeProvider(Provider):
 
     async def recent_charges(self, since: datetime) -> list[dict]:
         return list(self.charges)
+
+    # ----- ticketing -----
+    accounts: dict[str, dict] = {}
+    payouts: list[dict] = []
+    fail_payouts: bool = False
+
+    @property
+    def connect_ready(self) -> bool:
+        return True
+
+    async def create_account(self, *, country: str, email: str, organizer_id: str, key: str) -> dict:
+        for a in self.accounts.values():
+            if a["key"] == key:
+                return a
+        a = {
+            "id": self._id("acct"),
+            "key": key,
+            "country": country,
+            "charges_enabled": False,
+            "payouts_enabled": False,
+            "details_submitted": False,
+            "requirements": {"currently_due": ["individual.verification.document", "external_account"]},
+        }
+        self.accounts[a["id"]] = a
+        return a
+
+    async def get_account(self, account_id: str) -> dict:
+        a = self.accounts.get(account_id)
+        if a is None:
+            raise ProviderError()
+        return a
+
+    async def account_link(self, account_id: str, *, refresh_url: str, return_url: str) -> str:
+        return f"{get_settings().app_url}/api/dev/connect/{account_id}?back={return_url}"
+
+    async def login_link(self, account_id: str) -> str:
+        return f"{get_settings().app_url}/api/dev/connect/{account_id}"
+
+    async def create_ticket_checkout(self, **kw) -> dict:
+        self.calls.append(("ticket_checkout", kw["key"], kw["application_fee"], kw["destination"]))
+        sid = "cs_fake_" + hashlib.sha256(kw["key"].encode()).hexdigest()[:24]
+        s = get_settings()
+        return {
+            "id": sid,
+            "url": f"{s.app_url}/api/dev/checkout/{sid}",
+            "expires_at": datetime.now(UTC) + timedelta(minutes=max(30, kw["expires_in_minutes"]) + 1),
+        }
+
+    async def connected_refund(self, payment_intent: str, amount_minor: int, *, key: str, refund_application_fee: bool) -> dict:
+        for r in self.refunds:
+            if r["key"] == key:
+                return {"id": r["id"], "status": "succeeded"}
+        r = {
+            "id": self._id("re"),
+            "payment_intent": payment_intent,
+            "amount": amount_minor,
+            "key": key,
+            "reverse_transfer": True,
+            "refund_application_fee": refund_application_fee,
+        }
+        self.refunds.append(r)
+        return {"id": r["id"], "status": "succeeded"}
+
+    async def create_payout(self, account_id: str, amount_minor: int, currency: str, *, key: str, metadata: dict) -> dict:
+        if self.fail_payouts:
+            raise ProviderError(provider_code="balance_insufficient")
+        for p in self.payouts:
+            if p["key"] == key:
+                return {"id": p["id"], "status": "pending"}
+        p = {"id": self._id("po"), "account": account_id, "amount": amount_minor, "currency": currency, "key": key, "metadata": metadata}
+        self.payouts.append(p)
+        return {"id": p["id"], "status": "pending"}
 
 
 _none = Provider()
