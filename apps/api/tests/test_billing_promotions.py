@@ -327,3 +327,30 @@ async def test_country_city_category_and_search_placements():
     assert await shown(q="nothing like it") == []
     await admin.aclose()
     await owner.aclose()
+
+
+async def test_a_campaign_that_ended_today_frees_its_slot():
+    admin = await admin_client()
+    w = await setup_world(admin)
+    a = await member_client("a@example.org")
+    bo = await member_client("b@example.org")
+    ba = await bk.business(a, admin, w, "First")
+    bb = await bk.business(bo, admin, w, "Second")
+    pkg = await ads_on(admin, max_live=1)
+    r = await buy(a, pkg, business_id=ba["id"])
+    assert r.status_code == 200
+    await bk.complete(r.json()["payment_id"])
+    cid = r.json()["campaign_id"]
+    assert (await admin.post(f"/api/admin/moderation/campaign/{cid}/transition", json={"status": "published"})).status_code == 200
+    today = utcnow().date().isoformat()
+    avail = (await bo.get("/api/me/promotions/availability", params={"placement": "home", "days": 7})).json()["starts"]
+    assert today not in avail
+    # It ends early (as after a refund): the rest of today is free again.
+    async with SessionLocal() as db:
+        await db.execute(update(Campaign).where(Campaign.id == cid).values(ends_at=utcnow() - timedelta(minutes=1)))
+        await db.commit()
+    avail = (await bo.get("/api/me/promotions/availability", params={"placement": "home", "days": 7})).json()["starts"]
+    assert today in avail
+    assert (await buy(bo, pkg, business_id=bb["id"], starts_on=utcnow().date())).status_code == 200
+    for c in (admin, a, bo):
+        await c.aclose()

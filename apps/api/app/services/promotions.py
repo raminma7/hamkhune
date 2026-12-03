@@ -152,8 +152,12 @@ def _occupying(now: datetime):
 
 
 async def taken(db: AsyncSession, p: str, t: Target, start: datetime, end: datetime) -> int:
-    """The most campaigns that run at the same moment within [start, end) for this placement and target."""
+    """The most campaigns that run at the same moment within [start, end) for this placement and target. Only from now
+    on: a campaign that already ended (early, after a refund, or earlier today) frees its slot."""
     now = utcnow()
+    start = max(start, now)
+    if start >= end:
+        return 0
     rows = (
         await db.execute(
             select(Campaign.starts_at, Campaign.ends_at).where(
