@@ -946,7 +946,7 @@
   "commerce.plan": "Plan",
   "commerce.planEnabled": "Offer this plan",
   "commerce.planEnabledHelp": "It still needs an enabled price to be offered.",
-  "commerce.planSummary": "Order {tier} · {subs} live subscriptions · {prices} prices",
+  "commerce.planSummary": "Order {tier} · live subscriptions: {subs} · prices: {prices}",
   "commerce.plans": "Plans and prices",
   "commerce.plansDesc": "Every plan starts switched off. A plan is offered in a country only where it has an enabled price for that country (or for all countries).",
   "commerce.priceEnabled": "Sell at this price",

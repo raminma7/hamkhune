@@ -237,3 +237,41 @@ async def test_reconciliation_finds_unknown_charges():
         x = await db.scalar(select(ReconciliationIssue))
         assert x.resolved_at is not None
     await admin.aclose()
+
+
+async def test_discount_eligibility_rules_and_trial_codes():
+    admin = await admin_client()
+    w = await setup_world(admin)
+    owner = await member_client("owner@example.org")
+    b = await bk.business(owner, admin, w)
+    _, pr, _ = await bk.paid_plan(admin, amount=3000)
+    await bk.step_up(admin)
+
+    async def code(c: str, **extra) -> None:
+        r = await admin.post("/api/admin/billing/discounts", json={"code": c, "kind": "percent", "percent": "20", "enabled": True, **extra})
+        assert r.status_code == 201, r.text
+
+    async def quote(c: str):
+        return await owner.post(f"/api/me/businesses/{b['id']}/membership/quote", json={"price_id": pr["id"], "discount_code": c})
+
+    await code("ADSONLY", applies_to="packages")
+    await code("USONLY", country_codes=["US"])
+    await code("CAONLY", country_codes=["CA"])
+    await code("FIRST", first_purchase_only=True)
+    await code("TRYME", trial_days=30)
+    await code("PAUSED", enabled=False)
+    for c in ("ADSONLY", "USONLY"):
+        r = await quote(c)
+        assert r.status_code == 422 and r.json()["detail"]["code"] == "discount_not_applicable", c
+    r = await quote("PAUSED")
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "discount_invalid"
+    assert (await quote("CAONLY")).status_code == 200
+    assert (await quote("FIRST")).status_code == 200
+    # A code may give a trial; the subscription then starts as a trial after the provider confirms.
+    r = await owner.post(f"/api/me/businesses/{b['id']}/membership/checkout", json={"price_id": pr["id"], "discount_code": "TRYME"})
+    assert r.status_code == 200, r.text
+    await bk.complete(r.json()["payment_id"])
+    sub = await bk.subscription(b["id"])
+    assert sub.status == "trialing" and sub.trial_end is not None
+    for c in (admin, owner):
+        await c.aclose()

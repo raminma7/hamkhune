@@ -946,7 +946,7 @@
   "commerce.plan": "اشتراک",
   "commerce.planEnabled": "این اشتراک ارائه بشه",
   "commerce.planEnabledHelp": "برای ارائه هنوز یه قیمت فعال لازمه.",
-  "commerce.planSummary": "ترتیب {tier} · {subs} اشتراک فعال · {prices} قیمت",
+  "commerce.planSummary": "ترتیب {tier} · اشتراک فعال: {subs} · قیمت‌ها: {prices}",
   "commerce.plans": "اشتراک‌ها و قیمت‌ها",
   "commerce.plansDesc": "هر اشتراک خاموش شروع می‌شه. یه اشتراک فقط جایی ارائه می‌شه که برای اون کشور (یا همه‌ی کشورها) قیمت فعال داشته باشه.",
   "commerce.priceEnabled": "با این قیمت فروخته بشه",

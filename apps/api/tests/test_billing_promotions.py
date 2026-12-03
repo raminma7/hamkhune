@@ -262,3 +262,68 @@ async def test_event_promotion_by_organizer():
         assert pay is not None and pay.status == "succeeded"
     for c in (admin, org, stranger):
         await c.aclose()
+
+
+async def test_country_city_category_and_search_placements():
+    """Each targeted placement shows only on its own listing (labelled sponsored), never anywhere else."""
+    admin = await admin_client()
+    w = await setup_world(admin)
+    owner = await member_client("owner@example.org")
+    b = await bk.business(owner, admin, w)
+    cur = await bk.currency(admin)
+    tg = None
+    bought = {}
+    for key in ("country", "city", "category"):
+        assert (await placement(admin, key)).status_code == 200
+        pkg = await package(admin, cur, placement_key=key)
+        if tg is None:
+            assert (await admin.put("/api/admin/features/advertising", json={"enabled": True})).status_code == 200
+            tg = (await owner.get("/api/me/promotions/offers", params={"business_id": b["id"]})).json()["targets"]
+        target = {
+            "country": {"country_id": tg["country"]["id"]},
+            "city": {"city_id": tg["cities"][0]["id"]},
+            "category": {"category": tg["categories"][0]["key"]},
+            "search": {},
+        }[key]
+        body = {"package_id": pkg["id"], "business_id": b["id"], "starts_on": date.today().isoformat(), "target": target}
+        if key != "search":
+            # A targeted placement needs its target.
+            r = await owner.post("/api/me/promotions/checkout", json=body | {"target": {}})
+            assert r.status_code == 422 and r.json()["detail"]["code"] == "target_required"
+        r = await owner.post("/api/me/promotions/checkout", json=body)
+        assert r.status_code == 200, r.text
+        bought[key] = r.json()["campaign_id"]
+        await bk.complete(r.json()["payment_id"])
+        r = await admin.post(f"/api/admin/moderation/campaign/{bought[key]}/transition", json={"status": "published"})
+        assert r.status_code == 200, r.text
+
+    async def shown(**params) -> list[tuple[str, str]]:
+        body = (await admin.get("/api/search", params=params)).json()
+        assert all(x["sponsored"] for x in body["sponsored"])
+        return [(x["id"], x.get("campaign_id")) for x in body["sponsored"]]
+
+    city_id = tg["cities"][0]["id"]
+    other = w["vancouver"]["id"] if w["toronto"]["id"] == city_id else w["toronto"]["id"]
+    cat = tg["categories"][0]["key"]
+    # Each listing is served by its own campaign, labelled sponsored.
+    assert await shown(country="CA") == [(b["id"], bought["country"])]
+    assert await shown(city=city_id) == [(b["id"], bought["city"])]
+    assert await shown(category=cat) == [(b["id"], bought["category"])]
+    assert await shown(city=other) == []
+    # Nothing on the home page (no "home" campaign).
+    assert await home_featured(admin) == []
+    # "search": above matching search results only.
+    assert (await placement(admin, "search")).status_code == 200
+    pkg = await package(admin, cur, placement_key="search")
+    r = await owner.post(
+        "/api/me/promotions/checkout",
+        json={"package_id": pkg["id"], "business_id": b["id"], "starts_on": date.today().isoformat(), "target": {}},
+    )
+    assert r.status_code == 200, r.text
+    await bk.complete(r.json()["payment_id"])
+    cid = r.json()["campaign_id"]
+    assert (await admin.post(f"/api/admin/moderation/campaign/{cid}/transition", json={"status": "published"})).status_code == 200
+    assert await shown(q="Shandiz") == [(b["id"], cid)]
+    assert await shown(q="nothing like it") == []
+    await admin.aclose()
+    await owner.aclose()

@@ -482,9 +482,9 @@ Ownership verification must remain independent of paid membership.
 - [x] Respond to reviews.
 - [x] Manage special offers.
 - [x] View business statistics.
-- [ ] Manage memberships. *(Phase 6: shown as "not available yet"; nothing to buy)*
-- [ ] Purchase promotional placements. *(Phase 6: shown as "not available yet"; nothing to buy)*
-- [ ] View invoices and payment history. *(Phase 6: shown as "not available yet"; nothing to buy)*
+- [x] Manage memberships. *(Phase 6: the Plan tab; offered once the owner configures plans and a provider)*
+- [x] Purchase promotional placements. *(Phase 6: the Promotion tab)*
+- [x] View invoices and payment history. *(Phase 6: the Plan tab and `/account/billing`)*
 
 ### Reviews and Ratings
 
@@ -561,7 +561,7 @@ Each event should support:
 - [x] Contact information.
 - [x] Event cancellation policy.
 - [x] Event status.
-- [ ] Featured promotion status. *(Phase 6 hook: `events.promotion`, nothing to buy)*
+- [x] Featured promotion status. *(Phase 6: `events.promotion` follows live campaigns)*
 - [x] Sharing functionality.
 
 ### Event Discovery
@@ -573,7 +573,7 @@ Each event should support:
 - [x] Category filters.
 - [x] Date filters.
 - [x] Free and paid event filters.
-- [ ] Featured events. *(Phase 6: the home section stays "not available"; no paid placement)*
+- [x] Featured events. *(Phase 6: from live "home" campaigns for events, labelled)*
 - [x] Related events.
 - [x] Save and share functionality.
 - [x] Seasonal event collections.
@@ -600,7 +600,7 @@ Organizers should be able to:
 - [x] Duplicate previous events.
 - [x] Manage recurring events. *(weekly, monthly by day or nth weekday, chosen dates; each date its own event in a series)*
 - [x] Reschedule or cancel events. *(also postpone and "back on"; the status always in words)*
-- [ ] Promote events. *(Phase 6: shown as "not available yet"; nothing to buy)*
+- [x] Promote events. *(Phase 6: the event's Promotion tab)*
 - [x] Manage external ticket purchase links.
 - [ ] Manage native ticketing. *(Phase 7: shown as "not available yet")*
 - [x] View event performance statistics.
@@ -704,66 +704,66 @@ Implement the complete commercial infrastructure.
 
 ### Membership Management
 
-- [ ] Configurable free and paid membership plans.
-- [ ] Multiple membership tiers.
-- [ ] Configurable membership benefits.
-- [ ] Configurable feature limitations.
-- [ ] Monthly and yearly subscriptions.
-- [ ] Optional free trial functionality.
-- [ ] Subscription upgrades.
-- [ ] Subscription downgrades.
-- [ ] Subscription cancellation.
-- [ ] Membership expiration.
-- [ ] Renewal notifications.
-- [ ] Payment history.
-- [ ] Invoices.
-- [ ] Failed renewal handling.
-- [ ] Configurable grace periods.
+- [x] Configurable free and paid membership plans.
+- [x] Multiple membership tiers.
+- [x] Configurable membership benefits.
+- [x] Configurable feature limitations.
+- [x] Monthly and yearly subscriptions.
+- [x] Optional free trial functionality.
+- [x] Subscription upgrades.
+- [x] Subscription downgrades.
+- [x] Subscription cancellation.
+- [x] Membership expiration.
+- [x] Renewal notifications.
+- [x] Payment history.
+- [x] Invoices.
+- [x] Failed renewal handling.
+- [x] Configurable grace periods.
 
 Expired premium memberships must return to the free plan without deleting business listings.
 
 ### Advertising and Promotions
 
-- [ ] Featured business placements.
-- [ ] Featured event placements.
-- [ ] Country-specific advertising.
-- [ ] City-specific advertising.
-- [ ] Category-specific advertising.
-- [ ] Homepage advertising.
-- [ ] Newsletter sponsorships.
-- [ ] Configurable campaign durations.
-- [ ] Placement availability.
-- [ ] Advertisement approval workflows.
-- [ ] Advertisement performance statistics.
-- [ ] Automatic campaign expiration.
-- [ ] Configurable placement limits.
-- [ ] Campaign scheduling.
+- [x] Featured business placements.
+- [x] Featured event placements.
+- [x] Country-specific advertising.
+- [x] City-specific advertising.
+- [x] Category-specific advertising.
+- [x] Homepage advertising.
+- [ ] Newsletter sponsorships. *(Hook only: the `newsletter` placement exists but cannot be switched on or sold; **Phase 8 must complete it** when the newsletter exists)*
+- [x] Configurable campaign durations.
+- [x] Placement availability.
+- [x] Advertisement approval workflows.
+- [x] Advertisement performance statistics.
+- [x] Automatic campaign expiration.
+- [x] Configurable placement limits.
+- [x] Campaign scheduling.
 
 ### Discount and Promotion Management
 
-- [ ] Configurable discount codes.
-- [ ] Fixed and percentage-based discounts.
-- [ ] Usage limitations.
-- [ ] Expiration dates.
-- [ ] Eligibility rules.
-- [ ] Optional trial periods.
-- [ ] Campaign enablement and disablement.
+- [x] Configurable discount codes.
+- [x] Fixed and percentage-based discounts.
+- [x] Usage limitations.
+- [x] Expiration dates.
+- [x] Eligibility rules.
+- [x] Optional trial periods.
+- [x] Campaign enablement and disablement.
 
 Do not create or activate any promotional campaigns by default.
 
 ### Payment Management
 
-- [ ] Secure payment processing.
-- [ ] Multiple currencies.
-- [ ] Payment confirmation.
-- [ ] Failed payment handling.
-- [ ] Refund management.
-- [ ] Transaction records.
-- [ ] Payment reconciliation.
-- [ ] Applicable tax and invoicing requirements.
-- [ ] Prevention of duplicate charges.
-- [ ] Payment dispute handling.
-- [ ] Subscription payment management.
+- [ ] Secure payment processing. *(Built for Stripe hosted Checkout: no card data here, signed and idempotent webhooks, idempotency keys; verified only with the stand-in provider. Tick after a run with Stripe test-mode keys)*
+- [x] Multiple currencies.
+- [x] Payment confirmation.
+- [x] Failed payment handling.
+- [x] Refund management.
+- [x] Transaction records.
+- [x] Payment reconciliation.
+- [x] Applicable tax and invoicing requirements.
+- [x] Prevention of duplicate charges.
+- [x] Payment dispute handling.
+- [x] Subscription payment management.
 
 Paid features must activate only after verified payment confirmation or an explicitly authorized administrative action.
 
@@ -1453,7 +1453,8 @@ This section is kept up to date by every development session. Read it before sta
 | 3 | Business directory | Done; memberships, promotion and invoices are Phase 6 hooks (see Notes for Phase 4) |
 | 4 | Events and cultural activities | Done; featured promotion is a Phase 6 hook and native ticketing Phase 7 (see Notes for Phase 5) |
 | 5 | Administration and trust | Done; text messages and native ticketing still need their providers and phases (see Notes for Phase 6) |
-| 6–12 | See the phases above | Not started |
+| 6 | Monetization and subscriptions | Built and off until configured; real Stripe not yet exercised, newsletter placement is a hook for Phase 8 (see Notes for Phase 7) |
+| 7–12 | See the phases above | Not started |
 
 ## Technical decisions
 
@@ -1498,6 +1499,13 @@ This section is kept up to date by every development session. Read it before sta
 - **Event lifecycle (5, owner's choice):** computed, never stored: `events.lifecycle()` and an SQL clause for filters.
 - **SEO (2):** server-rendered place pages with localized titles and descriptions, canonical URL and `fa`/`en`/`x-default` hreflang on every public page (`src/lib/seo.ts`); `/sitemap.xml` (both languages with alternates, every public country and city) and `/robots.txt`.
 
+- **Payments (6, owner's choices):** Stripe hosted Checkout (one-off and subscriptions; renewals, retries and card changes stay with Stripe, Customer Portal), through a thin `httpx` client (`services/payments/stripe.py`) with an idempotency key on every write. Our database is the price source (inline `price_data`), so no product sync. Nothing activates from the return page: only verified webhooks (`t=,v1=` HMAC-SHA256, five-minute window, constant-time compare, stored by event id and processed once) or an audited administrator grant with a fresh code. `HK_PAYMENT_BACKEND` = `none` (default) | `stripe` | `fake` (refused in production; signs Stripe-shaped events through the same handler, `/api/dev/checkout/{id}`). Money is `BigInteger` minor units with the currency's decimals; currencies whose Stripe and ISO decimals differ are refused (`currency_not_supported_by_provider`).
+- **Catalogue (6, owner's choices):** explicit price rows (plan × month/year × currency, optional country); no price for the buyer's currency → not offered there. Memberships are for businesses only. At most one free plan; its limits (`services/entitlements.py` `LIMITS`) apply to businesses without a subscription; with no free plan nothing is limited (earlier behaviour). Items over a limit are hidden publicly by position, never deleted. `commercial_ready(db, key)` = a provider is configured and an enabled offer with an enabled price exists; features can't be switched on before that. Ticketing stays false (Phase 7).
+- **Renewals (6, owner's choice):** a failed renewal puts the subscription in `past_due` with `grace_until` (`billing.grace_days`, 7); benefits stay during grace; then Stripe is told to cancel and the business returns to the free plan with everything kept. Upgrades are immediate (prorated by Stripe); downgrades and interval changes wait for the period end. An open dispute pauses the benefits; a won dispute resumes them, a lost one ends the subscription. Trials once per business (plan's or a discount code's).
+- **Promotions (6, owner's choices):** fixed packages (placement × subject × days × price rows); pay first, then a moderator approves (`MODERATABLE["campaign"]`); rejection refunds in full (or gives the promotion days back). Placements in code (`PLACEMENTS`: home, country, city, category, search, newsletter-hook) with `max_live` per placement and target as the slot limit; a slot is held for `billing.slot_hold_minutes` while checkout is open. Plans may give promotion days per period (`promotion_credits`), booked without payment. Any number of campaigns per business within the limits. Featured and sponsored items are always labelled; impressions and clicks are counted per day in Redis and moved to `campaign_stats_daily` by the hourly job, with no personal data.
+- **Tax and invoices (6, owner's choice):** manual tax rates per country (optional region), inclusive or exclusive, off by default; our own sequential invoice numbers (row-locked counter per prefix and year, `billing.invoice_prefix`, seller details from settings); refunds issue credit notes. Invoices are printable pages in the buyer's language.
+- **Refunds (6, owner's choice):** `billing.refund` for super administrators and administrators, with a fresh code; full or partial; optional end of the benefit; audited.
+
 ## Progress log
 
 - 2026-12-01 — Phase 1 split into 1A and 1B. Phase 1A built and verified:
@@ -1530,6 +1538,11 @@ This section is kept up to date by every development session. Read it before sta
   - **API:** migration `0006`; two-step administrator sign-in and step-up; configurable reasons (CRUD, public choices and labels) and rules per content type with auto-hold after reports; appeals for content, claims, verifications and suspended accounts; abuse signals with flags, holds, stricter limits, unflagging and a daily purge; masking everywhere in the administration and a logged reveal; interface overrides and the content translation hub; computed event lifecycle with an administration filter; overview counts for every queue; an administration reviews list and a suspensions view; claim and verification rejections use the configurable reasons; five new permissions given to moderator and administrator.
   - **Web:** sign-in code page, step-up dialog, account appeal page for suspended accounts; administration navigation in groups (with a menu on phones); new screens: overview with every queue, appeals, suspicious activity, moderation rules and reasons, translations (interface and content), suspensions, reviews, organizers; events list with separate moderation, date and lifecycle filters; masked values with a Reveal button; "Appeal this decision" on businesses, organizers, events, offers, replies, reviews, files, claims and verifications, and "My appeals"; reason pickers load the reasons for each type and action; "Happening now" on event pages; administrators' text overrides reach every page.
   - **Verified:** 231 API tests (22 new: codes, expiry, attempts, member routes unaffected, step-up, masking and reveal, roles' new permissions, custom reasons per type and action with fallback, rules, auto-hold, minimum account age, appeals for files, claims and accounts with windows, duplicates, ownership 404 and decider permissions, signals for bursts (public addresses only), repeated text, failed codes, unflagging, overrides with placeholder and plural checks and ETag, content hub with re-indexing, lifecycle at its boundaries, overview, reviews and suspensions lists, 401/403 on new routes). ruff; `alembic upgrade`, `alembic check`, downgrade/upgrade. ESLint, TypeScript, `npm run i18n` (2280 messages), `npm run test:unit` (Solar Hijri, override lookup), production build. 37 Playwright tests (5 new) against the real API, worker and Redis: Persian code page with a wrong code; a custom reason in a rejection, a Persian appeal and its approval; an interface text changed, seen by visitors, placeholders protected and reset; a category's Persian description from the content hub; failed codes raising a signal and lifting the flag; 10 new screens in Persian and English, Rooz and Shab, 1280 and 390 px with no horizontal scroll (screenshots checked by eye; the overview's linked cards overlapped and were fixed).
+
+- 2026-12-03 — Phase 6 built and verified (owner approved the start; Stripe hosted, manual tax and own invoices, explicit price rows, businesses only, refunds for administrators, fixed ad packages paid first then reviewed, several promotions with plan credits, benefits kept during grace, newsletter as a hook for Phase 8):
+  - **API:** migration `0007` (plans, prices, subscriptions, customers, placements, packages, campaigns and daily statistics, promotion credits, discount codes and redemptions, tax rates, payments, refunds, disputes, invoices and counters, webhook events, reconciliation issues); provider layer (Stripe over `httpx`, stand-in provider); webhook handler for 12 Stripe event types; memberships (offers, quote, checkout, change, cancel and resume, portal, grace and expiry, renewal notices, trials); promotions (offers with targets, availability, slot holds, checkout, credits, review, live sources for the home page, search and place listings, statistics, click beacon); discounts (percent or fixed, durations, eligibility, limits, dates, trial days); tax and invoices; refunds and credit notes; disputes; nightly reconciliation; administration routes for all of it with four new permissions (`billing.read`, `billing.configure`, `billing.grant`, `billing.refund`; campaigns are reviewed in the moderation queue); new settings group `billing`; notification kinds for payments, renewals, grace, refunds, disputes and campaigns; trust signals for repeated failures and disputes; hourly and daily jobs. Nothing is seeded or switched on.
+  - **Web:** business Plan tab (plans, prices in the buyer's currency, interval switch, discount code, checkout dialog, current subscription with grace and pause banners, change, cancel, resume, payments) and new Promotion tab (packages, where it shows, free start days, checkout or plan days, campaigns with their state and statistics); organizer and event promotion tabs; `/account/billing` (all payments), printable invoice pages and the return page that waits for the confirmation; administration group "Commerce" (overview, plans and prices, placements and packages, discounts, tax, subscriptions with grant/extend/end, payments with refunds, disputes and reconciliation, campaigns, invoices); Featured/Sponsored labels; ~455 new labels in both languages.
+  - **Verified:** 258 API tests (27 new: nothing offered until configured, permissions and fresh codes, activation only from the provider, 404 for other owners, failed checkout and renewal grace then free plan keeping everything, renewals, cancel/resume/upgrade/downgrade, trials once, audited grants, refunds with credit notes, renewal notices, signatures and replays, duplicate checkouts refunded, disputes, discounts with eligibility, limits, expiry and trials, tax inclusive and exclusive, invoice numbers, reconciliation, placements and slot limits and holds, rejection refunds, plan promotion days, event promotions, country/city/category/search listings); ruff; ESLint; TypeScript; i18n check; unit tests; production build; Playwright `billing.spec.ts` in Persian (administrator creates a plan and price through the screens, owner subscribes through the stand-in checkout, invoice) and English (placement and package, purchase, review, featured on the home page with the label, statistics, failed payment, refund with credit note); screenshots of every commerce screen in both languages, both themes, at 1280 and 390 pixels with no horizontal scroll, checked by eye.
 
 ## Known issues and technical debt
 
@@ -1587,7 +1600,24 @@ This section is kept up to date by every development session. Read it before sta
   - Appeals for an event whose date has passed restore its publishing status only; dates aren't changed.
   - The Persian copy of the Phase 5 screens needs a native editor's review, like the rest.
 
-## Notes for Phase 6
+- **Commerce (6):**
+  - Real Stripe was not exercised from this container: every test uses the stand-in provider, which sends Stripe-shaped, signed events through the same code. Before going live, run a purchase, a renewal, a failed card, a refund and a dispute with Stripe test-mode keys on a staging server (README, "Payments (Stripe)").
+  - The newsletter placement is a hook only; Phase 8 must build the newsletter and make it sellable.
+  - Tax rates are manual; there is no automatic tax calculation or tax-registration check. Have an accountant confirm the invoice contents for each country before charging.
+  - The region of a tax rate can only be chosen when it is created.
+  - In the promotion dialog, "Next" does nothing until the free start days have loaded (a second or so).
+  - Currencies whose decimals differ between Stripe and ISO 4217 are refused rather than converted.
+  - Campaign statistics are daily counters; richer analytics are Phase 9.
+  - The Persian copy of the commerce screens needs a native editor's review, like the rest.
+
+## Notes for Phase 7
+
+- Ticketing stays off: `commercial_ready(db, "ticketing")` and `events.ticketing_state()` answer "not available" until Phase 7 implements them; the display-only `TicketTier` remains.
+- Reuse the Phase 6 money path for ticket sales: `Payment` (add a `ticket` kind), the provider layer (`services/payments/`, hosted Checkout, idempotency keys), the webhook handler and its `webhook_events` table, invoices and credit notes, refunds with `billing.refund` and a fresh code, disputes and reconciliation. Organizer payouts (Stripe Connect or similar) and commissions are new and must stay unset until the owner configures them.
+- Prices are explicit rows in minor units with the currency's decimals (`lib/money.ts`, `services/billing.py`); keep that rule for ticket tiers.
+- **Phase 8 obligation:** complete the `newsletter` placement (it exists in `PLACEMENTS` with `available=False`; the admin screen shows it as unavailable).
+
+## Notes for Phase 6 (kept for reference)
 
 - Commercial features stay locked: `commercial_ready()` still answers no; `FEATURED_SOURCES`, `SPONSORED_SOURCES`, `promotion_state()`, `ticketing_state()` and the dashboards' "not available yet" cards are the hooks.
 - New paid features need permissions in the catalogue (they are administrative, so they get the sign-in code automatically) and, for refunds or payouts, `require_fresh()`.

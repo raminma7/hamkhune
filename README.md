@@ -64,7 +64,7 @@ cd apps/api && .venv/bin/ruff check app tests && .venv/bin/pytest -q
 cd apps/web && npm run lint && npm run typecheck && npm run i18n && npm run test:unit && npm run build
 ```
 
-End to end (Playwright, Persian and English): start the API and worker with `HK_ENV=dev HK_EMAIL_BACKEND=memory HK_RL_REGISTER=50/600 HK_RL_EMAIL=30/600 HK_RL_LOGIN=100/60 HK_RL_MFA=500/900` (and the other `HK_RL_*` values of the CI `e2e` job), seed the administrator above, start the web app (`npm run build && npm start`), then:
+End to end (Playwright, Persian and English): start the API and worker with `HK_ENV=dev HK_EMAIL_BACKEND=memory HK_PAYMENT_BACKEND=fake HK_RL_REGISTER=50/600 HK_RL_EMAIL=30/600 HK_RL_LOGIN=100/60 HK_RL_MFA=500/900` (and the other `HK_RL_*` values of the CI `e2e` job), seed the administrator above, start the web app (`npm run build && npm start`), then:
 
 ```bash
 cd apps/web && npm run test:e2e
@@ -87,6 +87,7 @@ Everything is configured by environment variables with the `HK_` prefix (`apps/a
 | `HK_API_URL` (web, build and run time), `HK_SITE_URL` (web) | Where Next.js reaches the API; the canonical site address |
 | `HK_GEOIP_DB` (optional) | A MaxMind-format database file for "find my city from my internet address". Off unless set and the `discovery.ip_location` setting is on; check its licence and the law first |
 | `HK_SMS_BACKEND` (optional) | `none` (default), or `twilio` with `HK_TWILIO_ACCOUNT_SID`, `HK_TWILIO_AUTH_TOKEN`, `HK_TWILIO_FROM`: text-message codes for claiming a listing. See "Text messages (Twilio)" below |
+| `HK_PAYMENT_BACKEND` (optional) | `none` (default: nothing can be bought), `stripe` with `HK_STRIPE_SECRET_KEY` and `HK_STRIPE_WEBHOOK_SECRET`, or `fake` (development and tests only; refused in production). See "Payments (Stripe)" below |
 | `HK_MAXMIND_ACCOUNT_ID`, `HK_MAXMIND_LICENSE_KEY` (optional) | Weekly refresh of the GeoLite2 file at `HK_GEOIP_DB`. See "Finding a city from the internet address" below |
 | `HK_MEDIA_ROOT` | Private folder for uploaded files (a volume shared by the API and the worker, outside the web root). Back it up with the database. |
 
@@ -147,6 +148,16 @@ Off by default. Visitors can always choose a city or let their browser find it; 
 3. On the API server, choose a path for the file (for example `/var/lib/hamkhuneh/GeoLite2-City.mmdb`) and set `HK_GEOIP_DB` to it, plus `HK_MAXMIND_ACCOUNT_ID` and `HK_MAXMIND_LICENSE_KEY` for the API and the worker. The worker downloads the database every Tuesday; it checks the download's SHA-256 and swaps the file only when it opens. Download `GeoLite2-City.mmdb` by hand once for the first start (the weekly job replaces it afterwards); without the keys, keep updating it by hand.
 4. Add to the privacy policy that, when a visitor asks for it, their internet address is looked up in a local database to suggest a city, is not sent to anyone and is not stored. Under the GDPR an IP address is personal data; the lookup happens only on the visitor's request.
 5. In Administration → Settings, switch on "Find my city from my internet address" (`discovery.ip_location`). The footer then shows MaxMind's attribution, as the licence requires.
+
+### Payments (Stripe)
+
+Plans and promotions are paid on Stripe's hosted Checkout pages; renewals, retries and card updates (Customer Portal) stay with Stripe. Hamkhuneh never sees or stores card numbers; its database is the source of prices (sent to Stripe with each checkout), and it issues its own numbered invoices.
+
+1. In the Stripe dashboard create a restricted or secret key, and a webhook endpoint at `https://<your site>/api/billing/webhooks/stripe` for these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`.
+2. Set on the API server and the worker (environment only, never in the repository): `HK_PAYMENT_BACKEND=stripe`, `HK_STRIPE_SECRET_KEY`, `HK_STRIPE_WEBHOOK_SECRET` (the endpoint's signing secret, `whsec_…`). The API refuses to start in production with `stripe` and a missing key.
+3. In Administration → Commerce: add plans and packages with prices, the seller details and invoice prefix (Settings → Billing), tax rates if needed, switch them on, then switch on the features (Paid plans, Business promotions, Event promotions). Every paid feature stays off until a provider is connected and an enabled offer has an enabled price.
+
+Webhooks are verified (signature and a five-minute timestamp window), stored by event id and processed once; nothing is activated by the return page. A nightly job compares Stripe's recent charges with our payments (Commerce → Disputes and reconciliation). Use Stripe's test mode keys on a staging server before going live. In development, `HK_PAYMENT_BACKEND=fake` serves a stand-in checkout page at `/api/dev/checkout/<id>` and sends signed, Stripe-shaped events through the same webhook code.
 
 ### Text messages (Twilio)
 
