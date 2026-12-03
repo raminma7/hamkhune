@@ -1190,7 +1190,8 @@ async def on_invoice_paid(db: AsyncSession, obj: dict) -> list[Outgoing]:
     pay.charge_id = obj.get("charge") or pay.charge_id
     pay.status, pay.paid_at, pay.failure_code = "succeeded", utcnow(), None
     start, end = _invoice_period(obj)
-    if kind == "renewal" or (sub.pending_kind == "upgrade"):
+    changed = bool(sub.pending_plan_id) and (kind == "renewal" or sub.pending_kind == "upgrade")
+    if changed:
         await _apply_pending(db, sub)
     if kind == "renewal" and start:
         sub.current_period_start, sub.current_period_end = start, end
@@ -1218,6 +1219,17 @@ async def on_invoice_paid(db: AsyncSession, obj: dict) -> list[Outgoing]:
             f"{BILLING_LINK}/invoices/{inv.id}",
             item=await _item_name(db, pay),
             amount=fmt(pay.total_minor, cur),
+        )
+    if changed and plan is not None:
+        b = await db.get(Business, sub.business_id)
+        out += await _tell(
+            db,
+            sub.payer_id,
+            "billing.subscription_changed",
+            f"/account/businesses/{sub.business_id}/membership",
+            business=b.name if b else "",
+            plan_en=plan.name_en,
+            plan_fa=plan.name_fa,
         )
     return out
 
