@@ -35,7 +35,7 @@ KINDS: tuple[str, ...] = (
     "many_rejections",
     "mfa_failed",
     "code_failed",
-    # Billing (Phase 6): repeated failed payments of one account; a payment dispute (chargeback).
+    # Billing, Phase 6: repeated failed payments of one account; a payment dispute, i.e. a chargeback.
     "payment_failed",
     "payment_dispute",
 )

@@ -366,7 +366,7 @@ async def promotion_checkout(body: PromotionIn, request: Request, db: Db, p: Pri
         source="purchase",
         package=pkg,
     )
-    back = f"/account/businesses/{b.id}/promotion" if b else f"/account/organizers/{o.id}/promotion"
+    back = f"/account/businesses/{b.id}/promotion" if b else f"/account/events/{e.id}/promotion"
     pay = await billing.package_checkout(
         db,
         user=p.user,

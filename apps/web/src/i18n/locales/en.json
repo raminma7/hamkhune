@@ -2435,6 +2435,14 @@
     "one": "{count} wrong code",
     "other": "{count} wrong codes"
   },
+  "trust.detail.payment_dispute": {
+    "one": "{count} dispute",
+    "other": "{count} disputes"
+  },
+  "trust.detail.payment_failed": {
+    "one": "{count} failed payment",
+    "other": "{count} failed payments"
+  },
   "trust.detail.repeated_text": {
     "one": "{count} copy",
     "other": "{count} copies"
@@ -2459,6 +2467,8 @@
   "trust.help.many_rejections": "Moderators rejected or suspended many of this account's items.",
   "trust.help.many_reports": "Different people reported this item; it went back to review.",
   "trust.help.mfa_failed": "Someone typed many wrong sign-in codes for this administrator account.",
+  "trust.help.payment_dispute": "The buyer's bank opened a dispute (chargeback). Answer it in the payment provider's dashboard.",
+  "trust.help.payment_failed": "Several payments by one account failed in a short time.",
   "trust.help.repeated_text": "The same text appeared on several items, often a sign of spam.",
   "trust.help.signup_burst": "Accounts were created quickly from one internet network. The network is kept only as a keyed hash.",
   "trust.kind.code_failed": "Wrong phone codes",

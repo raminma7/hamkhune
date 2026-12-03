@@ -283,6 +283,8 @@ export type SearchItem = {
   data: Record<string, unknown>;
   distance_km: number | null;
   sponsored: boolean;
+  /** Set on featured and sponsored items: their click is counted. */
+  campaign_id?: string;
 };
 export type SearchResponse = {
   results: SearchItem[];
@@ -870,3 +872,153 @@ export type AdminReview = {
 export type Suspension =
   | { id: string; name: string; email: string; reason: string | null; since: string | null }
   | { type: string; id: string; label: string; since: string; reason: string | null; reason_labels: ReasonLabels; note: string };
+
+/* ---------- Phase 6: plans, payments, invoices, promotions ---------- */
+
+export type Money = { amount_minor: number; currency: string; minor_units: number };
+export type BilingualText = { en: string; fa: string };
+export type PlanPrice = Money & { id: string; interval: "month" | "year"; country_id: string | null; enabled?: boolean };
+export type Plan = {
+  id: string;
+  key: string;
+  name_en: string;
+  name_fa: string;
+  description_en: string;
+  description_fa: string;
+  is_free: boolean;
+  tier: number;
+  trial_days: number;
+  limits: Record<string, number>;
+  benefits: BilingualText[];
+  promotion_credits: Record<string, number>;
+  prices?: PlanPrice[];
+};
+export type SubscriptionStatus = "trialing" | "active" | "past_due" | "paused" | "canceled" | "expired";
+export type MembershipDetail = Membership & {
+  role: "owner" | "manager" | "admin";
+  country: { id: string; code: string } | null;
+  plan_detail: Plan | null;
+  offers: Plan[];
+  credits: Record<string, number>;
+  had_trial: boolean;
+  change?: "upgrade" | "downgrade";
+  subscription: null | {
+    id: string;
+    status: SubscriptionStatus;
+    interval: "month" | "year" | null;
+    source: "payment" | "admin";
+    current_period_start: string | null;
+    current_period_end: string | null;
+    trial_end: string | null;
+    cancel_at_period_end: boolean;
+    grace_until: string | null;
+    price: Money | null;
+    price_id: string | null;
+    pending: { kind: "upgrade" | "downgrade"; plan: Plan } | null;
+  };
+};
+export type Quote = {
+  subtotal_minor: number;
+  discount_minor: number;
+  tax_minor: number;
+  total_minor: number;
+  currency: string;
+  minor_units: number;
+  tax: { name_en: string; name_fa: string; percent: string; inclusive: boolean } | null;
+  trial_days?: number;
+  interval?: "month" | "year";
+};
+export type PaymentStatus = "pending" | "succeeded" | "failed" | "refunded" | "partially_refunded" | "disputed" | "canceled";
+export type PaymentKind = "subscription" | "renewal" | "upgrade" | "promotion";
+export type Payment = {
+  id: string;
+  kind: PaymentKind;
+  status: PaymentStatus;
+  business_id: string | null;
+  organizer_id: string | null;
+  currency: string;
+  minor_units: number;
+  subtotal_minor: number;
+  discount_minor: number;
+  tax_minor: number;
+  total_minor: number;
+  refunded_minor: number;
+  checkout_url: string | null;
+  failure_code: string | null;
+  paid_at: string | null;
+  created_at: string;
+  invoice_id: string | null;
+  invoice_number: string | null;
+  item?: { key: string; name_en: string; name_fa: string; period_start: string | null; period_end: string | null };
+  credit_notes?: { id: string; number: string }[];
+  campaign?: Campaign | null;
+  subscription_status?: SubscriptionStatus | null;
+};
+export type InvoiceLine = { name_en: string; name_fa: string; period_start: string | null; period_end: string | null; amount_minor: number };
+export type Invoice = {
+  id: string;
+  number: string;
+  kind: "invoice" | "credit_note";
+  payment_id: string;
+  seller: { name?: string; address?: string; tax_id?: string; email?: string };
+  buyer: { name?: string; email?: string | null; business?: string | null };
+  lines: InvoiceLine[];
+  currency: string;
+  minor_units: number;
+  subtotal_minor: number;
+  discount_minor: number;
+  tax_minor: number;
+  total_minor: number;
+  tax: { name_en: string; name_fa: string; percent: string; inclusive: boolean } | null;
+  locale: string;
+  issued_at: string;
+};
+export type PlacementKey = "home" | "country" | "city" | "category" | "search" | "newsletter";
+export type PromotionPackage = {
+  id: string;
+  placement: PlacementKey;
+  target: "none" | "country" | "city" | "category";
+  subject: "business" | "event";
+  name_en: string;
+  name_fa: string;
+  description_en: string;
+  description_fa: string;
+  duration_days: number;
+  enabled: boolean;
+  sort_order: number;
+  price?: Money & { id: string };
+  prices?: (Money & { id: string; country_id: string | null; enabled: boolean })[];
+  available?: boolean;
+};
+export type CampaignState = "awaiting_payment" | "in_review" | "scheduled" | "live" | "ended" | "rejected" | "suspended" | "archived" | "paused";
+export type Campaign = {
+  id: string;
+  placement: PlacementKey;
+  subject: "business" | "event";
+  subject_name: string;
+  business_id: string | null;
+  event_id: string | null;
+  organizer_id: string | null;
+  package: PromotionPackage | null;
+  target: {
+    country: (Named & { id: string; code: string }) | null;
+    city: (Named & { id: string }) | null;
+    category: string | null;
+  };
+  starts_at: string;
+  ends_at: string;
+  source: "purchase" | "admin" | "credit";
+  status: ModerationStatus | "draft";
+  state: CampaignState;
+  paused: boolean;
+  payment_id: string | null;
+  note: string;
+  stats?: { impressions: number; clicks: number };
+};
+export type PromotionOffers = {
+  available: boolean;
+  items: PromotionPackage[];
+  credits: Record<string, number>;
+  country: { id: string; code: string } | null;
+  placements: { key: PlacementKey; target: string; available: boolean; enabled: boolean }[];
+};

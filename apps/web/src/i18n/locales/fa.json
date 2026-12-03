@@ -2432,6 +2432,14 @@
     "one": "{count} کد اشتباه",
     "other": "{count} کد اشتباه"
   },
+  "trust.detail.payment_dispute": {
+    "one": "{count} اعتراض",
+    "other": "{count} اعتراض"
+  },
+  "trust.detail.payment_failed": {
+    "one": "{count} پرداخت ناموفق",
+    "other": "{count} پرداخت ناموفق"
+  },
   "trust.detail.repeated_text": {
     "one": "{count} کپی",
     "other": "{count} کپی"
@@ -2456,6 +2464,8 @@
   "trust.help.many_rejections": "ناظرها خیلی از موارد این حساب رو رد یا تعلیق کردن.",
   "trust.help.many_reports": "چند نفر این مورد رو گزارش کردن؛ برگشت برای بررسی.",
   "trust.help.mfa_failed": "یکی برای این حساب مدیر خیلی کد ورود اشتباه زده.",
+  "trust.help.payment_dispute": "بانک خریدار به پرداخت اعتراض کرده. جوابش رو توی داشبورد درگاه پرداخت بده.",
+  "trust.help.payment_failed": "چند پرداخت یه حساب توی مدت کوتاهی ناموفق بود.",
   "trust.help.repeated_text": "یه متن روی چند مورد اومده؛ معمولاً نشونه‌ی اسپمه.",
   "trust.help.signup_burst": "از یه شبکه‌ی اینترنتی پشت‌سرهم حساب ساخته شده. شبکه فقط به‌شکل هش نگه داشته می‌شه.",
   "trust.kind.code_failed": "کدهای تلفن اشتباه",
