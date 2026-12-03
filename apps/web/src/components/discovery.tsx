@@ -8,7 +8,7 @@ import { useI18n } from "@/i18n/client";
 import { api, ApiError, type PublicCity, type PublicCityRow, type PublicConfig, type PublicCountry, type SearchItem, type Suggestion, type User } from "@/lib/api";
 import { errorText } from "@/lib/errors";
 import { localName } from "@/lib/names";
-import { type SavedPlace } from "@/lib/place";
+import { placeValue, type SavedPlace } from "@/lib/place";
 import { readPlace, savePlace, writePlace } from "@/lib/place-client";
 
 import { BusinessRow } from "./business";
@@ -218,8 +218,10 @@ export function PlaceChip({ label }: { label: string | null }) {
   );
 }
 
-/** Adopts the account's saved place on this device (the account wins, like the language). */
-export function PlaceSync({ signedIn }: { signedIn: boolean }) {
+/** Adopts the account's saved place on this device (the account wins, like the language). `rendered` is the place
+    cookie the server rendered this page with: the page refreshes whenever the account's place differs from it, even
+    if another page already wrote the cookie after this page's request had left. */
+export function PlaceSync({ signedIn, rendered }: { signedIn: boolean; rendered: string }) {
   const router = useRouter();
   useEffect(() => {
     if (!signedIn) return;
@@ -229,17 +231,15 @@ export function PlaceSync({ signedIn }: { signedIn: boolean }) {
         if (gone || !me.home_place) return;
         const want: SavedPlace = { country: me.home_place.country.code.toLowerCase(), city: me.home_place.city?.slug ?? null };
         const have = readPlace();
-        if (have?.country !== want.country || have?.city !== want.city) {
-          writePlace(want);
-          router.refresh();
-        }
+        if (have?.country !== want.country || have?.city !== want.city) writePlace(want);
+        if (placeValue(want) !== rendered) router.refresh();
       },
       () => {},
     );
     return () => {
       gone = true;
     };
-  }, [signedIn, router]);
+  }, [signedIn, rendered, router]);
   return null;
 }
 
