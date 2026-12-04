@@ -17,6 +17,7 @@ export function SiteHeader({ locale, signedIn, placeLabel, features = [] }: { lo
     { href: `/${locale}/search`, label: t("nav.discover") },
     ...(features.includes("directory") ? [{ href: `/${locale}/businesses`, label: t("nav.businesses") }] : []),
     ...(features.includes("events") ? [{ href: `/${locale}/events`, label: t("nav.events") }] : []),
+    ...(features.includes("community") ? [{ href: `/${locale}/groups`, label: t("nav.groups") }] : []),
     { href: `/${locale}/places`, label: t("nav.places") },
     { href: `/${locale}/map`, label: t("nav.map") },
   ];

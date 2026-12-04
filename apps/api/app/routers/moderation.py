@@ -127,7 +127,10 @@ class ReportIn(BaseModel):
 async def report(body: ReportIn, request: Request, db: Db, p: Principal = require()):
     a, item = await mod.load(db, body.target_type, body.target_id)
     await mod.check_reason(db, body.target_type, "report", body.reason, body.details.strip())
-    if item.status != "published" or getattr(item, "visibility", "public") != "public":
+    if a.viewer is not None:
+        if not await a.viewer(db, item, p.user):
+            raise ApiError(404, "not_found", "Item not found.")
+    elif item.status != "published" or getattr(item, "visibility", "public") != "public":
         raise ApiError(404, "not_found", "Item not found.")
     if a.owner_id(item) == p.user.id:
         raise ApiError(422, "own_content", "You can't report your own content.")
@@ -498,7 +501,7 @@ async def update_rule(content_type: str, body: RuleIn, request: Request, db: Db,
     a = mod.adapter(content_type)
     r = await db.get(ModerationRule, content_type)
     if r is None:
-        r = ModerationRule(content_type=content_type)
+        r = await trust.rule_for(db, content_type)
         db.add(r)
     for k in ("min_account_hours", "auto_hold_reports", "hold_flagged", "note_required"):
         setattr(r, k, getattr(body, k))

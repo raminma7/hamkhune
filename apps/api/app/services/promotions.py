@@ -1,5 +1,5 @@
 """Paid placements (Phase 6): featured businesses and events on the home page, country, city and category pages and
-above search results; newsletter sponsorship waits for the newsletter (Phase 8).
+above search results, and sponsorship of the weekly newsletter (Phase 8, app/services/newsletter.py).
 
 Placements are defined here; administrators enable them, set how many campaigns may run at once for the same target
 (`max_live`) and sell packages (placement × days × price rows). A buyer picks a start day with a free slot and pays; the
@@ -57,8 +57,9 @@ PLACEMENTS: tuple[Placement, ...] = (
     Placement("city", "city"),  # listings of a city page
     Placement("category", "category"),  # a category's listings (optionally in one city)
     Placement("search", "none"),  # above search results that match (optionally in one country or city)
-    # Newsletter sponsorship: a hook only. Phase 8 builds the newsletter and must make this placement work.
-    Placement("newsletter", "none", available=False),
+    # Newsletter sponsorship (Phase 8): a Sponsored item in the weekly editions sent while the campaign is live
+    # (optionally only in one country's or city's editions).
+    Placement("newsletter", "none"),
 )
 PLACEMENTS_BY_KEY = {p.key: p for p in PLACEMENTS}
 SUBJECT_FEATURE = {"business": "advertising", "event": "event_promotion"}

@@ -392,7 +392,7 @@ async def list_placements(db: Db, p: Principal = require("billing.read")):
 async def put_placement(key: str, body: PlacementIn, request: Request, db: Db, p: Principal = require("billing.configure")):
     pl = promotions.placement(key)
     if body.enabled and not pl.available:
-        raise ApiError(409, "placement_unavailable", "This placement can't be switched on yet (the newsletter comes in a later phase).")
+        raise ApiError(409, "placement_unavailable", "This placement can't be switched on yet.")
     row = await db.get(PlacementSetting, key)
     if row is None:
         row = PlacementSetting(key=key)

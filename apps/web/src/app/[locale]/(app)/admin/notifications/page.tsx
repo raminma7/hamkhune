@@ -11,9 +11,11 @@ import { errorText, fieldError } from "@/lib/errors";
 import { roleName, useSession } from "@/lib/session";
 import { useData } from "@/lib/use-data";
 import { MaskedValue } from "@/components/security";
+import { PlacePicker } from "@/components/groups";
 
-type Draft = { title_en: string; title_fa: string; body_en: string; body_fa: string; roles: Set<string>; locales: Set<"fa" | "en">; email: boolean };
-const EMPTY: Draft = { title_en: "", title_fa: "", body_en: "", body_fa: "", roles: new Set(), locales: new Set(), email: false };
+type Draft = { title_en: string; title_fa: string; body_en: string; body_fa: string; roles: Set<string>; locales: Set<"fa" | "en">; email: boolean; country: string; city: string };
+const EMPTY: Draft = { title_en: "", title_fa: "", body_en: "", body_fa: "", roles: new Set(), locales: new Set(), email: false, country: "", city: "" };
+type SentAnnouncement = { id: string; title_en: string; title_fa: string; country_id: string | null; city_id: string | null; roles: string[]; locales: string[]; email: boolean; recipients: number; created_at: string };
 type LogTab = "all" | "queued" | "sent" | "failed";
 
 function Announce() {
@@ -33,6 +35,8 @@ function Announce() {
         roles: [...d.roles],
         locales: [...d.locales],
         email: d.email,
+        country_id: d.country || null,
+        city_id: d.city || null,
       });
       act.setNotice(t("announce.sent", { count: r.recipients }));
     });
@@ -88,6 +92,8 @@ function Announce() {
             <Check key={l} label={t(`announce.locale.${l}`)} checked={d.locales.has(l)} onChange={(v) => setD({ ...d, locales: toggle(d.locales, l, v) })} />
           ))}
         </div>
+        <p className="hk-help">{t("announce.placeHelp")}</p>
+        <PlacePicker countryId={d.country} cityId={d.city} anyLabel={t("announce.everywhere")} onChange={(c, ci) => setD({ ...d, country: c, city: ci })} />
         <Check label={t("announce.email")} hint={t("announce.emailHint")} checked={d.email} onChange={(v) => setD({ ...d, email: v })} />
       </fieldset>
       {d.title_fa || d.title_en ? (
@@ -122,6 +128,49 @@ function Announce() {
         </div>
       )}
     </form>
+  );
+}
+
+/** What was sent, to how many people (the audit log has who sent it). */
+function SentList() {
+  const { t, locale, dateTime, number } = useI18n();
+  const [page, setPage] = useState(1);
+  const list = useData<Page<SentAnnouncement>>(`/admin/announcements?page=${page}`);
+  return (
+    <section className="hk-panel" aria-labelledby="sent-h">
+      <h2 id="sent-h">{t("announce.sentTitle")}</h2>
+      {list.error ? <Alert tone="danger">{errorText(list.error, t)}</Alert> : null}
+      {list.data && !list.data.items.length ? <Empty title={t("announce.noneSent")} tone="lajvard" /> : null}
+      {list.data?.items.length ? (
+        <div className="hk-table-wrap">
+          <table className="hk-table">
+            <thead>
+              <tr>
+                <th scope="col">{t("admin.audit.when")}</th>
+                <th scope="col">{t("announce.titleCol")}</th>
+                <th scope="col">{t("announce.recipients")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.data.items.map((a) => (
+                <tr key={a.id}>
+                  <td style={{ whiteSpace: "nowrap" }}>{dateTime(a.created_at)}</td>
+                  <td>
+                    <bdi>{locale === "fa" ? a.title_fa || a.title_en : a.title_en || a.title_fa}</bdi>
+                    <span className="hk-cell-sub">{a.city_id ? t("announce.oneCity") : a.country_id ? t("announce.oneCountry") : t("announce.everywhere")}</span>
+                  </td>
+                  <td>
+                    {number(a.recipients)}
+                    {a.email ? <span className="hk-cell-sub">{t("announce.withEmail")}</span> : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {list.data ? <Pager page={page} size={list.data.size} total={list.data.total} onPage={setPage} /> : null}
+    </section>
   );
 }
 
@@ -193,6 +242,7 @@ export default function AdminNotificationsPage() {
     <>
       <SectionHead as="h1" eyebrow={t("admin.title")} title={t("announce.pageTitle")} />
       <Announce />
+      <SentList />
       {can("email_log.read") ? <EmailLog /> : null}
     </>
   );

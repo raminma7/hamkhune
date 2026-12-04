@@ -64,6 +64,12 @@ CATALOGUE: tuple[Permission, ...] = (
     Permission("ticketing.read", "ticketing", sensitive=True),  # orders, tickets, payouts and statements of every organizer
     Permission("ticketing.configure", "ticketing", sensitive=True),  # commission rules
     Permission("payouts.manage", "ticketing", sensitive=True),  # hold, release and retry organizers' payouts
+    # Community and engagement (Phase 8). Running one group is checked in group_members (owner, admins); these are the
+    # members' right to propose groups and the administration's.
+    Permission("group.create", "community"),
+    Permission("community.manage", "community"),  # every group, its members (masked) and posts; archive and restore
+    Permission("newsletter.manage", "community"),  # editor's notes, editions and the newsletter preview
+    Permission("referrals.read", "community", sensitive=True),  # referral counts and rewards of every member
 )
 
 KEYS: frozenset[str] = frozenset(p.key for p in CATALOGUE)
@@ -92,7 +98,7 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
         "عضو",
         "Every registered account.",
         "هر حساب ثبت‌نام‌شده.",
-        ("media.upload", "business.create", "review.write", "organizer.create"),
+        ("media.upload", "business.create", "review.write", "organizer.create", "group.create"),
         default=True,
     ),
     # Given automatically to anyone who owns or manages a business (it opens the owner dashboard). Which businesses
@@ -132,6 +138,7 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "organizers.verify",
             "appeals.review",
             "signals.review",
+            "community.manage",
         ),
     ),
     SystemRole(
@@ -178,6 +185,10 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "ticketing.read",
             "ticketing.configure",
             "payouts.manage",
+            "group.create",
+            "community.manage",
+            "newsletter.manage",
+            "referrals.read",
         ),
     ),
     SystemRole(

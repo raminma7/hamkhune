@@ -629,3 +629,23 @@ a.hk-collection-band:hover h3 { text-decoration: underline; text-underline-offse
 /* The Persian display font draws the space between amount and currency very narrow. */
 .hk-stat-value .hk-price { word-spacing: 0.25em; }
 .hk-result-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+
+/* ---------- Phase 8: community groups ---------- */
+.hk-grow { flex: 1 1 220px; min-width: 0; }
+form.hk-row:has(.hk-grow) { align-items: flex-end; }
+.hk-group-head { display: flex; flex-direction: column; gap: 10px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.hk-group-head h1 { margin: 0; font-size: 26px; line-height: 1.3; overflow-wrap: anywhere; }
+.hk-group-head h1:dir(rtl) { line-height: 1.6; }
+.hk-post { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); min-width: 0; }
+.hk-post.is-pinned { border-color: var(--zafaran); }
+.hk-post h2, .hk-post h3 { margin: 0; font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+.hk-post p { margin: 0; line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
+.hk-post-title { color: var(--ink); text-decoration: none; }
+.hk-post-title:hover { text-decoration: underline; }
+.hk-comments { display: flex; flex-direction: column; gap: 0; }
+.hk-comment { display: flex; flex-direction: column; gap: 6px; padding-block: 14px; border-top: 1px solid var(--line); min-width: 0; }
+.hk-comment p { margin: 0; line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
+.hk-people { display: flex; flex-direction: column; }
+.hk-person { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-block: 12px; border-top: 1px solid var(--line); }
+.hk-person-main { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hk-narrow { max-width: 680px; margin-inline: auto; }

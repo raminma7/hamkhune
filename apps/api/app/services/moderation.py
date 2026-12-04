@@ -75,6 +75,9 @@ class Adapter:
     summary: Callable[[object], dict] | None = None
     # Called when someone reports the item (e.g. tell the business's managers); returns email to send.
     on_report: Callable[[AsyncSession, object, str], Awaitable[list[Outgoing]]] | None = None
+    # Who may see (and so report) the item, for content that isn't simply public (closed and private groups, Phase 8).
+    # None: published items with public visibility.
+    viewer: Callable[[AsyncSession, object, User], Awaitable[bool]] | None = None
 
 
 MODERATABLE: dict[str, Adapter] = {

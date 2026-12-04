@@ -57,6 +57,9 @@ async def test_one_account_many_roles(admin):
         # Phase 5: appeals and abuse signals.
         "appeals.review",
         "signals.review",
+        # Phase 8: members propose community groups; moderators look after them.
+        "group.create",
+        "community.manage",
     }
     # The moderator role lets them read users but not the activity log.
     assert (await c.get("/api/admin/users")).status_code == 200

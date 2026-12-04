@@ -16,6 +16,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
         title={t("account.title")}
         items={[
           { href: base, label: t("account.nav.profile"), icon: "user", exact: true },
+          { href: `${base}/for-you`, label: t("account.nav.forYou"), icon: "sparkle" },
           { href: `${base}/security`, label: t("account.nav.security"), icon: "eye" },
           { href: `${base}/notifications`, label: t("account.nav.notifications"), icon: "bell" },
           { href: `${base}/media`, label: t("account.nav.media"), icon: "sparkle", perm: "media.upload" },
@@ -24,7 +25,10 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
           { href: `${base}/organizers`, label: t("account.nav.organizers"), icon: "calendar", perm: "organizer.create" },
           { href: `${base}/tickets`, label: t("account.nav.tickets"), icon: "ticket" },
           { href: `${base}/saved-events`, label: t("account.nav.savedEvents"), icon: "heart" },
+          { href: `${base}/favorites`, label: t("account.nav.favorites"), icon: "heart" },
           { href: `${base}/following`, label: t("account.nav.following"), icon: "user" },
+          { href: `${base}/groups`, label: t("account.nav.groups"), icon: "chat" },
+          { href: `${base}/referrals`, label: t("account.nav.referrals"), icon: "share" },
           { href: `${base}/billing`, label: t("account.nav.billing"), icon: "briefcase" },
           { href: `${base}/appeals`, label: t("account.nav.appeals"), icon: "back" },
           { href: `/${locale}/admin`, label: t("admin.title"), icon: "chart", perm: "admin.access" },

@@ -108,6 +108,33 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("ticketing.max_per_order", "int", 20, "ticketing", public=True, min=1, max=100),
     # Receipt numbers for ticket orders are <prefix>-<year>-<sequence> (the organizer is the seller).
     Setting("ticketing.receipt_prefix", "text", "TKT", "ticketing", max_length=12),
+    # Engagement (Phase 8). Hours before an event that reminders go out (saved events; ticket holders get the first).
+    Setting("engagement.reminder_day_hours", "int", 24, "engagement", min=1, max=72),
+    Setting("engagement.reminder_week_hours", "int", 168, "engagement", min=72, max=336),
+    # Local hour (in each member's city) at which daily digests and "new events in your city" notices go out, and the
+    # weekday (1 Monday … 7 Sunday) of weekly digests.
+    Setting("engagement.digest_hour", "int", 8, "engagement", min=0, max=23),
+    Setting("engagement.digest_weekday", "int", 1, "engagement", min=1, max=7),
+    # Days the opt-in viewing history is kept.
+    Setting("engagement.history_days", "int", 90, "engagement", public=True, min=1, max=365),
+    # The weekly newsletter. Off until administrators switch it on; marketing mail also needs the sender's name and
+    # postal address (CASL, CAN-SPAM). Sent on this weekday and local hour in each city.
+    Setting("newsletter.enabled", "bool", False, "newsletter"),
+    Setting("newsletter.weekday", "int", 4, "newsletter", min=1, max=7),
+    Setting("newsletter.hour", "int", 10, "newsletter", min=0, max=23),
+    Setting("newsletter.events_days", "int", 14, "newsletter", min=3, max=60),
+    Setting("newsletter.sender_name", "text", "", "newsletter", max_length=150),
+    Setting("newsletter.sender_address", "text", "", "newsletter", max_length=500),
+    # Community groups (Phase 8). Proposed groups wait for a moderator while this is on. Posts are published at once and
+    # reviewed when reported, unless the second switch is on (then every post and comment waits).
+    Setting("community.group_pre_approval", "bool", True, "community"),
+    Setting("community.post_pre_approval", "bool", False, "community"),
+    Setting("community.max_groups_per_member", "int", 10, "community", min=1, max=100),
+    # Referrals (Phase 8). Links and counts work while this is on; a reward exists only when both reward settings are
+    # set: promotion days, in this placement, for a published business the referrer owns. Nothing is configured.
+    Setting("referrals.enabled", "bool", True, "referrals", public=True),
+    Setting("referrals.reward_days", "int", 0, "referrals", public=True, min=0, max=90),
+    Setting("referrals.reward_placement", "text", "", "referrals", max_length=32),
 )
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 
@@ -167,6 +194,11 @@ def clean_value(setting: Setting, value: object) -> object:
         raise bad()
     if setting.key in ("billing.invoice_prefix", "ticketing.receipt_prefix") and not re.fullmatch(r"[A-Z0-9][A-Z0-9-]{0,11}", v):
         raise bad()
+    if setting.key == "referrals.reward_placement" and v:
+        from app.services.promotions import PLACEMENTS_BY_KEY  # noqa: PLC0415
+
+        if v not in PLACEMENTS_BY_KEY or not PLACEMENTS_BY_KEY[v].available:
+            raise bad()
     return v
 
 

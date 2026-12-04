@@ -12,6 +12,8 @@ const nextConfig = {
   async headers() {
     return [
       // Font file names carry their version (scripts/fetch-fonts.mjs), so they can be cached for good.
+      // The browser-notification worker (Phase 8) must always be fetched fresh.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
       { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       {
         source: "/:path*",

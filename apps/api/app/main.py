@@ -1,6 +1,6 @@
 import json
 
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -8,13 +8,16 @@ from app.core.config import get_settings
 from app.routers import (
     admin,
     admin_billing,
+    admin_newsletter,
     admin_ticketing,
     appeals,
     auth,
     billing,
+    community,
     config,
     directory,
     discover,
+    engagement,
     events,
     geo,
     me,
@@ -101,6 +104,10 @@ def create_app() -> FastAPI:
         tickets.public,
         tickets.router,
         admin_ticketing.router,
+        engagement.router,
+        community.router,
+        community.admin,
+        admin_newsletter.router,
     ):
         api.include_router(r)
 
@@ -133,6 +140,17 @@ def create_app() -> FastAPI:
             except Exception:  # noqa: BLE001
                 rows = [m.__dict__ for m in sms.OUTBOX]
             return [m for m in rows if to is None or m["to"] == sms.e164(to)][-20:]
+
+        @dev.post("/jobs/{name}")
+        async def run_job(name: str):
+            """Development only: run one scheduled job now (end-to-end tests don't wait for the clock). The jobs are
+            idempotent, so running one early sends nothing twice."""
+            from app.jobs import tasks
+
+            allowed = {"send_reminders", "local_notices", "send_digests", "newsletter_tick", "purge_history"}
+            if name not in allowed:
+                raise HTTPException(404)
+            return await getattr(tasks, name)({})
 
         api.include_router(dev)
         api.include_router(billing.dev)
