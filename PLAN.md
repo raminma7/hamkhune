@@ -954,71 +954,71 @@ Build comprehensive analytics for administrators, business owners, and event org
 
 ### Platform Analytics
 
-- [ ] Total registered users.
-- [ ] Active users.
-- [ ] Returning users.
-- [ ] User retention.
-- [ ] New businesses.
-- [ ] New events.
-- [ ] Active organizers.
-- [ ] Most popular countries and cities.
-- [ ] Most popular categories.
-- [ ] Search behavior.
-- [ ] Search conversion rates.
-- [ ] Revenue growth.
-- [ ] Membership conversion rates.
-- [ ] Content engagement.
+- [x] Total registered users.
+- [x] Active users.
+- [x] Returning users.
+- [x] User retention.
+- [x] New businesses.
+- [x] New events.
+- [x] Active organizers.
+- [x] Most popular countries and cities.
+- [x] Most popular categories.
+- [x] Search behavior.
+- [x] Search conversion rates.
+- [x] Revenue growth.
+- [x] Membership conversion rates.
+- [x] Content engagement.
 
 ### Business Analytics
 
-- [ ] Profile views.
-- [ ] Contact interactions.
-- [ ] Phone number clicks.
-- [ ] Website clicks.
-- [ ] Map and direction interactions.
-- [ ] Search appearances.
-- [ ] Advertisement performance.
-- [ ] Special offer engagement.
-- [ ] Favorite counts.
-- [ ] Follower counts.
-- [ ] Review statistics.
+- [x] Profile views.
+- [x] Contact interactions.
+- [x] Phone number clicks.
+- [x] Website clicks.
+- [x] Map and direction interactions.
+- [x] Search appearances.
+- [x] Advertisement performance.
+- [x] Special offer engagement.
+- [x] Favorite counts.
+- [x] Follower counts.
+- [x] Review statistics.
 
 ### Event Analytics
 
-- [ ] Event page views.
-- [ ] External ticket purchase link clicks.
-- [ ] Saved events.
-- [ ] Event shares.
-- [ ] Promotion performance.
-- [ ] Ticket sales.
-- [ ] Ticket revenue.
-- [ ] Attendance statistics.
-- [ ] Refund statistics.
-- [ ] Sales conversion rates.
+- [x] Event page views.
+- [x] External ticket purchase link clicks.
+- [x] Saved events.
+- [x] Event shares.
+- [x] Promotion performance.
+- [x] Ticket sales.
+- [x] Ticket revenue.
+- [x] Attendance statistics.
+- [x] Refund statistics.
+- [x] Sales conversion rates.
 
 ### Financial Analytics
 
-- [ ] Monthly recurring revenue.
-- [ ] Membership revenue.
-- [ ] Advertising revenue.
-- [ ] Event promotion revenue.
-- [ ] Ticketing commission revenue.
-- [ ] Refund totals.
-- [ ] Failed payments.
-- [ ] Organizer payouts.
-- [ ] Subscription cancellations.
-- [ ] Revenue by country and city.
-- [ ] Revenue by commercial feature.
+- [x] Monthly recurring revenue.
+- [x] Membership revenue.
+- [x] Advertising revenue.
+- [x] Event promotion revenue.
+- [x] Ticketing commission revenue.
+- [x] Refund totals.
+- [x] Failed payments.
+- [x] Organizer payouts.
+- [x] Subscription cancellations.
+- [x] Revenue by country and city.
+- [x] Revenue by commercial feature.
 
 ### Reporting
 
-- [ ] Configurable date ranges.
-- [ ] Country and city filters.
-- [ ] Business and event filters.
-- [ ] Historical comparisons.
-- [ ] Exportable reports.
-- [ ] Appropriate data visualization.
-- [ ] Role-specific reporting permissions.
+- [x] Configurable date ranges.
+- [x] Country and city filters.
+- [x] Business and event filters.
+- [x] Historical comparisons.
+- [x] Exportable reports.
+- [x] Appropriate data visualization.
+- [x] Role-specific reporting permissions.
 
 ### Privacy Requirements
 
@@ -1030,6 +1030,98 @@ Build comprehensive analytics for administrators, business owners, and event org
 - Organizers must only access their own event analytics.
 - Financial reports must respect currency differences.
 - Clearly define how analytics and financial metrics are calculated.
+
+### Metric definitions (Phase 9)
+
+Every metric shows this line in the interface ("How it's calculated" / «چطور حساب می‌شه»); the registry is `apps/api/app/services/analytics_metrics.py` and `npm run i18n` refuses a metric without both labels. Days are counted in the item's city timezone (platform totals in the `analytics.timezone` setting, UTC by default). Money is in minor units, per currency, never added across currencies and never converted. Counts of people (followers, favorites, saves, group posts and comments, ticket buyers seen by administrators) below `analytics.min_count` (5) are shown as "fewer than 5" and small breakdown rows are merged into "Other"; their series are weekly, never daily.
+
+| Key | Metric | How it is calculated | شاخص و نحوه‌ی محاسبه |
+|---|---|---|---|
+| `users.registered` | Registered members | Accounts with a confirmed email at the end of the range. Staff accounts are included. | **اعضای ثبت‌نام‌کرده**: حساب‌هایی که تا آخر این بازه ایمیلشان رو تأیید کردن. حساب‌های کارکنان هم حساب می‌شن. |
+| `users.new` | New members | Accounts created in the range whose email was confirmed, by sign-up day. | **اعضای تازه**: حساب‌هایی که در این بازه ساخته شدن و ایمیلشان تأیید شده، بر اساس روز ثبت‌نام. |
+| `users.active` | Active members per day | Signed-in members who used the site on a day, once per member per day, averaged over the range. Staff, Do Not Track and members who opted out are not counted; visits are not stored. | **اعضای فعال در روز**: اعضای واردشده‌ای که اون روز از سایت استفاده کردن، هر نفر یه بار در روز، میانگین روزهای بازه. کارکنان، «ردیابی نکن» و کسانی که شمارش رو خاموش کردن حساب نمی‌شن؛ بازدیدها ذخیره نمی‌شن. |
+| `users.mau` | Active members this month | Members active at least once in the calendar month of the range's last day. | **اعضای فعال این ماه**: اعضایی که در ماه آخرین روز بازه دست‌کم یه بار فعال بودن. |
+| `users.returning` | Returning members | Members active in the month who had also been active in an earlier month. | **اعضای برگشتی**: اعضای فعال این ماه که در یکی از ماه‌های قبل هم فعال بودن. |
+| `users.retention` | Retention | For each month's sign-ups, the share active again 1 to 12 months later. | **ماندگاری**: برای ثبت‌نامی‌های هر ماه، سهم کسانی که ۱ تا ۱۲ ماه بعد دوباره فعال بودن. |
+| `businesses.new` | New businesses | Businesses first published in the range, by the day in their city's timezone. | **کسب‌وکارهای تازه**: کسب‌وکارهایی که اولین بار در این بازه منتشر شدن، با روز به وقت شهر خودشان. |
+| `events.new` | New events | Events first published in the range, by the day in their city's timezone. | **رویدادهای تازه**: رویدادهایی که اولین بار در این بازه منتشر شدن، با روز به وقت شهر خودشان. |
+| `organizers.active` | Active organizers | Organizers with at least one published event that starts or was first published in the range. | **برگزارکننده‌های فعال**: برگزارکننده‌هایی که دست‌کم یه رویداد منتشرشده دارن که در این بازه شروع شده یا اولین بار منتشر شده. |
+| `reviews.new` | New reviews | Reviews published in the range. | **نظرهای تازه**: نظرهایی که در این بازه منتشر شدن. |
+| `offers.new` | New offers | Business offers created in the range. | **پیشنهادهای تازه**: پیشنهادهای ویژه‌ای که کسب‌وکارها در این بازه ساختن. |
+| `posts.new` (hidden below the minimum) | New group posts | Posts written in community groups in the range. Small numbers are hidden. | **پست‌های تازه‌ی گروه‌ها**: پست‌هایی که در این بازه در گروه‌ها نوشته شده. عددهای کوچک نشون داده نمی‌شن. |
+| `comments.new` (hidden below the minimum) | New comments | Comments on group posts in the range. Small numbers are hidden. | **کامنت‌های تازه**: کامنت‌هایی که در این بازه زیر پست‌های گروه‌ها نوشته شده. عددهای کوچک نشون داده نمی‌شن. |
+| `engagement.views` | Page views | Views of business, event and organizer pages, at most one per visitor and page in 30 minutes. Bots, staff, the item's own team and Do Not Track are not counted. | **بازدید صفحه‌ها**: بازدید صفحه‌ی کسب‌وکارها، رویدادها و برگزارکننده‌ها، برای هر بازدیدکننده و صفحه حداکثر یه بار در ۳۰ دقیقه. ربات‌ها، کارکنان، تیم خودِ صفحه و «ردیابی نکن» حساب نمی‌شن. |
+| `engagement.shares` | Shares | Uses of the share button on business, event and organizer pages. | **اشتراک‌گذاری‌ها**: دفعه‌هایی که دکمه‌ی اشتراک‌گذاری در صفحه‌ی کسب‌وکارها، رویدادها و برگزارکننده‌ها زده شده. |
+| `engagement.follows` (hidden below the minimum) | New follows | Businesses and organizers followed in the range. Small numbers are hidden. | **دنبال‌کردن‌های تازه**: کسب‌وکارها و برگزارکننده‌هایی که در این بازه دنبال شدن. عددهای کوچک نشون داده نمی‌شن. |
+| `engagement.favorites` (hidden below the minimum) | New favorites | Businesses added to favorites in the range. Small numbers are hidden. | **علاقه‌مندی‌های تازه**: کسب‌وکارهایی که در این بازه به علاقه‌مندی‌ها اضافه شدن. عددهای کوچک نشون داده نمی‌شن. |
+| `engagement.saves` (hidden below the minimum) | New saves | Events saved in the range. Small numbers are hidden. | **ذخیره‌های تازه**: رویدادهایی که در این بازه ذخیره شدن. عددهای کوچک نشون داده نمی‌شن. |
+| `places.views` | Views by place | Page views of the businesses and events of each city or country (the item's place, not the visitor's). | **بازدید بر اساس مکان**: بازدید صفحه‌ی کسب‌وکارها و رویدادهای هر شهر یا کشور (مکانِ خودِ صفحه، نه بازدیدکننده). |
+| `categories.views` | Views by category | Page views of businesses and events, counted once for each of their categories. | **بازدید بر اساس دسته**: بازدید صفحه‌ی کسب‌وکارها و رویدادها، برای هر دسته‌ی اون‌ها یه بار. |
+| `search.searches` | Searches | First pages of results shown on the search page. Bots, staff and Do Not Track are not counted. | **جستجوها**: صفحه‌ی اول نتیجه‌ها در صفحه‌ی جستجو. ربات‌ها، کارکنان و «ردیابی نکن» حساب نمی‌شن. |
+| `search.zero` | Searches with no results | Searches that found nothing. | **جستجوهای بی‌نتیجه**: جستجوهایی که چیزی پیدا نکردند. |
+| `search.clicks` | Result clicks | Clicks on businesses and events listed by a search, within 30 minutes of it. | **کلیک روی نتیجه‌ها**: کلیک روی کسب‌وکارها و رویدادهایی که یه جستجو نشون داده، تا ۳۰ دقیقه بعد از آن. |
+| `search.converted` | Searches with a click | Searches whose results got at least one click. | **جستجوهای منجر به کلیک**: جستجوهایی که دست‌کم روی یکی از نتیجه‌هایشان کلیک شده. |
+| `search.conversion` | Search conversion | Searches with at least one result click divided by searches. | **نرخ تبدیل جستجو**: جستجوهای منجر به کلیک تقسیم بر همه‌ی جستجوها. |
+| `search.terms` | Search terms | Normalized search words with their counts only. Terms that look like an email, a link or a phone number are never kept; terms below the minimum are not shown. | **عبارت‌های جستجو**: کلمه‌های جستجوشده، یکدست‌شده و فقط با تعدادشان. عبارت‌هایی که شبیه ایمیل، لینک یا شماره تلفن باشن هیچ‌وقت نگه داشته نمی‌شن؛ عبارت‌های کمتر از حداقل نشون داده نمی‌شن. |
+| `business.views` | Profile views | Views of the business page, at most one per visitor in 30 minutes. Your team, bots, staff and Do Not Track are not counted. | **بازدید صفحه**: بازدید صفحه‌ی کسب‌وکار، برای هر بازدیدکننده حداکثر یه بار در ۳۰ دقیقه. تیم خودت، ربات‌ها، کارکنان و «ردیابی نکن» حساب نمی‌شن. |
+| `business.contacts` | Contact interactions | Phone, website and directions clicks added together. | **تماس‌ها و پیگیری‌ها**: جمع کلیک‌های تلفن، وب‌سایت و مسیریابی. |
+| `business.calls` | Phone clicks | Taps on the phone number on the business page. | **کلیک تلفن**: دفعه‌هایی که روی شماره‌ی تلفن صفحه زده شده. |
+| `business.website` | Website clicks | Clicks on the website link on the business page. | **کلیک وب‌سایت**: کلیک روی لینک وب‌سایت در صفحه‌ی کسب‌وکار. |
+| `business.directions` | Directions clicks | Clicks on the map directions link. | **کلیک مسیریابی**: کلیک روی لینک مسیریابی نقشه. |
+| `business.shares` | Shares | Uses of the share button on the business page. | **اشتراک‌گذاری‌ها**: دفعه‌هایی که دکمه‌ی اشتراک‌گذاری صفحه زده شده. |
+| `business.search_impressions` | Search appearances | Times the business was listed on a first page of search results. | **دیده‌شدن در جستجو**: دفعه‌هایی که کسب‌وکار در صفحه‌ی اول نتیجه‌های جستجو آمده. |
+| `business.search_clicks` | Clicks from search | Clicks on the business in search results. | **کلیک از جستجو**: کلیک روی کسب‌وکار در نتیجه‌های جستجو. |
+| `business.search_ctr` | Search click rate | Clicks from search divided by search appearances. | **نرخ کلیک در جستجو**: کلیک از جستجو تقسیم بر دیده‌شدن در جستجو. |
+| `business.campaign_impressions` | Ad impressions | Times the business's promotion campaigns were shown. | **نمایش تبلیغ**: دفعه‌هایی که کمپین‌های تبلیغی کسب‌وکار نشون داده شده. |
+| `business.campaign_clicks` | Ad clicks | Clicks on the business's promotion campaigns. | **کلیک تبلیغ**: کلیک روی کمپین‌های تبلیغی کسب‌وکار. |
+| `business.campaign_ctr` | Ad click rate | Ad clicks divided by ad impressions. | **نرخ کلیک تبلیغ**: کلیک تبلیغ تقسیم بر نمایش تبلیغ. |
+| `business.offer_views` | Offer views | Times an active offer was shown on the business page. | **بازدید پیشنهادها**: دفعه‌هایی که یه پیشنهاد فعال در صفحه‌ی کسب‌وکار دیده شده. |
+| `business.offer_code_reveals` | Offer codes shown | Taps on Show code under an offer. | **کدهای تخفیف نمایش‌داده‌شده**: دفعه‌هایی که «نمایش کد» زیر یه پیشنهاد زده شده. |
+| `business.favorites` (hidden below the minimum) | Favorites | Members who have the business in their favorites now. Below the minimum it says only "fewer than". | **علاقه‌مندی‌ها**: اعضایی که الان این کسب‌وکار در علاقه‌مندی‌هایشانه. زیر حداقل فقط «کمتر از» نوشته می‌شه. |
+| `business.followers` (hidden below the minimum) | Followers | Members who follow the business now. Below the minimum it says only "fewer than". | **دنبال‌کننده‌ها**: اعضایی که الان این کسب‌وکار رو دنبال می‌کنن. زیر حداقل فقط «کمتر از» نوشته می‌شه. |
+| `business.new_favorites` (hidden below the minimum) | New favorites | Favorites added in the range, shown by week. Small numbers are hidden. | **علاقه‌مندی‌های تازه**: علاقه‌مندی‌های اضافه‌شده در این بازه، هفته به هفته. عددهای کوچک نشون داده نمی‌شن. |
+| `business.new_followers` (hidden below the minimum) | New followers | Follows in the range, shown by week. Small numbers are hidden. | **دنبال‌کننده‌های تازه**: دنبال‌کردن‌های این بازه، هفته به هفته. عددهای کوچک نشون داده نمی‌شن. |
+| `business.reviews` | New reviews | Published reviews written in the range. | **نظرهای تازه**: نظرهای منتشرشده‌ای که در این بازه نوشته شدن. |
+| `business.rating` | Average rating | The average of all published reviews' stars (1 to 5). | **میانگین امتیاز**: میانگین ستاره‌های همه‌ی نظرهای منتشرشده (۱ تا ۵). |
+| `business.reply_rate` | Reply rate | Reviews written in the range that have your reply, divided by reviews written in the range. | **نرخ پاسخ**: نظرهای این بازه که پاسخ تو رو دارن، تقسیم بر همه‌ی نظرهای این بازه. |
+| `event.views` | Page views | Views of the event page, at most one per visitor in 30 minutes. Your team, bots, staff and Do Not Track are not counted. | **بازدید صفحه**: بازدید صفحه‌ی رویداد، برای هر بازدیدکننده حداکثر یه بار در ۳۰ دقیقه. تیم خودت، ربات‌ها، کارکنان و «ردیابی نکن» حساب نمی‌شن. |
+| `event.ticket_clicks` | Ticket link clicks | Clicks on the external ticket link. | **کلیک لینک بلیت**: کلیک روی لینک بیرونی خرید بلیت. |
+| `event.click_rate` | Ticket link click rate | Ticket link clicks divided by page views. | **نرخ کلیک لینک بلیت**: کلیک لینک بلیت تقسیم بر بازدید صفحه. |
+| `event.saves` (hidden below the minimum) | New saves | Times the event was saved in the range. Small numbers are hidden. | **ذخیره‌های تازه**: دفعه‌هایی که رویداد در این بازه ذخیره شده. عددهای کوچک نشون داده نمی‌شن. |
+| `event.saved_now` (hidden below the minimum) | Saved by | Members who have the event saved now. Below the minimum it says only "fewer than". | **ذخیره‌شده توسط**: اعضایی که الان این رویداد رو ذخیره کردن. زیر حداقل فقط «کمتر از» نوشته می‌شه. |
+| `event.shares` | Shares | Uses of the share button on the event page. | **اشتراک‌گذاری‌ها**: دفعه‌هایی که دکمه‌ی اشتراک‌گذاری صفحه‌ی رویداد زده شده. |
+| `event.search_impressions` | Search appearances | Times the event was listed on a first page of search results. | **دیده‌شدن در جستجو**: دفعه‌هایی که رویداد در صفحه‌ی اول نتیجه‌های جستجو آمده. |
+| `event.search_clicks` | Clicks from search | Clicks on the event in search results. | **کلیک از جستجو**: کلیک روی رویداد در نتیجه‌های جستجو. |
+| `event.campaign_impressions` | Promotion impressions | Times the event's promotion campaigns were shown. | **نمایش تبلیغ**: دفعه‌هایی که کمپین‌های تبلیغی رویداد نشون داده شده. |
+| `event.campaign_clicks` | Promotion clicks | Clicks on the event's promotion campaigns. | **کلیک تبلیغ**: کلیک روی کمپین‌های تبلیغی رویداد. |
+| `event.orders` (hidden below the minimum) | Paid orders | Ticket orders paid in the range (free orders included). | **سفارش‌های پرداخت‌شده**: سفارش‌های بلیتی که در این بازه پرداخت شدن (سفارش‌های رایگان هم). |
+| `event.tickets_sold` (hidden below the minimum) | Tickets sold | Tickets in orders paid in the range, by ticket type. | **بلیت‌های فروخته‌شده**: بلیت‌های سفارش‌هایی که در این بازه پرداخت شدن، بر اساس نوع بلیت. |
+| `event.gross` (hidden below the minimum) | Ticket sales | What buyers paid for tickets in the range, per currency (currencies are never added together). | **فروش بلیت**: مبلغی که خریدارها در این بازه برای بلیت پرداختن، جدا برای هر ارز (ارزها هیچ‌وقت با هم جمع نمی‌شن). |
+| `event.commission` (hidden below the minimum) | Platform commission | The platform's commission on those sales, minus refunded commission, per currency. | **کمیسیون پلتفرم**: کمیسیون پلتفرم از این فروش‌ها، منهای کمیسیون برگشتی، جدا برای هر ارز. |
+| `event.net` (hidden below the minimum) | Your share | Sales minus commission and refunds, per currency. | **سهم تو**: فروش منهای کمیسیون و بازپرداخت‌ها، جدا برای هر ارز. |
+| `event.checked_in` (hidden below the minimum) | Checked in | Tickets scanned at the door (all of the event's tickets, whatever the range). | **ورودی‌ها**: بلیت‌هایی که دمِ در اسکن شدن (همه‌ی بلیت‌های رویداد، جدا از بازه). |
+| `event.attendance_rate` | Attendance | Checked-in tickets divided by valid tickets. | **نرخ حضور**: بلیت‌های اسکن‌شده تقسیم بر بلیت‌های معتبر. |
+| `event.refunded_tickets` (hidden below the minimum) | Refunded tickets | Tickets refunded (all of the event's tickets, whatever the range). | **بلیت‌های بازپرداخت‌شده**: بلیت‌هایی که پولشان برگشته (همه‌ی بلیت‌های رویداد، جدا از بازه). |
+| `event.refund_amount` (hidden below the minimum) | Refunded amount | Money refunded to buyers in the range, per currency. | **مبلغ بازپرداخت**: پولی که در این بازه به خریدارها برگشته، جدا برای هر ارز. |
+| `event.refund_requests` (hidden below the minimum) | Refund requests | Refund requests made in the range, by their status. | **درخواست‌های بازپرداخت**: درخواست‌های بازپرداختی که در این بازه ثبت شده، بر اساس وضعیت. |
+| `event.conversion` | Sales conversion | Paid orders divided by page views. | **نرخ تبدیل فروش**: سفارش‌های پرداخت‌شده تقسیم بر بازدید صفحه. |
+| `organizer.views` | Organizer page views | Views of the organizer's own page, at most one per visitor in 30 minutes. | **بازدید صفحه‌ی برگزارکننده**: بازدید صفحه‌ی خودِ برگزارکننده، برای هر بازدیدکننده حداکثر یه بار در ۳۰ دقیقه. |
+| `organizer.followers` (hidden below the minimum) | Followers | Members who follow the organizer now. Below the minimum it says only "fewer than". | **دنبال‌کننده‌ها**: اعضایی که الان برگزارکننده رو دنبال می‌کنن. زیر حداقل فقط «کمتر از» نوشته می‌شه. |
+| `finance.mrr` | Monthly recurring revenue | Paid memberships live on the day, monthly price (yearly ÷ 12), per currency. Trials and memberships granted by administrators are excluded. | **درآمد ماهانه‌ی تکرارشونده**: عضویت‌های پولیِ فعال در اون روز با قیمت ماهانه (سالانه ÷ ۱۲)، جدا برای هر ارز. دوره‌ی آزمایشی و عضویت‌هایی که مدیرها دادن حساب نمی‌شن. |
+| `finance.revenue` | Revenue | Memberships, advertising, event promotion and ticket commission, per currency. No exchange-rate conversion. | **درآمد**: عضویت، تبلیغ، تبلیغ رویداد و کمیسیون بلیت، جدا برای هر ارز. بدون تبدیل نرخ ارز. |
+| `finance.membership` | Membership revenue | Successful payments for memberships, renewals and upgrades. | **درآمد عضویت**: پرداخت‌های موفق عضویت، تمدید و ارتقا. |
+| `finance.advertising` | Advertising revenue | Successful payments for business promotion campaigns. | **درآمد تبلیغات**: پرداخت‌های موفق کمپین‌های تبلیغی کسب‌وکارها. |
+| `finance.event_promotion` | Event promotion revenue | Successful payments for event promotion campaigns. | **درآمد تبلیغ رویداد**: پرداخت‌های موفق کمپین‌های تبلیغی رویدادها. |
+| `finance.ticket_commission` | Ticketing commission | Commission on paid ticket orders minus refunded commission. | **کمیسیون بلیت‌فروشی**: کمیسیون سفارش‌های بلیت پرداخت‌شده منهای کمیسیون برگشتی. |
+| `finance.refunds` | Refunds | Money refunded in the range, per currency. | **بازپرداخت‌ها**: پولی که در این بازه برگشت داده شده، جدا برای هر ارز. |
+| `finance.failed_payments` | Failed payments | Payments that failed in the range. | **پرداخت‌های ناموفق**: پرداخت‌هایی که در این بازه ناموفق بودن. |
+| `finance.failed_amount` | Failed payment amount | The amount of those failed payments, per currency. | **مبلغ پرداخت‌های ناموفق**: مبلغ همین پرداخت‌های ناموفق، جدا برای هر ارز. |
+| `finance.payouts_paid` | Organizer payouts paid | Payouts sent to organizers in the range, per currency. | **تسویه‌های پرداخت‌شده به برگزارکننده‌ها**: تسویه‌هایی که در این بازه برای برگزارکننده‌ها فرستاده شده، جدا برای هر ارز. |
+| `finance.payouts_pending` | Organizer payouts pending | Payouts scheduled, held or on their way now, per currency. | **تسویه‌های در انتظار برگزارکننده‌ها**: تسویه‌هایی که الان زمان‌بندی‌شده، نگه‌داشته یا در راه هستن، جدا برای هر ارز. |
+| `finance.new_subscriptions` | New paid memberships | Paid memberships started in the range (trials excluded). | **عضویت‌های پولی تازه**: عضویت‌های پولی که در این بازه شروع شدن (بدون دوره‌ی آزمایشی). |
+| `finance.cancellations` | Membership cancellations | Paid memberships cancelled in the range. | **لغو عضویت‌ها**: عضویت‌های پولی که در این بازه لغو شدن. |
+| `finance.cancellation_rate` | Cancellation rate | Cancellations divided by paid memberships live at the start of the range. | **نرخ لغو**: لغوها تقسیم بر عضویت‌های پولیِ فعال در اول بازه. |
+| `finance.membership_conversion` | Membership conversion | New paid memberships in the range divided by published businesses that had no paid membership at its start. | **نرخ تبدیل عضویت**: عضویت‌های پولی تازه‌ی این بازه تقسیم بر کسب‌وکارهای منتشرشده‌ای که اول بازه عضویت پولی نداشتن. |
 
 ### Expected Outcome
 
@@ -1456,7 +1548,8 @@ This section is kept up to date by every development session. Read it before sta
 | 6 | Monetization and subscriptions | Built and off until configured; real Stripe not yet exercised, newsletter placement is a hook for Phase 8 (see Notes for Phase 7) |
 | 7 | Native ticketing | Built and off until configured (commission rule, Connect, feature switch); real Stripe Connect not yet exercised (see Notes for Phase 8) |
 | 8 | Community and user engagement | Built; marketing mail, the newsletter, referral rewards and browser push stay off until configured (see Notes for Phase 9) |
-| 9–12 | See the phases above | Not started |
+| 9 | Analytics and business intelligence | Built; first-party counts only, exchange-rate totals not available until a rate source is configured (see Notes for Phase 10) |
+| 10–12 | See the phases above | Not started |
 
 ## Technical decisions
 
@@ -1530,6 +1623,18 @@ This section is kept up to date by every development session. Read it before sta
   - Recommendations and feed use only the member's own choices (places, categories, follows, favorites, saved events) and, only if they turn it on, their viewing history (kept `engagement.history_days`, 90; clearable). Each suggestion says why. With no choices the list is empty and says so.
   - Referrals: an invitation link; an optional reward of promotion days (Phase 6 credits) once the new member confirms their email, off until `referrals.reward_days` and `referrals.reward_placement` are set; same-person checks.
   - Announcements can be limited to a country or city as well as roles and languages, and are kept in an `announcements` table for the feed.
+
+- **Analytics (9, owner's choices):**
+  - First-party only: no third-party script, tracker or analytics cookie. Counting happens on the server in the existing beacons (business, offer, event, organizer, search click) and in the search route; `services/analytics.countable()` drops requests with `DNT: 1` or `Sec-GPC: 1`, bots (no browser user agent or a crawler, preview or headless one), staff (anyone holding `admin.access`, also while their sign-in code is pending), members who switched off "Include my visits in anonymous statistics" (`member_settings.analytics`, on by default) and the item's own team (business or organizer members). A view or click is counted once per visitor and item in 30 minutes, keyed in Redis by an HMAC of address and browser that changes every day (nothing stored in the database). Viewing history and delivery markers are never sources.
+  - Storage is aggregate only: the daily counter tables (Phase 3–6 ones plus `search_impressions`, `search_clicks`, `offer_stats_daily`), `analytics_counters` (platform counts by day and dimension), `analytics_cohorts` (sign-up month × active month → number), `analytics_search_terms` (normalized terms with counts; terms that look like an email, a link or a long number are never kept) and the rolled-up facts `analytics_daily` / `analytics_monthly`. Busy counts go to a Redis buffer first (`analytics_flush`, every 10 minutes, rename-then-upsert so each count moves once).
+  - Active = a signed-in member who used the site that day (only `users.last_active_on` is kept, updated atomically once a day); returning = active in a month and in an earlier month; retention = monthly sign-up cohorts, months 1–12. Search conversion = searches with at least one result click ÷ searches (a random search id lives 30 minutes in Redis; only the search page asks to be counted, `track=1`).
+  - Days: each item's city timezone; platform totals in the `analytics.timezone` setting (UTC by default).
+  - Rollup: `analytics_rollup(day_from, day_to)` deletes and recomputes `analytics_daily` for a day range from the source tables (new members, published businesses and events, reviews, offers, posts, comments, follows, favorites, saves, views and shares by city and category, revenue by feature, refunds, failed payments, payouts, subscriptions started and cancelled, MRR snapshot), so running it twice gives the same rows; hourly for the last 3 days, and an administrator can recalculate up to 400 past days (`analytics.read` + fresh code, audited `analytics.recalculated`). `analytics_purge` (nightly) folds daily rows older than `analytics.daily_retention_days` (800) into `analytics_monthly` and deletes search terms older than `analytics.search_terms_days` (90); reports read both.
+  - Small counts: identity-linked metrics (marked `sensitive` in the registry) are never shown below `analytics.min_count` (5): "fewer than 5", breakdown rows merged into "Other", series weekly. An organizer's own ticket sales are not hidden in their own event view (they see their orders already, Phase 7).
+  - Money: per currency in minor units; currencies are never added and never converted ("not available: no exchange-rate source is configured"). MRR = live paid subscriptions (yearly ÷ 12, rounded), trials and administrators' grants excluded.
+  - Access: owners and managers see only their businesses (`business_members`), organizer teams only their organizers and events (`organizer_members`); anyone else 404. Administration reports need `analytics.read`, the finance report `analytics.financial` (administrative permissions already need the emailed sign-in code), exports `analytics.export` with a fresh code. Every export (owners' too) is rate-limited (`HK_RL_EXPORT`, 10 per 10 minutes) and audited `analytics.exported` with its filters. `administrator` has all three permissions; moderators none.
+  - Reports: one JSON shape (`range`, `compare`, `granularity` day/week/month by length, `metrics`, `series`, `breakdowns`, `notes`) for every screen; comparisons with the previous period or the same period last year; at most two years. The browser builds the CSV from the same report (UTF-8 with a byte-order mark, ASCII digits, money in major units with its code, formulas made inert).
+  - Charts: hand-made SVG with tokens only (current period firuzeh solid, comparison lajvard dashed, legend in words), a summary label and a data table beside every chart, mirrored time axis in right-to-left with Persian digits and Solar Hijri labels; cohort grid in one hue with the percentage written in each cell.
 
 ## Progress log
 
@@ -1663,7 +1768,23 @@ This section is kept up to date by every development session. Read it before sta
   - The group-admin "hide" buttons for a post and a comment share a label; screen readers get them in context only.
   - The Persian copy of the new screens needs a native editor's review, like the rest.
 
-## Notes for Phase 9
+- **Phase 9 (analytics):**
+  - Counting changed on the existing beacons: a view or click is now counted once per visitor and item in 30 minutes, and bots, staff, the item's own team, Do Not Track and Global Privacy Control are dropped, so new numbers are lower than the Phase 3–8 counters for the same traffic. Rows written before this phase used UTC days, not the city's.
+  - Platform totals built from the per-item counter tables add each item's own local days (a Tokyo event's Monday and a Toronto business's Monday are the same "Monday"). Active members and searches are platform-wide only (searches can be filtered by city, not by country); the screens say so.
+  - MRR rows per city use the platform's day. Attendance and refunded tickets are an event's whole life, not the chosen range.
+  - New followers and favorites are counted from the rows that exist now; an unfollow removes a past day's count when recalculated.
+  - The chart colours come from the fixed design tokens: the palette check passes colour-vision and contrast in both themes but not the lightness and chroma bands, so every series also has a dash pattern, a legend in words and its table.
+  - The CSV is built in the browser from the audited export response; very large item lists (an organizer with hundreds of events) make a long file and a slow page.
+  - The Persian copy of the analytics screens and metric definitions needs a native editor's review, like the rest.
+
+## Notes for Phase 10
+
+- Analytics already splits by country and city (city timezone days, place filters, revenue by city per currency). New geographic levels (regions in reports, per-country launch dates) should add a `dim` or a column to `analytics_daily` through `analytics_rollup`, then recalculate the past range from the administration.
+- A total across currencies needs an exchange-rate source chosen by the owner (provider, update rhythm, which rate a past day uses); until then the screens keep saying "not available" and nothing converts.
+- `analytics.timezone` is the platform's day; if Phase 10 adds per-country reporting days, reuse the city-zone pattern in `services/analytics_rollup.py`.
+- Analytics labels (metric names and their "how it's calculated" lines) live in `en.json`/`fa.json` like every label; any new language must add them, and `npm run i18n` lists the missing ones.
+
+## Notes for Phase 9 (kept for reference)
 
 - Engagement data available for analytics: follows and favorites per business, saved events, campaign and newsletter impressions, newsletter editions with recipients, referrals, group membership and posts. Analytics must stay aggregate and must not expose who follows, saved, joined or opened what; viewing history is personal and may only feed the member's own suggestions.
 - Delivery markers (`delivery_markers`) record what was sent to whom for idempotency; they are purged after 400 days and are not an analytics source.

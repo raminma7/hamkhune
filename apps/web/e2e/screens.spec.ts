@@ -381,3 +381,121 @@ test("ticketing screens fit phones and desktops in both directions and both them
     if (rule) await page.request.delete(`/api/admin/ticketing/rules/${rule}`, { headers: origin(page) });
   }
 });
+
+test("analytics screens fit phones and desktops in both directions and both themes", async ({ page, browser }) => {
+  test.setTimeout(300_000);
+  await signInAdmin(page);
+  const t = tag();
+  await api(page, "put", "/api/admin/features/directory", { enabled: true });
+  await api(page, "put", "/api/admin/features/events", { enabled: true });
+  await api(page, "put", "/api/admin/settings", { values: { "directory.business_pre_approval": false, "events.event_pre_approval": false, "events.organizer_pre_approval": false } });
+  await page.request.post("/api/admin/timezones", { data: { name: TZ }, headers: origin(page) });
+  const countries = (await (await page.request.get("/api/admin/geo/countries?q=XF")).json()).items as { id: string; code: string }[];
+  const country = countries.find((c) => c.code === "XF")?.id ?? (await api(page, "post", "/api/admin/geo/countries", { code: "XF", name_en: "Dirland", name_fa: "سرزمین راهنما", enabled: true })).id;
+  const city = await api(page, "post", `/api/admin/geo/countries/${country}/cities`, { slug: `negah-${t}`, name_en: `Negah ${t}`, name_fa: `نگاه ${t}`, latitude: 44.6, longitude: -63.6, timezone: TZ });
+  const bcat = await api(page, "post", "/api/admin/directory/categories", { key: `bakery-${t}`, name_en: `Bakeries ${t}`, name_fa: `نانوایی ${t}` });
+  const ecat = await api(page, "post", "/api/admin/events/categories", { key: `poetry-${t}`, name_en: `Poetry ${t}`, name_fa: `شعر ${t}`, icon: "music" });
+
+  // A business and an event with a few counted visits (test data only).
+  const ctx = await browser.newContext({ locale: "en-GB" });
+  const o = await ctx.newPage();
+  await signUp(o, "en", unique("analytics"), "Analytics");
+  const b = await api(o, "post", "/api/me/businesses", {
+    name: `Golestan Bakery and Tea House ${t}`,
+    name_alt: `نانوایی و چای‌خانه‌ی گلستان ${t}`,
+    description_en: "Fresh bread every morning.",
+    description_fa: "نان تازه هر روز صبح.",
+    languages: ["fa", "en"],
+    phone: "+1 902 555 0199",
+    website: "https://golestan.example.com",
+    location: { city_id: city.id, address: "12 Spring Garden Rd" },
+  });
+  await api(o, "put", `/api/me/businesses/${b.id}/categories`, { ids: [bcat.id] });
+  await api(o, "post", `/api/me/businesses/${b.id}/submit`);
+  const org = await api(o, "post", "/api/me/organizers", { name: `Kanoon-e Sher ${t}`, name_alt: `کانون شعر ${t}`, description_en: "Poetry nights.", description_fa: "شب‌های شعر." });
+  await api(o, "post", `/api/me/organizers/${org.id}/submit`);
+  const e = await api(o, "post", `/api/me/organizers/${org.id}/events`, {
+    title: `An Evening of Hafez and Rumi ${t}`,
+    title_alt: `شبی با حافظ و مولانا ${t}`,
+    category_id: ecat.id,
+    city_id: city.id,
+    starts_local: `${day(15)}T19:30`,
+    ends_local: `${day(15)}T22:00`,
+    venue_name: "Harbour Hall",
+    address: "1 Water St",
+    description_en: "Readings and music.",
+    description_fa: "شعرخوانی و موسیقی.",
+  });
+  await api(o, "put", `/api/me/events/${e.id}/links`, { items: [{ label_en: "Tickets", url: "https://tickets.example.com/hafez" }] });
+  await api(o, "post", `/api/me/events/${e.id}/submit`);
+  const bslug = (await (await o.request.get(`/api/me/businesses/${b.id}`)).json()).slug;
+  const eslug = (await (await o.request.get(`/api/me/events/${e.id}`)).json()).slug;
+  for (let i = 0; i < 3; i++) {
+    const g = await browser.newContext({ locale: "en-GB", userAgent: `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/13${i}.0.0.0 Safari/537.36` });
+    const gp = await g.newPage();
+    await gp.goto(`/en/businesses/${bslug}`);
+    await gp.goto(`/en/events/${eslug}`);
+    await g.close();
+  }
+  await api(page, "post", "/api/dev/jobs/analytics_flush");
+  await api(page, "post", "/api/dev/jobs/analytics_rollup");
+
+  const groups: [Page, [string, string][]][] = [
+    [o, [
+      ["business-analytics", `/account/businesses/${b.id}/analytics?compare=previous`],
+      ["organizer-analytics", `/account/organizers/${org.id}/analytics`],
+      ["event-analytics", `/account/events/${e.id}/stats`],
+      ["privacy-settings", "/account/notifications/settings#statistics"],
+    ]],
+    [page, [
+      ["admin-analytics", "/admin/analytics"],
+      ["admin-analytics-users", "/admin/analytics/users"],
+      ["admin-analytics-places", `/admin/analytics/places?compare=previous&country_id=${country}&city_id=${city.id}`],
+      ["admin-analytics-search", "/admin/analytics/search"],
+      ["admin-analytics-finance", "/admin/analytics/finance"],
+      ["admin-analytics-items", `/admin/analytics/items?kind=business&id=${b.id}`],
+    ]],
+  ];
+  if (OUT) mkdirSync(OUT, { recursive: true });
+  for (const [p, screens] of groups) {
+    for (const locale of ["fa", "en"] as const) {
+      for (const theme of ["light", "dark"] as const) {
+        for (const width of [1280, 390]) {
+          await p.setViewportSize({ width, height: 900 });
+          await p.addInitScript((th) => localStorage.setItem("hk_theme", th), theme);
+          for (const [name, path] of screens) {
+            await p.goto(`/${locale}${path}`);
+            await expect(p.locator("main, #main").first()).toBeVisible();
+            await p.waitForLoadState("networkidle");
+            const overflow = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            const culprits =
+              overflow > 0
+                ? await p.evaluate(() => {
+                    const w = document.documentElement.clientWidth;
+                    const out = (el: Element) => { const r = el.getBoundingClientRect(); return r.right > w + 1 || r.left < -1; };
+                    const clipped = (el: Element) => { for (let a = el.parentElement; a; a = a.parentElement) if (getComputedStyle(a).overflowX !== "visible") return true; return false; };
+                    return [...document.querySelectorAll("body *")]
+                      .filter((el) => out(el) && !clipped(el) && el.parentElement && !out(el.parentElement))
+                      .slice(0, 5)
+                      .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")} "${(el.textContent ?? "").trim().slice(0, 40)}"`)
+                      .join("; ");
+                  })
+                : "";
+            expect(overflow, `${locale} ${theme} ${width} ${name} scrolls sideways by ${overflow}px: ${culprits}`).toBeLessThanOrEqual(0);
+            if (OUT) await p.screenshot({ path: `${OUT}/${name}-${locale}-${theme}-${width}.png`, fullPage: true });
+          }
+        }
+      }
+    }
+  }
+  // A chart's tooltip and a metric's "how it's calculated", open, in Persian on a phone.
+  await o.setViewportSize({ width: 390, height: 900 });
+  await o.goto(`/fa/account/businesses/${b.id}/analytics?compare=previous`);
+  await o.locator('[data-metric="business.views"] summary').click();
+  const chart = o.locator(".hk-chart-plot svg").first();
+  const box = (await chart.boundingBox())!;
+  await o.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2);
+  await expect(o.locator(".hk-chart-tip").first()).toBeVisible();
+  if (OUT) await o.screenshot({ path: `${OUT}/analytics-open-fa-390.png`, fullPage: true });
+  await ctx.close();
+});

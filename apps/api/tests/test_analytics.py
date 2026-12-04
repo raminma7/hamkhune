@@ -278,6 +278,14 @@ async def test_rollup_is_idempotent_and_a_past_range_can_be_recalculated(admin, 
     assert r.status_code == 200, r.text
     views_by_city = next(b for b in r.json()["breakdowns"] if b["key"] == "places.views" and b["level"] == "city")
     assert [(x["label_en"], x["value"]) for x in views_by_city["rows"]] == [("Toronto", 1)]
+    assert {x["key"]: x["value"] for x in r.json()["metrics"]}["places.views"] == 1
+    # A chosen city narrows the totals and the rows to that city.
+    r = await admin.get("/api/admin/analytics/places", params={"city_id": w["toronto"]["id"], "compare": "previous"})
+    m = {x["key"]: x for x in r.json()["metrics"]}
+    assert m["places.views"]["value"] == 1 and m["places.views"]["previous"] == 0
+    r = await admin.get("/api/admin/analytics/places", params={"city_id": w["vancouver"]["id"]})
+    assert {x["key"]: x["value"] for x in r.json()["metrics"]}["places.views"] == 0
+    assert all(not b["rows"] for b in r.json()["breakdowns"])
     for report in ("overview", "users", "search"):
         assert (
             await admin.get(f"/api/admin/analytics/{report}", params={"country_id": w["ca"]["id"], "compare": "previous"})

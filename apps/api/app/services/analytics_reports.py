@@ -944,30 +944,42 @@ async def content_report(db: AsyncSession, r: Range, compare: str, place: Place)
 
 
 async def places_report(db: AsyncSession, r: Range, compare: str, place: Place) -> dict:
-    """Which countries and cities are most visited (business, event views) and where content is added."""
+    """Which countries and cities are most visited (business, event views) and where content is added: totals within
+    the chosen place (with the comparison period), then each city (and, platform-wide, each country)."""
     rep = await new_report(db, r, compare)
-    scope = Place(country_id=place.country_id) if place.country_id else Place()
-    rows = (
-        await db.execute(
-            select(AnalyticsDay.metric, AnalyticsDay.country_id, AnalyticsDay.city_id, func.sum(AnalyticsDay.value))
-            .where(
-                AnalyticsDay.metric.in_(["engagement.views", "businesses.new", "events.new", "users.new"]),
-                AnalyticsDay.day >= r.start,
-                AnalyticsDay.day <= r.end,
-                AnalyticsDay.city_id.is_not(None),
-                *([AnalyticsDay.country_id == scope.country_id] if scope.country_id else []),
+    cmp = rep.compare
+
+    async def rows_of(rr: Range) -> list:
+        return (
+            await db.execute(
+                select(AnalyticsDay.metric, AnalyticsDay.country_id, AnalyticsDay.city_id, func.sum(AnalyticsDay.value))
+                .where(
+                    AnalyticsDay.metric.in_(["engagement.views", "businesses.new", "events.new", "users.new"]),
+                    AnalyticsDay.day >= rr.start,
+                    AnalyticsDay.day <= rr.end,
+                    AnalyticsDay.city_id.is_not(None),
+                    *([AnalyticsDay.city_id == place.city_id] if place.city_id else []),
+                    *([AnalyticsDay.country_id == place.country_id] if place.country_id and not place.city_id else []),
+                )
+                .group_by(AnalyticsDay.metric, AnalyticsDay.country_id, AnalyticsDay.city_id)
             )
-            .group_by(AnalyticsDay.metric, AnalyticsDay.country_id, AnalyticsDay.city_id)
-        )
-    ).all()
+        ).all()
+
+    rows = await rows_of(r)
+    prows = await rows_of(cmp) if cmp else None
     cities = await _labels(db, City, {x[2] for x in rows})
     countries = await _labels(db, Country, {x[1] for x in rows})
-    for metric, key in (
+    pairs = (
         ("engagement.views", "places.views"),
         ("businesses.new", "businesses.new"),
         ("events.new", "events.new"),
         ("users.new", "users.new"),
-    ):
+    )
+    for metric, key in pairs:
+        total = sum(int(v) for m, _co, _ci, v in rows if m == metric)
+        prev = sum(int(v) for m, _co, _ci, v in prows if m == metric) if prows is not None else None
+        rep.metric(key, total, prev)
+    for metric, key in pairs:
         by_city = [
             {"id": str(ci), "label_en": cities[ci].name_en, "label_fa": cities[ci].name_fa, "value": int(v)}
             for m, _co, ci, v in rows
@@ -975,7 +987,7 @@ async def places_report(db: AsyncSession, r: Range, compare: str, place: Place) 
         ]
         rep.breakdown(key, by_city)
         rep.breakdowns[-1]["level"] = "city"
-        if metric == "engagement.views" and not scope.country_id:
+        if metric == "engagement.views" and not place.any:
             by_country: dict = {}
             for m, co, _ci, v in rows:
                 if m == metric and co in countries:
