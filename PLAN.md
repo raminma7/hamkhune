@@ -730,7 +730,7 @@ Expired premium memberships must return to the free plan without deleting busine
 - [x] City-specific advertising.
 - [x] Category-specific advertising.
 - [x] Homepage advertising.
-- [ ] Newsletter sponsorships. *(Hook only: the `newsletter` placement exists but cannot be switched on or sold; **Phase 8 must complete it** when the newsletter exists)*
+- [x] Newsletter sponsorships. *(Completed in Phase 8: the `newsletter` placement is sold as package days like the others and shows in each city's edition, labelled; no price is seeded)*
 - [x] Configurable campaign durations.
 - [x] Placement availability.
 - [x] Advertisement approval workflows.
@@ -882,31 +882,31 @@ Introduce functionality that encourages users to return and interact with the pl
 
 ### User Engagement
 
-- [ ] Favorite businesses.
-- [ ] Favorite events.
-- [ ] Follow businesses.
-- [ ] Follow event organizers.
-- [ ] Personalized recommendations.
-- [ ] Upcoming event reminders.
-- [ ] City-specific notifications.
-- [ ] Weekly newsletters.
-- [ ] Business discounts and offers.
-- [ ] Referral functionality.
-- [ ] Community announcements.
-- [ ] Seasonal event collections.
-- [ ] Local community groups.
+- [x] Favorite businesses.
+- [x] Favorite events.
+- [x] Follow businesses.
+- [x] Follow event organizers.
+- [x] Personalized recommendations.
+- [x] Upcoming event reminders.
+- [x] City-specific notifications.
+- [x] Weekly newsletters.
+- [x] Business discounts and offers.
+- [x] Referral functionality.
+- [x] Community announcements.
+- [x] Seasonal event collections.
+- [x] Local community groups.
 
 ### Community Groups
 
-- [ ] Country-based groups.
-- [ ] City-based groups.
-- [ ] Group membership.
-- [ ] Group announcements.
-- [ ] Group discussions.
-- [ ] Group moderation.
-- [ ] Community reporting.
-- [ ] Group privacy settings.
-- [ ] Administrative controls.
+- [x] Country-based groups.
+- [x] City-based groups.
+- [x] Group membership.
+- [x] Group announcements.
+- [x] Group discussions.
+- [x] Group moderation.
+- [x] Community reporting.
+- [x] Group privacy settings.
+- [x] Administrative controls.
 
 ### Notification System
 
@@ -1455,7 +1455,8 @@ This section is kept up to date by every development session. Read it before sta
 | 5 | Administration and trust | Done; text messages and native ticketing still need their providers and phases (see Notes for Phase 6) |
 | 6 | Monetization and subscriptions | Built and off until configured; real Stripe not yet exercised, newsletter placement is a hook for Phase 8 (see Notes for Phase 7) |
 | 7 | Native ticketing | Built and off until configured (commission rule, Connect, feature switch); real Stripe Connect not yet exercised (see Notes for Phase 8) |
-| 8–12 | See the phases above | Not started |
+| 8 | Community and user engagement | Built; marketing mail, the newsletter, referral rewards and browser push stay off until configured (see Notes for Phase 9) |
+| 9–12 | See the phases above | Not started |
 
 ## Technical decisions
 
@@ -1518,6 +1519,18 @@ This section is kept up to date by every development session. Read it before sta
   - Payouts: one per event and currency, scheduled `ticketing.payout_delay_days` after the event ends and sent by the worker; a dispute on the event holds them. Administrators with `payouts.manage` and a fresh code can hold, release and retry. Payouts are only offered in the countries the provider supports (`CONNECT_COUNTRIES`); elsewhere the screens say "not available".
   - Attendee data is masked in the administration (`ticket_order`, `ticket` reveal targets with `pii.reveal`).
 
+- **Community and engagement (8, owner's choices):**
+  - Favorites (a private list, no notices) and follows (updates and offers) are separate, for businesses; saved events and organizer follows from Phase 4 stay as they were.
+  - Groups: members propose country or city groups (`group.create`), moderators approve them in the moderation queue (`community.group_pre_approval`). Public (anyone reads, anyone joins), closed (members read; joining is a request the group's admins decide) or private (404 for everyone else; only by an emailed, single-use, 7-day invitation for one address). Owner, admins and members per group in `group_members`; only the owner makes admins and hands the group over.
+  - Posts are text and links with one level of comments and pinned announcements. They publish first and are reviewed when reported (`auto_hold_reports`); new accounts (`min_account_hours`, 24 by default for posts and comments), flagged accounts and suspicious or repeated text are held; `community.post_pre_approval` turns on review-first. Reports use the Phase 5 queue and reasons; group admins can also hide, pin and close. Rate limits on groups, posts, comments, joins and invitations.
+  - Consent: double opt-in everywhere (a signed, expiring link in an email; recorded with the text version, source and address), withdrawal in one press. Marketing mail (offers from followed businesses, the newsletter) is its own stream with a `List-Unsubscribe` header and RFC 8058 one-click, and is sent only when the sender's name and postal address are set (`newsletter.sender_name`, `newsletter.sender_address`; CASL, CAN-SPAM). Transactional mail never carries marketing. Mandatory categories (security, tickets) can't be switched off; push is never their only channel.
+  - Notifications: every kind goes through `notify()` to in-app, email and browser push (opt-in per device; RFC 8291 encryption and RFC 8292 VAPID with our own code, `HK_VAPID_*`; without the keys the screens say "not available"). Frequency: instant, daily or weekly summary of optional notices (digests at `engagement.digest_hour` local time). Every send is idempotent through `delivery_markers`.
+  - Reminders: the day before for savers (on by default) and ticket holders (always, via `ticketing.holders`), and optionally a week before; once per person, event and start time, in the city's time zone.
+  - Newsletter: built per city each week from that week's events, new businesses, live offers, seasonal collections and sponsored items, plus an optional bilingual editor's note; sent on `newsletter.weekday` at `newsletter.hour` local time; an empty edition is skipped; one edition per place and week (unique key, `NULLS NOT DISTINCT`). Sponsorship is the Phase 6 `newsletter` placement sold as package days (at most three a week).
+  - Recommendations and feed use only the member's own choices (places, categories, follows, favorites, saved events) and, only if they turn it on, their viewing history (kept `engagement.history_days`, 90; clearable). Each suggestion says why. With no choices the list is empty and says so.
+  - Referrals: an invitation link; an optional reward of promotion days (Phase 6 credits) once the new member confirms their email, off until `referrals.reward_days` and `referrals.reward_placement` are set; same-person checks.
+  - Announcements can be limited to a country or city as well as roles and languages, and are kept in an `announcements` table for the feed.
+
 ## Progress log
 
 - 2026-12-01 — Phase 1 split into 1A and 1B. Phase 1A built and verified:
@@ -1561,6 +1574,11 @@ This section is kept up to date by every development session. Read it before sta
   - **Web:** ticket box on the event page (steppers, names, discount code, full breakdown before paying); My tickets, order page with QR codes, printable ticket, refund or cancel request; organizer event tabs Ticket sales (settings, types, codes, dashboard with capacity), Attendees (requests, search, CSV, refunds) and Check-in (camera with BarcodeDetector or jsQR, typed code, history with undo); organizer Payouts tab (account onboarding, payouts, statement with CSV); administration Ticket sales (readiness, commission rules, masked orders with refunds, payouts, payout accounts).
   - **Verified:** 285 API tests (26 new: readiness and step-up, price math, free tickets and QR check-in including duplicates, forged codes and undo, paid breakdown, receipt, commission and destination, idempotency under concurrency and duplicate webhooks, no overselling with parallel buyers, holds and late payments, limits, dates and discounts, 401/403/404 cases, refund windows, partial and administrator refunds, cancellation and reschedule notices, masking and reveal, payout accounts by country, Connect signatures, payouts, statements, holds and disputes); web lint, typecheck, i18n (the check now also reads `t(cond ? "a" : "b")`), unit tests and build; Playwright in Persian and English with the stand-in provider (payout onboarding with step-up, selling setup, purchase, QR codes, typed check-in with duplicate refusal, refund request and approval, organizer refund, masked administrator orders); screenshots of the new screens at 390px in both directions and both themes, checked by eye.
   - **Also fixed along the way:** on phones the account and administration layouts stretched the menu row on short pages (a large empty gap); the end-to-end helper now reads sign-in codes from Persian mail (Persian digits); the old "native ticketing soon" panels now link to the new tabs; the screen-fit test names the element that sticks out when a page scrolls sideways.
+
+- 2026-12-04 — Phase 8 built and verified (owner approved the start and chose: members propose groups and moderators approve; public, closed and private groups; posts publish first and are reviewed when reported, with new and flagged accounts held and a review-first switch; text and links with one level of comments and pinned announcements; double opt-in everywhere; a per-city newsletter with an optional bilingual note, sponsorship sold as package days; reminders the day before plus an optional week before; an invitation link with an optional promotion-day reward, off until configured; favorites separate from follows; viewing history off until turned on, kept 90 days; opt-in browser push built now, keys added later):
+  - **API:** migration `0009` (business favorites and follows, member settings, consent records, push subscriptions, viewing history, delivery markers, digest items, newsletter notes and editions, referral codes and referrals, announcements, community groups, members, invitations, posts, comments); `services/engagement.py` (feed, recommendations with reasons, reminders, city notices, digests, follower notices, referrals, history), `services/consent.py` (double opt-in with signed tokens, records, unsubscribe tokens), `services/push.py` (RFC 8291 encryption and RFC 8292 VAPID with a test transport), `services/newsletter.py`, `services/community.py`; routers `engagement`, `community` (members, group admins, administrators) and `admin_newsletter`; marketing stream with `List-Unsubscribe` and one-click; new notification kinds, settings, permissions (`group.create`, `community.manage`, `newsletter.manage`, `referrals.read`), moderation adapters for groups, posts and comments with default trust rules; the Phase 6 `newsletter` placement is now available; announcements can target a country or city; sign-up takes a referral code; development-only `POST /api/dev/jobs/{name}`.
+  - **Web:** favorite and follow on business pages; viewing beacon (signed-in members only); account pages For you, Favorites, Following (businesses added), My groups and Invite friends; notification settings rebuilt (channels with push, this device's push, frequency, reminders, language, places, interests, consent with records, history); groups (list with search and place, propose, group page with join, request, leave and posting, post page with comments, edits, reports and group-admin actions, manage page with requests, roles, bans, invitations, settings and hand-over, invitation page); unsubscribe and consent-confirmation pages; administration Community groups (list and detail with masked emails), Newsletter (status and why not, editor's notes, preview, editions), Referrals, announcement place targeting and sent list; header link to groups when the feature is on; service worker for push; about 520 new labels in both languages.
+  - **Verified:** 313 API tests (28 new: favorites and follows, follower offers only with consent and on the marketing stream, operating-status notices, double opt-in and withdrawal, unsubscribe page and one-click, mandatory categories, settings, reminders once and rescheduled and in Persian, ticket-holder reminders, daily digests, newsletter skipped when empty and sent once, administrator 403s, push round trip and endpoint allowlist, history, referrals with and without a reward, markers; groups with feature and permission checks, approval and rejection with reasons, private 404 and closed members-only, joins, invitations, bans and transfer with audit, posts, comments, announcements and hiding, reports and visibility, new-account and repeated-text holds, rate limits, anonymous access; recommendations with reasons, the feed by place, city notices once at the city's hour); ruff; `alembic upgrade`, downgrade, `alembic check`; ESLint, TypeScript, `npm run i18n` (3761 messages), unit tests, production build; Playwright in Persian and English (double opt-in through the email link, preferences, favorite and follow, an offer email and its unsubscribe link, a day-before reminder in Persian, proposing and approving a group, joining, posting, commenting, reporting and hiding, private group 404) plus the new screens in both directions and both themes at 1280 and 390 px with no horizontal scroll (screenshots checked by eye).
 
 ## Known issues and technical debt
 
@@ -1620,7 +1638,7 @@ This section is kept up to date by every development session. Read it before sta
 
 - **Commerce (6):**
   - Real Stripe was not exercised from this container: every test uses the stand-in provider, which sends Stripe-shaped, signed events through the same code. Before going live, run a purchase, a renewal, a failed card, a refund and a dispute with Stripe test-mode keys on a staging server (README, "Payments (Stripe)").
-  - The newsletter placement is a hook only; Phase 8 must build the newsletter and make it sellable.
+  - ~~The newsletter placement is a hook only~~: done in Phase 8 (sold as package days, shown in each city's edition).
   - Tax rates are manual; there is no automatic tax calculation or tax-registration check. Have an accountant confirm the invoice contents for each country before charging.
   - The region of a tax rate can only be chosen when it is created.
   - In the promotion dialog, "Next" does nothing until the free start days have loaded (a second or so).
@@ -1637,7 +1655,20 @@ This section is kept up to date by every development session. Read it before sta
   - The Persian copy of the ticketing screens needs a native editor's review, like the rest.
   - `npm audit` reports advisories in `next` and `postcss` that were there before this phase; upgrade them in a separate change.
 
-## Notes for Phase 8
+- **Community and engagement (8):**
+  - Browser push was tested with a stand-in transport and our own RFC 8291 encryption round trip; it has not been sent to a real browser's push service from this container. After setting the VAPID keys, turn it on in a real browser and use "Send a test".
+  - The newsletter, offers by email and referral rewards are off until configured (sender name and postal address, the switch, the reward days and placement). Have a lawyer confirm the consent texts and the sender details for each country (CASL, GDPR, CAN-SPAM).
+  - Recommendations are rule-based (places, categories, follows, saved items, optional history) rather than learned; good enough to start, revisit with Phase 9 data.
+  - Groups have no images or attachments by design; links are shown as text, not previews.
+  - The group-admin "hide" buttons for a post and a comment share a label; screen readers get them in context only.
+  - The Persian copy of the new screens needs a native editor's review, like the rest.
+
+## Notes for Phase 9
+
+- Engagement data available for analytics: follows and favorites per business, saved events, campaign and newsletter impressions, newsletter editions with recipients, referrals, group membership and posts. Analytics must stay aggregate and must not expose who follows, saved, joined or opened what; viewing history is personal and may only feed the member's own suggestions.
+- Delivery markers (`delivery_markers`) record what was sent to whom for idempotency; they are purged after 400 days and are not an analytics source.
+
+## Notes for Phase 8 (kept for reference)
 
 - **Obligation from Phase 6:** complete the `newsletter` placement (it exists in `PLACEMENTS` with `available=False`; the admin screen shows it as unavailable) when the newsletter is built, and make it sellable.
 - Ticketing notifications are in the mandatory `tickets` category; Phase 8 preferences must keep ticket, refund and event-change notices on.

@@ -90,6 +90,8 @@ Everything is configured by environment variables with the `HK_` prefix (`apps/a
 | `HK_PAYMENT_BACKEND` (optional) | `none` (default: nothing can be bought), `stripe` with `HK_STRIPE_SECRET_KEY` and `HK_STRIPE_WEBHOOK_SECRET`, or `fake` (development and tests only; refused in production). See "Payments (Stripe)" below |
 | `HK_STRIPE_CONNECT_WEBHOOK_SECRET` (optional) | Signing secret of the Stripe Connect webhook endpoint; needed for ticket sales and payouts. See "Ticket sales (Stripe Connect)" below |
 | `HK_MAXMIND_ACCOUNT_ID`, `HK_MAXMIND_LICENSE_KEY` (optional) | Weekly refresh of the GeoLite2 file at `HK_GEOIP_DB`. See "Finding a city from the internet address" below |
+| `HK_MARKETING_EMAIL_FROM` (optional) | Sender address for marketing mail (the newsletter, offers from followed businesses), kept apart from account and ticket mail. Empty: `HK_EMAIL_FROM` |
+| `HK_VAPID_PUBLIC_KEY`, `HK_VAPID_PRIVATE_KEY`, `HK_VAPID_SUBJECT` (optional) | Browser notifications (Web Push). See "Browser notifications (Web Push)" below |
 | `HK_MEDIA_ROOT` | Private folder for uploaded files (a volume shared by the API and the worker, outside the web root). Back it up with the database. |
 
 No prices, plans, offers, businesses, events, countries, cities or currencies are seeded, in any environment.
@@ -126,7 +128,18 @@ No prices, plans, offers, businesses, events, countries, cities or currencies ar
 
 **Notifications.** In-app notifications and email, by category, following each person's preferences (account security can't be switched off). The kinds are a registry in `services/notifications.py`; the web app writes their text in the reader's language. Administrators send announcements in both languages to everyone or to chosen roles and languages; the worker sends them in batches. Every email goes into an email log (queued, sent or failed, with attempts), without its text.
 
+**Community and engagement (Phase 8).** Members favorite businesses (a private list) and follow businesses and organizers (updates and offers). The "For you" page shows a feed (offers from followed businesses and the member's cities, new events from followed organizers, announcements for their place, posts in their groups, collections in season) and suggestions that say why they were chosen; viewing history is used only if the member turns it on. Settings cover language, places, categories, channels (in-app, email, browser), frequency (instant or a daily or weekly summary), reminders (the day before; optionally a week before) and consent. Marketing mail needs double opt-in, is sent only when the sender's name and postal address are set in Settings (`newsletter.*`), carries a one-click unsubscribe (RFC 8058) and comes from `HK_MARKETING_EMAIL_FROM`. The weekly newsletter is built per city and sent on the configured day and local hour (empty weeks are skipped); its sponsored slots are the `newsletter` promotion placement. Community groups (the `community` feature) are proposed by members and approved by moderators; they are public, closed or private (invitation only). Scheduled jobs: reminders every 15 minutes, city notices and digests hourly at each city's hour, the newsletter hourly, history purge daily. In development `POST /api/dev/jobs/<name>` runs one of them now.
+
 ## Optional services
+
+### Browser notifications (Web Push)
+
+Off until configured; the settings page says "not available" until then. Mandatory notices (account security, tickets) are never sent only by push.
+
+1. Generate a key pair once: `npx web-push generate-vapid-keys`.
+2. Set on the API server and the worker: `HK_VAPID_PUBLIC_KEY`, `HK_VAPID_PRIVATE_KEY` and `HK_VAPID_SUBJECT` (`mailto:` an address you read, or your site's `https:` address). Keep the private key secret; changing it means every member turns notifications on again.
+3. The site must be served over HTTPS; `/sw.js` is served without caching.
+
 
 ### Map tiles (MapTiler or Stadia Maps)
 
