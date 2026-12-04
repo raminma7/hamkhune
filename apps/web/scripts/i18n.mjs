@@ -130,7 +130,7 @@ for (const v of ["public", "private"]) used.add(`media.visibility.${v}`);
 for (const v of ["queued", "sent", "failed"]) used.add(`emailLog.status.${v}`);
 for (const v of ["open", "resolved", "dismissed"]) used.add(`reports.status.${v}`);
 for (const v of ["fa", "en"]) used.add(`announce.locale.${v}`);
-for (const v of ["in_app", "email"]) used.add(`notifications.channel.${v}`);
+for (const v of ["in_app", "email", "push"]) used.add(`notifications.channel.${v}`);
 used.add("errors.invalid_field");
 
 // Phase 2: home page sections and searchable kinds (read from the API code).
@@ -277,6 +277,54 @@ fam("ev.tab", ["selling", "attendees", "checkin"]);
 fam("org.tab", ["payouts"]);
 fam("billing.kind", ["ticket"]);
 fam("audit.action", ["ticketing.payout_hold", "ticketing.payout_release", "ticketing.payout_retry"]);
+
+// Phase 8: community, engagement, consent and the newsletter.
+const communityPy = readFileSync(join(root, "../api/app/services/community.py"), "utf8");
+const communityTypes = [...communityPy.matchAll(/MODERATABLE\["([a-z_]+)"\]/g)].map((m) => m[1]);
+fam("moderation.type", communityTypes);
+fam("appeals.subject", communityTypes);
+const tupleOf = (src, name) => [...src.match(new RegExp(`${name}(?:: [^=]+)? = \\(([^)]*)\\)`))[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+fam("group.privacy", tupleOf(communityPy, "PRIVACY"));
+fam("group.privacyHelp", tupleOf(communityPy, "PRIVACY"));
+fam("group.posting", tupleOf(communityPy, "POSTING"));
+fam("group.role", tupleOf(communityPy, "ROLES"));
+fam("group.memberStatus", ["active", "requested", "banned"]);
+fam("group.postAction", ["hide", "unhide", "pin", "unpin", "lock", "unlock"]);
+fam("group.commentAction", ["hide", "unhide"]);
+fam("group.memberAction", ["remove", "ban", "unban"]);
+fam("audit.action", ["group.member_removed", "group.member_banned", "group.member_unbanned"]);
+fam("audit.action", ["hide", "unhide", "pin", "unpin", "lock", "unlock"].map((a) => `group.post_${a}`));
+fam("audit.action", ["hide", "unhide"].map((a) => `group.comment_${a}`));
+const notifPy = readFileSync(join(root, "../api/app/services/notifications.py"), "utf8");
+fam("notifications.frequency", tupleOf(notifPy, "FREQUENCIES"));
+fam("notifications.frequencyHelp", tupleOf(notifPy, "FREQUENCIES"));
+fam("notification.soon", ["day", "week"]);
+fam("notification.reward", ["none", "granted", "refused", "no_business"]);
+fam("notification.change", ["open", "temporarily_closed", "permanently_closed"]);
+const consentPy = readFileSync(join(root, "../api/app/services/consent.py"), "utf8");
+fam("consent.purpose", tupleOf(consentPy, "PURPOSES"));
+fam("consent.state", ["none", "pending", "on"]);
+fam("consent.action", ["granted", "confirmed", "withdrawn"]);
+fam("consent.framework", ["casl", "gdpr", "uk_gdpr", "can_spam", "spam_act", "general"]);
+fam("unsub.purpose", ["newsletter", "marketing", "all", "category"]);
+fam("reco.reason", ["followed_organizer", "category", "similar_favorite", "viewed", "city", "country"]);
+fam("feed.type", ["offer", "event", "collection", "announcement", "group_post"]);
+fam("newsletter.status", ["sending", "sent", "skipped"]);
+fam("newsletter.section", ["events", "businesses", "offers", "collections", "sponsored"]);
+fam("referrals.reward", ["none", "granted", "refused", "no_business"]);
+
+// The API renders browser pushes and digest emails itself: it reads these labels from a generated file.
+const exported = (msgs) => Object.fromEntries(Object.keys(msgs).sort().filter((k) => /^(notification\.|group\.role\.)/.test(k)).map((k) => [k, msgs[k]]));
+const textsPath = join(root, "../api/app/data/notification_texts.json");
+const textsJson = JSON.stringify({ en: exported(en), fa: exported(fa) }, null, 1) + "\n";
+let currentTexts = "";
+try {
+  currentTexts = readFileSync(textsPath, "utf8");
+} catch {}
+if (currentTexts !== textsJson) {
+  writeFileSync(textsPath, textsJson);
+  problems.push("apps/api/app/data/notification_texts.json was out of date; it has been rewritten (commit it)");
+}
 
 for (const k of [...used].sort()) if (!(k in en)) problems.push(`code uses "${k}", which en.json doesn't have`);
 

@@ -45,6 +45,9 @@ def test_every_template_exists_in_both_languages():
         "code": "123456",
         "outcome": "denied",
         "order": "T123456789",
+        "group": "G",
+        "post": "P",
+        "place": "Toronto",
     }
     for name, fn in TEMPLATES.items():
         import inspect

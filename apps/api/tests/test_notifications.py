@@ -63,7 +63,7 @@ async def test_only_permitted_people_send_or_read_the_log(member):
 
 async def test_preferences_are_respected_and_mandatory_ones_stay_on(member):
     prefs = {p["category"]: p for p in (await member.get("/api/me/notification-preferences")).json()}
-    assert prefs["account"]["mandatory"] and prefs["announcements"]["channels"] == {"in_app": True, "email": True}
+    assert prefs["account"]["mandatory"] and prefs["announcements"]["channels"] == {"in_app": True, "email": True, "push": False}
     r = await member.put(
         "/api/me/notification-preferences", json={"items": [{"category": "account", "channel": "email", "enabled": False}]}
     )

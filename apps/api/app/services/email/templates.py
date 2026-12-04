@@ -585,7 +585,185 @@ def _payout_paid(lang: str, *, name: str, event: str, amount=None, link: str = "
     )
 
 
+# ---------- community and engagement (Phase 8) ----------
+
+
+def footer(lang: str, *, unsubscribe: str, manage: str, sender: str = "", address: str = "") -> str:
+    """The end of every optional email: why it came, how to stop it with one click, and (marketing) who sends it."""
+    who = ""
+    if sender or address:
+        who = f"\n{sender}\n{address}".rstrip() if lang != "fa" else f"\nفرستنده: {sender}\n{address}".rstrip()
+    if lang == "fa":
+        return f"\n\n—\nلغو این ایمیل‌ها با یه کلیک:\n{unsubscribe}\nتنظیمات اعلان‌ها:\n{manage}{who}"
+    return f"\n\n—\nUnsubscribe from these emails with one click:\n{unsubscribe}\nNotification settings:\n{manage}{who}"
+
+
+_PURPOSE = {
+    "newsletter": ("the weekly newsletter", "خبرنامه‌ی هفتگی"),
+    "marketing": ("offers from businesses you follow", "تخفیف‌های کسب‌وکارهایی که دنبال می‌کنی"),
+}
+
+
+def _consent_confirm(lang: str, *, name: str, link: str, purposes: list[str] | None = None, **_) -> tuple[str, str]:
+    items = [(_PURPOSE.get(p, (p, p))[1 if lang == "fa" else 0]) for p in (purposes or [])]
+    if lang == "fa":
+        return (
+            "اشتراکت رو تأیید کن",
+            f"سلام {name}،\n\nگفتی می‌خوای این‌ها رو بگیری: {' و '.join(items)}. برای تأیید روی این لینک بزن:\n\n{link}\n\n"
+            f"این لینک تا {fa_num(7)} روز کار می‌کنه. اگه تو درخواست ندادی، کاری لازم نیست؛ چیزی برات فرستاده نمی‌شه.",
+        )
+    return (
+        "Confirm your subscription",
+        f"Hi {name},\n\nYou asked to receive {' and '.join(items)}. Confirm with this link:\n\n{link}\n\n"
+        "It works for 7 days. If you didn't ask for this, do nothing: we won't send you anything.",
+    )
+
+
+def _event_reminder(
+    lang: str, *, name: str, event: str, when: str = "", soon: str = "day", link: str = "", ticket: bool = False, **_
+) -> tuple[str, str]:
+    if lang == "fa":
+        lead = "نزدیکه" if soon == "day" else "یه هفته‌ی دیگه‌ست"
+        extra = "\n\nبلیت‌هات با کد QR توی «بلیت‌های من» هست." if ticket else ""
+        return (f"یادآوری: «{event}» {lead}", f"سلام {name}،\n\n«{event}» {lead}: {when}.{extra}\n\n{link}".rstrip())
+    lead = "coming up" if soon == "day" else "in a week"
+    extra = "\n\nYour tickets and QR codes are in My tickets." if ticket else ""
+    return (f"Reminder: “{event}” is {lead}", f"Hi {name},\n\n“{event}” is {lead}: {when}.{extra}\n\n{link}".rstrip())
+
+
+_BIZ_CHANGE = {
+    "temporarily_closed": ("is temporarily closed", "موقتاً بسته‌ست"),
+    "open": ("is open again", "دوباره بازه"),
+    "permanently_closed": ("has closed permanently", "برای همیشه بسته شد"),
+}
+
+
+def _followed_business_update(lang: str, *, name: str, business: str, change: str, link: str = "", **_) -> tuple[str, str]:
+    what = _BIZ_CHANGE.get(change, ("changed", "تغییر کرد"))
+    if lang == "fa":
+        return (f"خبر تازه از «{business}»", f"سلام {name}،\n\n«{business}» که دنبالش می‌کنی {what[1]}.\n\n{link}".rstrip())
+    return (f"News from “{business}”", f"Hi {name},\n\n“{business}”, which you follow, {what[0]}.\n\n{link}".rstrip())
+
+
+def _business_offer(
+    lang: str, *, name: str, business: str, title: str = "", ends: str | None = None, link: str = "", **_
+) -> tuple[str, str]:
+    until = _day(ends, lang)
+    if lang == "fa":
+        return (
+            f"تخفیف تازه از «{business}»",
+            f"سلام {name}،\n\n«{business}» یه پیشنهاد تازه گذاشته: «{title}»{('، تا ' + until) if until else ''}.\n\n{link}".rstrip(),
+        )
+    return (
+        f"New offer from “{business}”",
+        f"Hi {name},\n\n“{business}” has a new offer: “{title}”{(', until ' + until) if until else ''}.\n\n{link}".rstrip(),
+    )
+
+
+def _local_new_events(
+    lang: str, *, name: str, city: dict | str = "", count: int = 0, titles: list[str] | None = None, link: str = "", **_
+) -> tuple[str, str]:
+    c = city.get(lang, city.get("en", "")) if isinstance(city, dict) else city
+    lines = "\n".join(f"• {t}" for t in (titles or [])[:5])
+    if lang == "fa":
+        return (
+            f"رویدادهای تازه در {c}",
+            f"سلام {name}،\n\n{fa_num(count)} رویداد تازه در {c} اضافه شده:\n{lines}\n\n{link}".rstrip(),
+        )
+    return (
+        f"New events in {c}",
+        f"Hi {name},\n\n{count} new event{'s' if count != 1 else ''} in {c}:\n{lines}\n\n{link}".rstrip(),
+    )
+
+
+def _group_invite(lang: str, *, name: str, group: str, inviter: str, link: str = "", days: int = 7, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            f"دعوت به گروه «{group}»",
+            f"سلام {name}،\n\n{inviter} دعوتت کرده عضو گروه «{group}» در هم‌خونه بشی. برای قبول کردن روی این لینک بزن:\n\n{link}\n\n"
+            f"این دعوت تا {fa_num(days)} روز معتبره. اگه انتظارش رو نداشتی، نادیده‌ش بگیر.",
+        )
+    return (
+        f"You're invited to “{group}”",
+        f"Hi {name},\n\n{inviter} invited you to join the group “{group}” on Hamkhuneh. Accept here:\n\n{link}\n\n"
+        f"The invitation is valid for {days} days. If you didn't expect it, you can ignore it.",
+    )
+
+
+def _group_announcement(lang: str, *, name: str, group: str, post: str, link: str = "", **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (f"اطلاعیه‌ی «{group}»", f"سلام {name}،\n\nمدیرای «{group}» یه اطلاعیه گذاشتن: «{post}»\n\n{link}".rstrip())
+    return (f"Announcement in “{group}”", f"Hi {name},\n\nThe admins of “{group}” posted an announcement: “{post}”\n\n{link}".rstrip())
+
+
+def _digest(lang: str, *, name: str, period: str = "daily", items: list[dict] | None = None, link: str = "", **_) -> tuple[str, str]:
+    """Items arrive rendered in the reader's language: [{"title": …, "body": …, "link": …}]."""
+    rows = "\n\n".join(f"• {i['title']}\n  {i.get('body', '')}\n  {i.get('link', '')}".rstrip() for i in (items or []))
+    n = len(items or [])
+    if lang == "fa":
+        head = "خلاصه‌ی روزانه" if period == "daily" else "خلاصه‌ی هفتگی"
+        return (f"{head} هم‌خونه: {fa_num(n)} خبر", f"سلام {name}،\n\nاین‌ها از آخرین خلاصه تا حالا اومده:\n\n{rows}\n\n{link}".rstrip())
+    head = "Your daily summary" if period == "daily" else "Your weekly summary"
+    return (
+        f"{head}: {n} update{'s' if n != 1 else ''}",
+        f"Hi {name},\n\nHere's what came in since your last summary:\n\n{rows}\n\n{link}".rstrip(),
+    )
+
+
+def _newsletter(
+    lang: str, *, name: str, place: str, sections: dict | None = None, note: dict | None = None, link: str = "", **_
+) -> tuple[str, str]:
+    """`sections` arrive in the reader's language: {"events": [(title, when, url)], "businesses": [...], "offers": [...],
+    "collections": [...], "sponsored": [...]}."""
+    sec = sections or {}
+    labels = {
+        "events": ("Coming up", "رویدادهای پیش رو"),
+        "collections": ("In season", "مناسبت‌ها"),
+        "offers": ("Offers", "تخفیف‌ها"),
+        "businesses": ("New businesses", "کسب‌وکارهای تازه"),
+        "sponsored": ("Sponsored", "حمایت‌شده"),
+    }
+    parts = []
+    if note:
+        parts.append(f"{note.get('title', '')}\n{note.get('body', '')}".strip())
+    for key in ("events", "collections", "offers", "businesses", "sponsored"):
+        rows = sec.get(key) or []
+        if not rows:
+            continue
+        head = labels[key][1 if lang == "fa" else 0]
+        lines = "\n".join(f"• {' · '.join(x for x in r[:-1] if x)}\n  {r[-1]}" for r in rows)
+        parts.append(f"{head}\n{lines}")
+    body = "\n\n".join(parts)
+    if lang == "fa":
+        return (f"این هفته در {place}", f"سلام {name}،\n\nخبرنامه‌ی هفتگی هم‌خونه برای {place}:\n\n{body}\n\n{link}".rstrip())
+    return (f"This week in {place}", f"Hi {name},\n\nHamkhuneh's weekly newsletter for {place}:\n\n{body}\n\n{link}".rstrip())
+
+
+def _referral_invite(lang: str, *, inviter: str, link: str, **_) -> tuple[str, str]:
+    if lang == "fa":
+        return (
+            f"{inviter} دعوتت کرده به هم‌خونه",
+            f"سلام،\n\n{inviter} دعوتت کرده به هم‌خونه بیای: جایی برای پیدا کردن کسب‌وکارها، رویدادها و همشهری‌های ایرانی در شهر خودت.\n\n"
+            f"{link}\n\nاین ایمیل رو فقط چون {inviter} آدرست رو وارد کرده گرفتی. ما آدرست رو نگه نمی‌داریم و دوباره برات نمی‌فرستیم.",
+        )
+    return (
+        f"{inviter} invited you to Hamkhuneh",
+        f"Hi,\n\n{inviter} invited you to Hamkhuneh: Iranian businesses, events and community in your own city.\n\n{link}\n\n"
+        f"You got this only because {inviter} entered your address. We don't keep it and won't email you again.",
+    )
+
+
 TEMPLATES: dict[str, Callable[..., tuple[str, str]]] = {
+    "consent_confirm": _consent_confirm,
+    "event_reminder": _event_reminder,
+    "followed_business_update": _followed_business_update,
+    "business_offer": _business_offer,
+    "local_new_events": _local_new_events,
+    "group_invite": _group_invite,
+    "group_announcement": _group_announcement,
+    "digest": _digest,
+    "newsletter": _newsletter,
+    "referral_invite": _referral_invite,
     "payment_succeeded": _payment_succeeded,
     "payment_failed": _payment_failed,
     "renewal_upcoming": _renewal_upcoming,

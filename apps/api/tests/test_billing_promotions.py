@@ -1,5 +1,5 @@
 """Paid placements (Phase 6): fixed packages, pay first, then review; slot limits, holds, rejection refunds, promotion
-days from plans, always labelled sponsored, automatic expiry, statistics; the newsletter placement is a hook only."""
+days from plans, always labelled sponsored, automatic expiry, statistics; the newsletter placement (Phase 8) is sellable once configured."""
 
 from datetime import date, timedelta
 
@@ -63,15 +63,13 @@ async def home_featured(c) -> list[dict]:
     return sec["items"] if sec else []
 
 
-async def test_placements_and_newsletter_hook():
+async def test_placements_and_newsletter_placement():
     admin = await admin_client()
     items = (await admin.get("/api/admin/billing/placements")).json()["items"]
     assert {x["key"] for x in items} >= {"home", "country", "city", "category", "search", "newsletter"}
     assert all(x["enabled"] is False for x in items)
     news = next(x for x in items if x["key"] == "newsletter")
-    assert news["available"] is False
-    r = await placement(admin, "newsletter")
-    assert r.status_code == 409 and r.json()["detail"]["code"] == "placement_unavailable"
+    assert news["available"] is True  # Phase 8: the newsletter exists; still off until administrators switch it on
     # Promotions can't be switched on without a priced package in an enabled placement.
     r = await admin.put("/api/admin/features/advertising", json={"enabled": True})
     assert r.status_code == 409

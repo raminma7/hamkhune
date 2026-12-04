@@ -19,6 +19,7 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=256)
     locale: Locale = "en"
+    ref: str | None = Field(None, max_length=16)  # a member's referral code (Phase 8)
 
     _name = field_validator("display_name")(_clean_name)
 

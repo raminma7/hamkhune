@@ -44,6 +44,9 @@ class EmailLog(Base):
     id: Mapped[uuid.UUID] = uuid_pk()
     to: Mapped[str] = mapped_column(String(320), index=True)
     template: Mapped[str] = mapped_column(String(64))
+    # transactional (account, tickets, payments, notices) or marketing (newsletter, promotions): kept apart, and
+    # marketing mail carries List-Unsubscribe.
+    stream: Mapped[str] = mapped_column(String(16), default="transactional", server_default="transactional")
     locale: Mapped[str] = mapped_column(String(8))
     subject: Mapped[str] = mapped_column(String(300))
     status: Mapped[str] = mapped_column(String(16), default="queued")  # queued | sent | failed

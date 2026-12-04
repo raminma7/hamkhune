@@ -148,11 +148,15 @@ async def limit(db: AsyncSession, key: str, rule: str, *, user: User | None = No
 # ---------- content ----------
 
 
+# Built-in rules for content types until administrators save their own (Phase 8: community posts from accounts younger
+# than a day wait for a reviewer, and three reports from different people hold a post).
+DEFAULT_RULES: dict[str, dict] = {}
+
+
 async def rule_for(db: AsyncSession, content_type: str) -> ModerationRule:
     row = await db.get(ModerationRule, content_type)
-    return row or ModerationRule(
-        content_type=content_type, min_account_hours=0, auto_hold_reports=0, hold_flagged=True, note_required=False
-    )
+    base = {"min_account_hours": 0, "auto_hold_reports": 0, "hold_flagged": True, "note_required": False}
+    return row or ModerationRule(content_type=content_type, **(base | DEFAULT_RULES.get(content_type, {})))
 
 
 async def should_hold(db: AsyncSession, content_type: str, user: User | None) -> bool:

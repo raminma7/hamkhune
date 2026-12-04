@@ -8,13 +8,16 @@ from app.core.config import get_settings
 from app.routers import (
     admin,
     admin_billing,
+    admin_newsletter,
     admin_ticketing,
     appeals,
     auth,
     billing,
+    community,
     config,
     directory,
     discover,
+    engagement,
     events,
     geo,
     me,
@@ -101,6 +104,10 @@ def create_app() -> FastAPI:
         tickets.public,
         tickets.router,
         admin_ticketing.router,
+        engagement.router,
+        community.router,
+        community.admin,
+        admin_newsletter.router,
     ):
         api.include_router(r)
 

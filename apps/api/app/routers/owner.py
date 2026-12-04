@@ -56,7 +56,7 @@ from app.services import billing, search, trust
 from app.services import directory as d
 from app.services import moderation as mod
 from app.services.audit import audit
-from app.services.notifications import Outgoing, notify, send_outgoing
+from app.services.notifications import AfterCommit, Outgoing, notify, send_outgoing
 from app.services.registry import get_setting, require_feature
 
 router = APIRouter(prefix="/me", tags=["owner"], dependencies=[require_feature("directory")])
@@ -495,11 +495,16 @@ async def operating(business_id: uuid.UUID, body: OperatingIn, request: Request,
     if body.status == "permanently_closed" and role == d.MANAGER:
         raise not_found("Business")
     reopens = body.reopens_on if body.status == "temporarily_closed" else None
+    out: list = []
     if (b.operating_status, b.reopens_on) != (body.status, reopens):
+        if b.operating_status != body.status:
+            # Phase 8: followers hear that it closed, reopened or closed for good.
+            out.append(AfterCommit("notify_business_followers", {"business_id": str(b.id), "kind": "update", "change": body.status}))
         b.operating_status, b.reopens_on = body.status, reopens
         await _audit(db, request, p, "business.operating_changed", b, status=body.status, reopens_on=reopens)
         await _changed(db, b)
     await db.commit()
+    await send_outgoing(out)
     return await _detail(db, b, role)
 
 
@@ -938,6 +943,8 @@ async def create_offer(business_id: uuid.UUID, body: OfferIn, request: Request, 
     await _audit(db, request, p, "business.offer_created", b, offer=o.id)
     await _changed(db, b)
     await db.commit()
+    # Phase 8: the business's followers hear about it (promotions category: only with marketing consent).
+    await send_outgoing([AfterCommit("notify_business_followers", {"business_id": str(b.id), "kind": "offer", "offer_id": str(o.id)})])
     return offer_out(o, full=True)
 
 

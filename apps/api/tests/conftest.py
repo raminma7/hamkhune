@@ -59,7 +59,11 @@ async def clean(database):
                 "campaigns, campaign_stats_daily, promotion_credits, discount_codes, discount_redemptions, tax_rates, payments, "
                 "refunds, disputes, invoices, invoice_counters, webhook_events, reconciliation_issues, "
                 "event_ticketing, ticket_types, ticket_discounts, ticket_orders, ticket_order_items, tickets, ticket_checkins, "
-                "ticket_requests, commission_rules, payout_accounts, payouts CASCADE"
+                "ticket_requests, commission_rules, payout_accounts, payouts, "
+                "member_settings, consent_records, push_subscriptions, view_history, delivery_markers, digest_items, "
+                "newsletter_notes, newsletter_editions, referral_codes, referrals, referral_invites, announcements, "
+                "community_groups, group_members, group_invites, group_posts, group_comments, business_favorites, "
+                "business_follows CASCADE"
             )
         )
         await conn.execute(text("DELETE FROM roles WHERE NOT is_system"))

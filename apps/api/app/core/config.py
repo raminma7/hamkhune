@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_tls: bool = False
     email_from: str = "Hamkhuneh <no-reply@hamkhuneh.local>"
+    # Marketing mail (newsletter, promotions) is sent from its own address so it never shares reputation with account
+    # and ticket mail. Empty: the address above.
+    marketing_email_from: str = ""
 
     # Rate limits: "<count>/<seconds>"
     rl_login: str = "10/60"
@@ -59,6 +62,12 @@ class Settings(BaseSettings):
     rl_event: str = "60/86400"
     rl_follow: str = "60/600"
     rl_mfa: str = "5/900"  # administrator sign-in and step-up codes per account
+    # Community (Phase 8): group posts and comments, group proposals, referral and group invitations, history beacons.
+    rl_post: str = "10/3600"
+    rl_comment: str = "40/3600"
+    rl_group: str = "3/86400"
+    rl_invite: str = "10/86400"
+    rl_history: str = "120/600"
     login_max_failures: int = 5
     login_lockout_seconds: int = 900
 
@@ -94,6 +103,13 @@ class Settings(BaseSettings):
     # Native ticketing (Phase 7): organizers are paid through Stripe Connect (Express accounts). Events about their
     # accounts and payouts come to a second webhook endpoint ("Connect" events) signed with this secret.
     stripe_connect_webhook_secret: str = ""
+
+    # Browser push notifications (Phase 8, Web Push with VAPID). The key pair is generated once by the operator
+    # (`npx web-push generate-vapid-keys`) and set in the environment; the subject is a mailto: or https: contact.
+    # Until all three are set, push is "not available".
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = ""
 
     # Background jobs: "saq" (Redis queue, `python -m app.worker`) or "inline" (tests: run immediately).
     queue: str = "saq"

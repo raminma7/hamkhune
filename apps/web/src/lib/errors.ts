@@ -3,6 +3,23 @@ import { type T } from "@/i18n/translate";
 import { ApiError } from "./api";
 
 const KNOWN = new Set([
+  // Phase 8: community, consent and push.
+  "consent_text_changed",
+  "group_admin_required",
+  "group_banned",
+  "group_exists",
+  "group_limit",
+  "group_owner_required",
+  "invalid_place",
+  "invite_other_account",
+  "marketing_unavailable",
+  "members_only",
+  "newsletter_unavailable",
+  "note_exists",
+  "owner_must_transfer",
+  "post_locked",
+  "push_unavailable",
+  "referrals_unavailable",
   "bad_signature",
   "business_not_published",
   "currency_change_not_allowed",

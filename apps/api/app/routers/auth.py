@@ -12,7 +12,7 @@ from app.models import User
 from app.models.base import utcnow
 from app.schemas import EmailIn, LoginIn, RegisterIn, ResetIn, TokenIn, UserOut
 from app.services import email as mail
-from app.services import mfa, trust
+from app.services import engagement, mfa, trust
 from app.services.audit import audit
 from app.services.auth import (
     check_password,
@@ -22,6 +22,7 @@ from app.services.auth import (
     revoke_sessions,
     start_session,
 )
+from app.services.notifications import send_outgoing
 from app.services.rbac import effective_permissions, grant_default_roles
 from app.services.registry import get_setting
 from app.services.users import user_out
@@ -69,6 +70,7 @@ async def register(body: RegisterIn, request: Request, db: Db):
         return SENT
     await grant_default_roles(db, user.id)
     await trust.record_signup(db, client_ip(request), user)
+    await engagement.attach_referral(db, user, body.ref)
     token = await issue_email_token(db, user, "verify")
     audit(db, "user.registered", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request))
     await db.commit()
@@ -96,12 +98,15 @@ async def verify_email(body: TokenIn, request: Request, response: Response, db: 
     user = await db.get(User, row.user_id, with_for_update=True)
     if user.status != "active":
         raise ApiError(403, "account_suspended", "This account is suspended.")
+    out: list = []
     if not user.is_verified:
         user.email_verified_at = utcnow()
         audit(db, "user.email_verified", actor_id=user.id, target_type="user", target_id=user.id, ip=client_ip(request))
+        out = await engagement.confirm_referral(db, user)
     sess = await start_session(db, request, response, user)
     code = await _admin_code(db, user, sess, request)
     await db.commit()
+    await send_outgoing(out)
     if code:
         await mfa.send(user, code, "sign_in")
     return await user_out(db, user, sess, own=True)

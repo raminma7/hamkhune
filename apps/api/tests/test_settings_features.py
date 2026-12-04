@@ -65,6 +65,10 @@ async def test_public_config_shows_only_public_settings(admin):
         "ticketing.hold_minutes",
         "ticketing.refund_fee_on_request",
         "ticketing.max_per_order",
+        # Phase 8: how long viewing history is kept (shown next to the switch) and whether invitations are on.
+        "engagement.history_days",
+        "referrals.enabled",
+        "referrals.reward_days",
     }
     assert cfg["features"] == [] and cfg["locales"] == ["fa", "en"]
 
