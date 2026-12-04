@@ -1693,6 +1693,8 @@ This section is kept up to date by every development session. Read it before sta
 
 ## Known issues and technical debt
 
+- 2026-12-04 — `opentelemetry-api` is pinned below 1.46 in `apps/api/pyproject.toml`: 1.46.0 changed `get_logger()` and fastapi 0.165.1's telemetry middleware fails on every request with it. Lift the pin once a fastapi release follows.
+
 - **Not verified here:** `docker compose up` and the Docker images (no Docker daemon in the build container), and delivery to a real SMTP server (the memory backend and the worker queue were tested). CI on GitHub Actions is green (API, web and Persian/English end-to-end jobs). The Phase 1A box "Repository skeleton, local stack, CI" stays open only until `docker compose up` has been run once.
 - The Persian copy was written during development in the informal Hamkhuneh voice; have a native editor review it before launch.
 - The header shows "My account" whenever a session cookie exists, even an expired one; the account page then sends the visitor to sign-in.

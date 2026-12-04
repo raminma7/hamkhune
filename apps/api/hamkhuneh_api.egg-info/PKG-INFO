@@ -17,3 +17,4 @@ Requires-Dist: pillow>=11.0
 Requires-Dist: python-multipart>=0.0.18
 Requires-Dist: maxminddb>=2.6
 Requires-Dist: cryptography>=43
+Requires-Dist: opentelemetry-api<1.46
