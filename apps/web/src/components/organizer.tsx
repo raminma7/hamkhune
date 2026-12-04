@@ -9,6 +9,7 @@ import { api, type BusinessSummary, type Campaign, type EventSummary, type Media
 import { errorText, fieldError } from "@/lib/errors";
 import { useData } from "@/lib/use-data";
 
+import { ReportView } from "./analytics";
 import { CampaignList } from "./billing";
 import { ScheduleBadge } from "./events";
 import { Check, FilterTabs, SelectField, StatusBadge, TextArea, useAction } from "./kit";
@@ -549,10 +550,11 @@ function PromotionTab({ o }: { o: OwnedOrganizer }) {
 
 /* ---------- the frame ---------- */
 
-export const ORG_TABS = ["overview", "events", "profile", "media", "team", "verification", "promotion", "payouts"] as const;
+export const ORG_TABS = ["overview", "analytics", "events", "profile", "media", "team", "verification", "promotion", "payouts"] as const;
 export type OrgTab = (typeof ORG_TABS)[number];
 const TAB_ICON: Record<OrgTab, Parameters<typeof Icon>[0]["name"]> = {
-  overview: "chart",
+  overview: "home",
+  analytics: "chart",
   events: "calendar",
   profile: "edit",
   media: "sparkle",
@@ -642,6 +644,7 @@ export function OrganizerDashboard({ id, tab }: { id: string; tab: OrgTab }) {
         ))}
       </nav>
       {tab === "overview" ? <Overview {...ctx} /> : null}
+      {tab === "analytics" ? <ReportView path={`/me/organizers/${o.id}/analytics`} exportPath={`/me/organizers/${o.id}/analytics/export`} name="organizer" /> : null}
       {tab === "events" ? <EventsTable o={o} /> : null}
       {tab === "profile" ? <Profile {...ctx} /> : null}
       {tab === "media" ? <MediaTab {...ctx} /> : null}

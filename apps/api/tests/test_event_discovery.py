@@ -124,10 +124,10 @@ async def test_track_counts_views_shares_and_ticket_clicks(admin, w, org, o, cli
     for kind in ("view", "view", "share", "ticket"):
         assert (await client.post(f"/api/events/{e['id']}/track", json={"event": kind})).status_code == 204
     s = (await org.get(f"/api/me/events/{e['id']}/stats")).json()["totals"]
-    assert (s["views"], s["shares"], s["ticket_clicks"]) == (2, 1, 1)
+    assert (s["views"], s["shares"], s["ticket_clicks"]) == (1, 1, 1)  # a repeat within half an hour counts once
     assert (await client.post(f"/api/organizers/{o['id']}/track", json={})).status_code == 204
     s = (await org.get(f"/api/me/organizers/{o['id']}/stats")).json()["totals"]
-    assert s["profile_views"] == 1 and s["event_views"] == 2 and s["upcoming"] == 1
+    assert s["profile_views"] == 1 and s["event_views"] == 1 and s["upcoming"] == 1
 
 
 # ---------- archive ----------

@@ -15,6 +15,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const trust = t("admin.group.trust");
   const platform = t("admin.group.platform");
   const commerce = t("admin.group.commerce");
+  const analytics = t("admin.group.analytics");
   return (
     <SessionProvider need="admin.access" loading={<ShellLoading />} denied={<NoAccess />}>
       <Shell
@@ -50,6 +51,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           { href: `${base}/billing/disputes`, label: t("admin.nav.disputes"), icon: "bell", perm: "billing.read", group: commerce },
           { href: `${base}/billing/discounts`, label: t("admin.nav.discounts"), icon: "filter", perm: "billing.read", group: commerce },
           { href: `${base}/billing/tax`, label: t("admin.nav.tax"), icon: "briefcase", perm: "billing.read", group: commerce },
+          { href: `${base}/analytics`, label: t("admin.nav.analytics"), icon: "chart", exact: true, perm: "analytics.read", group: analytics },
+          { href: `${base}/analytics/users`, label: t("admin.nav.analyticsUsers"), icon: "user", perm: "analytics.read", group: analytics },
+          { href: `${base}/analytics/content`, label: t("admin.nav.analyticsContent"), icon: "sparkle", perm: "analytics.read", group: analytics },
+          { href: `${base}/analytics/places`, label: t("admin.nav.analyticsPlaces"), icon: "map", perm: "analytics.read", group: analytics },
+          { href: `${base}/analytics/search`, label: t("admin.nav.analyticsSearch"), icon: "search", perm: "analytics.read", group: analytics },
+          { href: `${base}/analytics/finance`, label: t("admin.nav.analyticsFinance"), icon: "ticket", perm: "analytics.financial", group: analytics },
+          { href: `${base}/analytics/items`, label: t("admin.nav.analyticsItems"), icon: "store", perm: "analytics.read", group: analytics },
           { href: `${base}/homepage`, label: t("admin.nav.homepage"), icon: "home", perm: "homepage.manage", group: platform },
           { href: `${base}/geography`, label: t("admin.nav.geography"), icon: "map", perm: "geo.manage", group: platform },
           { href: `${base}/currencies`, label: t("admin.nav.currencies"), icon: "ticket", perm: "currencies.manage", group: platform },

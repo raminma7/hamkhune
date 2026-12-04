@@ -37,6 +37,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.services import consent, engagement, push, search, trust
 from app.services import email as mail
+from app.services.analytics import privacy_signal
 from app.services.notifications import FREQUENCIES, Outgoing, member_settings, send_outgoing
 from app.services.privacy import mask_email
 from app.services.registry import get_setting, is_enabled
@@ -129,6 +130,8 @@ def _settings_out(st: MemberSettings) -> dict:
         "newsletter": st.newsletter,
         "marketing": st.marketing,
         "history": st.history_enabled_at is not None,
+        # Phase 9: counted (anonymously) in the statistics unless switched off.
+        "analytics": st.analytics is not False,
     }
 
 
@@ -146,8 +149,9 @@ async def _settings_payload(db, p: Principal) -> dict:
 
 
 @router.get("/me/settings")
-async def get_settings_route(db: Db, p: Principal = require()):
-    return await _settings_payload(db, p)
+async def get_settings_route(request: Request, db: Db, p: Principal = require()):
+    # Whether this browser sends Do Not Track or Global Privacy Control (then nothing is counted, whatever the switch).
+    return await _settings_payload(db, p) | {"privacy_signal": privacy_signal(request)}
 
 
 class SettingsIn(BaseModel):
@@ -158,6 +162,7 @@ class SettingsIn(BaseModel):
     frequency: Literal["instant", "daily", "weekly"] | None = None
     reminder_day: bool | None = None
     reminder_week: bool | None = None
+    analytics: bool | None = None
 
 
 async def _known(db, model, ids: list[uuid.UUID], field: str, *, enabled: bool = True) -> list[uuid.UUID]:
@@ -174,7 +179,7 @@ async def _known(db, model, ids: list[uuid.UUID], field: str, *, enabled: bool =
 
 
 @router.put("/me/settings")
-async def put_settings(body: SettingsIn, db: Db, p: Principal = require()):
+async def put_settings(body: SettingsIn, request: Request, db: Db, p: Principal = require()):
     st = await db.get(MemberSettings, p.user.id)
     if st is None:
         st = await member_settings(db, p.user.id)
@@ -194,8 +199,10 @@ async def put_settings(body: SettingsIn, db: Db, p: Principal = require()):
         st.reminder_day = body.reminder_day
     if body.reminder_week is not None:
         st.reminder_week = body.reminder_week
+    if body.analytics is not None:
+        st.analytics = body.analytics
     await db.commit()
-    return await _settings_payload(db, p)
+    return await _settings_payload(db, p) | {"privacy_signal": privacy_signal(request)}
 
 
 # ---------- marketing consent (double opt-in) ----------

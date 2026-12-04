@@ -314,6 +314,23 @@ fam("newsletter.status", ["sending", "sent", "skipped"]);
 fam("newsletter.section", ["events", "businesses", "offers", "collections", "sponsored"]);
 fam("referrals.reward", ["none", "granted", "refused", "no_business"]);
 
+// Phase 9: every analytics metric has a name and a "how it's calculated" line (read from the API's registry), and the
+// report screens' families.
+const metricsPy = readFileSync(join(root, "../api/app/services/analytics_metrics.py"), "utf8");
+for (const m of metricsPy.matchAll(/Metric\("([a-z_.]+)"/g)) {
+  used.add(`metric.${m[1]}`);
+  used.add(`metric.${m[1]}.desc`);
+}
+fam("analytics.note", ["no_data", "platform_only", "city_searches_only", "no_conversion", "item_live"]);
+fam("analytics.dir", ["up", "down", "same"]);
+fam("analytics.period", ["day", "week", "month"]);
+fam("analytics.level", ["item", "city", "country", "feature"]);
+fam("analytics.kind", ["business", "event", "organizer"]);
+const reports = ["overview", "users", "content", "places", "search", "finance", "items"];
+fam("analytics.report", reports);
+fam("analytics.report", reports.map((r) => `${r}.desc`));
+fam("tk.requestStatus", ["open", "approved", "declined", "withdrawn"]);
+
 // The API renders browser pushes and digest emails itself: it reads these labels from a generated file.
 const exported = (msgs) => Object.fromEntries(Object.keys(msgs).sort().filter((k) => /^(notification\.|group\.role\.)/.test(k)).map((k) => [k, msgs[k]]));
 const textsPath = join(root, "../api/app/data/notification_texts.json");

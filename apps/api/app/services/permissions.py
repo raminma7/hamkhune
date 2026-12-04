@@ -70,6 +70,11 @@ CATALOGUE: tuple[Permission, ...] = (
     Permission("community.manage", "community"),  # every group, its members (masked) and posts; archive and restore
     Permission("newsletter.manage", "community"),  # editor's notes, editions and the newsletter preview
     Permission("referrals.read", "community", sensitive=True),  # referral counts and rewards of every member
+    # Analytics (Phase 9). One business's or organizer's own analytics are checked in business_members and
+    # organizer_members; these are the administration's reports. Exports also need a fresh code.
+    Permission("analytics.read", "analytics"),  # platform, content, places and search reports
+    Permission("analytics.financial", "analytics", sensitive=True),  # revenue, MRR, refunds, payouts, cancellations
+    Permission("analytics.export", "analytics", sensitive=True),  # CSV exports of the reports
 )
 
 KEYS: frozenset[str] = frozenset(p.key for p in CATALOGUE)
@@ -189,6 +194,9 @@ SYSTEM_ROLES: tuple[SystemRole, ...] = (
             "community.manage",
             "newsletter.manage",
             "referrals.read",
+            "analytics.read",
+            "analytics.financial",
+            "analytics.export",
         ),
     ),
     SystemRole(

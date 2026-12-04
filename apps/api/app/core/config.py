@@ -68,6 +68,8 @@ class Settings(BaseSettings):
     rl_group: str = "3/86400"
     rl_invite: str = "10/86400"
     rl_history: str = "120/600"
+    # Analytics (Phase 9): report exports per account; search result clicks and offer beacons per address.
+    rl_export: str = "10/600"
     login_max_failures: int = 5
     login_lockout_seconds: int = 900
 

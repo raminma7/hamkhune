@@ -1,3 +1,4 @@
+from app.models.analytics import AnalyticsCohort, AnalyticsCounter, AnalyticsDay, AnalyticsMonth, OfferStatDay, SearchTermDay
 from app.models.audit import AuditLog
 from app.models.base import Base
 from app.models.billing import (
@@ -117,6 +118,12 @@ from app.models.trust import (
 from app.models.user import EmailToken, Session, User
 
 __all__ = [
+    "AnalyticsCohort",
+    "AnalyticsCounter",
+    "AnalyticsDay",
+    "AnalyticsMonth",
+    "OfferStatDay",
+    "SearchTermDay",
     "BillingCustomer",
     "Campaign",
     "CampaignStatDay",

@@ -73,6 +73,9 @@ class MemberSettings(Base):
     marketing: Mapped[str] = mapped_column(String(8), default="none")
     # Viewing history for recommendations: off until the member switches it on.
     history_enabled_at: Mapped[datetime | None]
+    # Phase 9: whether this member's visits count in the anonymous statistics (on by default; requests that send Do
+    # Not Track or Global Privacy Control are never counted).
+    analytics: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
 

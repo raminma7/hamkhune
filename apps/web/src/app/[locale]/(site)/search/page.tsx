@@ -79,7 +79,7 @@ function Search() {
     return p.toString();
   }, [sp, locale, page, sort]);
 
-  const res = useData<SearchResponse>(`/search?${apiQuery}`);
+  const res = useData<SearchResponse>(`/search?${apiQuery}&track=1`);
   const biz = kind === "business";
   const categories = useData<{ items: CategoryNode[] }>(biz ? "/directory/categories" : null);
   const evt = kind === "event";
@@ -352,15 +352,16 @@ function Search() {
           {res.data && res.data.results.length ? (
             <div className="hk-result-list" aria-busy={res.loading}>
               {res.data.results.map((it) => (
-                <ResultRow
-                  key={`${it.kind}:${it.id}`}
-                  item={it}
-                  locale={locale}
-                  kindLabel={t(`search.kind.${it.kind}`)}
-                  sponsoredLabel={t("search.sponsored")}
-                  verifiedLabel={t("search.verified")}
-                  distance={it.distance_km != null ? t("search.distance", { km: number(it.distance_km) }) : null}
-                />
+                <div key={`${it.kind}:${it.id}`} onClickCapture={() => searchClick(res.data?.sid, it)} onAuxClick={() => searchClick(res.data?.sid, it)}>
+                  <ResultRow
+                    item={it}
+                    locale={locale}
+                    kindLabel={t(`search.kind.${it.kind}`)}
+                    sponsoredLabel={t("search.sponsored")}
+                    verifiedLabel={t("search.verified")}
+                    distance={it.distance_km != null ? t("search.distance", { km: number(it.distance_km) }) : null}
+                  />
+                </div>
               ))}
             </div>
           ) : null}
@@ -372,6 +373,13 @@ function Search() {
       </div>
     </div>
   );
+}
+
+/** A click on a search result (for search conversion and the item's clicks from search). The search id is random and
+    expires after 30 minutes; nothing about the visitor is sent. */
+function searchClick(sid: string | null | undefined, it: { kind: string; id: string }) {
+  if (!sid) return;
+  void fetch("/api/search/click", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, kind: it.kind, id: it.id }), keepalive: true }).catch(() => undefined);
 }
 
 function NoResults({ q, filtered, onClear }: { q: string; filtered: boolean; onClear: () => void }) {

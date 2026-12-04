@@ -168,6 +168,8 @@ test("English: a review is approved, the owner replies but can't delete it, and 
   const r = rv.page;
   await r.goto(`/en/businesses/${b.slug}`);
   await expect(r.locator("html")).toHaveAttribute("dir", "ltr");
+  // The code shows after "Show code" (counted as a code reveal for the owner's analytics).
+  await r.getByRole("button", { name: "Show code" }).click();
   await expect(r.getByText("NOWRUZ-1")).toBeVisible();
   await r.getByRole("button", { name: "Write a review" }).click();
   await r.locator(".hk-stars-input label").nth(1).click(); // two stars: a negative review

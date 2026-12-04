@@ -470,6 +470,45 @@ async def purge_history(ctx) -> dict:
     return {"deleted": n}
 
 
+async def analytics_flush(ctx) -> dict:
+    """Moves buffered analytics counts (searches, search impressions and clicks, search terms) from Redis to the
+    database. Each count moves once."""
+    from app.services import analytics
+
+    async with SessionLocal() as db:
+        n = await analytics.flush(db)
+    return {"moved": n}
+
+
+async def analytics_rollup(ctx, *, day_from: str | None = None, day_to: str | None = None) -> dict:
+    """Recomputes the platform facts of a range of days (default: the last three days, platform zone). Idempotent:
+    every fact of those days is deleted and computed again from the source tables."""
+    from datetime import date
+
+    from app.services import analytics
+    from app.services import analytics_rollup as ar
+
+    async with SessionLocal() as db:
+        today = await analytics.platform_today(db)
+        d1 = date.fromisoformat(day_to) if day_to else today
+        d0 = date.fromisoformat(day_from) if day_from else d1 - timedelta(days=2)
+        out = await ar.rollup(db, d0, d1)
+        await db.commit()
+    return out
+
+
+async def analytics_purge(ctx) -> dict:
+    """Folds daily analytics rows older than analytics.daily_retention_days into monthly totals and deletes old search
+    terms."""
+    from app.services import analytics
+    from app.services import analytics_rollup as ar
+
+    async with SessionLocal() as db:
+        out = await ar.purge(db, await analytics.platform_today(db))
+        await db.commit()
+    return out
+
+
 async def notify_business_followers(ctx, *, business_id: str, kind: str, change: str | None = None, offer_id: str | None = None) -> dict:
     """Tells a business's followers about a new offer or a change (closed, open again)."""
     import app.services.reviews  # noqa: F401 - registers the directory kinds
@@ -501,6 +540,9 @@ async def group_announcement(ctx, *, post_id: str) -> dict:
 
 
 FUNCTIONS = [
+    analytics_flush,
+    analytics_rollup,
+    analytics_purge,
     send_push,
     send_reminders,
     local_notices,
@@ -544,4 +586,7 @@ CRON = [
     ("newsletter_tick", "3 * * * *"),
     ("purge_history", "47 3 * * *"),
     ("ticketing_payouts", "29 6 * * *"),
+    ("analytics_flush", "*/10 * * * *"),
+    ("analytics_rollup", "19 * * * *"),
+    ("analytics_purge", "33 2 * * *"),
 ]

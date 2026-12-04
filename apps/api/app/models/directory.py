@@ -280,6 +280,9 @@ class BusinessStatDay(Base):
     website: Mapped[int] = mapped_column(default=0)
     directions: Mapped[int] = mapped_column(default=0)
     shares: Mapped[int] = mapped_column(default=0)
+    # Phase 9: times the business was listed in search results, and clicks on it from there.
+    search_impressions: Mapped[int] = mapped_column(default=0, server_default="0")
+    search_clicks: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
 class Review(ModeratedMixin, Base):

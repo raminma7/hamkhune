@@ -69,6 +69,8 @@ async def test_public_config_shows_only_public_settings(admin):
         "engagement.history_days",
         "referrals.enabled",
         "referrals.reward_days",
+        # Phase 9: the smallest count shown ("fewer than N").
+        "analytics.min_count",
     }
     assert cfg["features"] == [] and cfg["locales"] == ["fa", "en"]
 

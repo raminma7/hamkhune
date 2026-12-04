@@ -13,3 +13,4 @@ pillow>=11.0
 python-multipart>=0.0.18
 maxminddb>=2.6
 cryptography>=43
+opentelemetry-api<1.46

@@ -19,6 +19,8 @@ dependencies = [
   "maxminddb>=2.6",
   # Web Push (Phase 8): VAPID signatures and RFC 8291 payload encryption.
   "cryptography>=43",
+  # fastapi 0.165 telemetry calls opentelemetry's get_logger with the pre-1.46 signature; lift once fastapi follows.
+  "opentelemetry-api<1.46",
 ]
 
 [dependency-groups]

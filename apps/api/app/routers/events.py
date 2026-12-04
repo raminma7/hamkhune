@@ -48,6 +48,7 @@ from app.models.base import utcnow
 from app.routers.common import like, page_bounds, paged
 from app.routers.directory import ICONS, media_ref
 from app.schemas import _clean_name
+from app.services import analytics as an
 from app.services import events as ev
 from app.services import moderation as mod
 from app.services import search
@@ -498,15 +499,17 @@ class TrackIn(BaseModel):
     event: Literal["view", "share", "ticket"]
 
 
-async def _count(db, model, key: str, item_id: uuid.UUID, col: str) -> None:
-    stmt = insert(model).values(**{key: item_id, "day": date.today(), col: 1})
-    await db.execute(stmt.on_conflict_do_update(index_elements=[key, "day"], set_={col: getattr(model, col) + 1}))
+async def _count(db, model, key: str, item_id: uuid.UUID, col: str, tz: str | None = None) -> None:
+    """+1 on today's row, in the item's zone (the event's city), else the platform's."""
+    day = an.local_today(an.zone(tz, await an.platform_zone(db)))
+    await an.bump_row(db, model, key, item_id, day, col)
 
 
 @public.post("/events/{event_id}/track", status_code=204)
-async def track(event_id: uuid.UUID, body: TrackIn, request: Request, db: Db):
+async def track(event_id: uuid.UUID, body: TrackIn, request: Request, db: Db, p: MaybePrincipal):
     """Counts a page view, a share or a click on a ticket link, for the organizer's statistics. Nothing about the
-    visitor is stored."""
+    visitor is stored; bots, Do Not Track / Global Privacy Control, staff and the organizer's team are not counted,
+    nor the same action repeated within half an hour."""
     try:
         await ratelimit.hit(f"track:{client_ip(request)}:{event_id}:{body.event}", get_settings().rl_track)
     except ApiError:
@@ -514,7 +517,13 @@ async def track(event_id: uuid.UUID, body: TrackIn, request: Request, db: Db):
     e = await db.get(Event, event_id)
     if e is None or not await ev.event_public(db, e):
         return None
-    await _count(db, EventStatDay, "event_id", e.id, {"view": "views", "share": "shares", "ticket": "ticket_clicks"}[body.event])
+    if not await an.countable(db, request, p) or await an.in_organizer_team(db, e.organizer_id, p):
+        return None
+    if not await an.first_time(request, f"e:{e.id}:{body.event}"):
+        return None
+    await _count(
+        db, EventStatDay, "event_id", e.id, {"view": "views", "share": "shares", "ticket": "ticket_clicks"}[body.event], e.timezone
+    )
     await db.commit()
     return None
 
@@ -528,7 +537,7 @@ async def save(event_id: uuid.UUID, db: Db, p: Principal = require()):
     stmt = insert(EventSave).values(event_id=e.id, user_id=p.user.id).on_conflict_do_nothing()
     res = await db.execute(stmt)
     if res.rowcount:
-        await _count(db, EventStatDay, "event_id", e.id, "saves")
+        await _count(db, EventStatDay, "event_id", e.id, "saves", e.timezone)
     await db.commit()
     return None
 
@@ -623,13 +632,17 @@ async def organizer_events(
 
 
 @public.post("/organizers/{organizer_id}/track", status_code=204)
-async def track_organizer(organizer_id: uuid.UUID, request: Request, db: Db):
+async def track_organizer(organizer_id: uuid.UUID, request: Request, db: Db, p: MaybePrincipal):
     try:
         await ratelimit.hit(f"track:{client_ip(request)}:{organizer_id}:view", get_settings().rl_track)
     except ApiError:
         return None
     o = await db.get(Organizer, organizer_id)
     if not ev.organizer_public(o):
+        return None
+    if not await an.countable(db, request, p) or await an.in_organizer_team(db, o.id, p):
+        return None
+    if not await an.first_time(request, f"g:{o.id}:view"):
         return None
     await _count(db, OrganizerStatDay, "organizer_id", o.id, "views")
     await db.commit()

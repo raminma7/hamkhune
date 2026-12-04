@@ -74,6 +74,10 @@ async def load_session(request: Request, db: AsyncSession) -> tuple[Session, Use
     if now - sess.last_seen_at > timedelta(minutes=5):
         sess.last_seen_at = now
         await db.commit()
+    if user.status == "active" and user.is_verified:
+        from app.services.analytics import note_activity  # noqa: PLC0415 - analytics imports modules that import this
+
+        await note_activity(request, user, sess)
     return sess, user
 
 

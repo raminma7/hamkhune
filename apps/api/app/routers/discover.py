@@ -11,10 +11,11 @@ from sqlalchemy import delete, func, select
 
 from app.core import ratelimit
 from app.core.config import LOCALES, get_settings
-from app.core.deps import Db, Principal, client_ip, require
+from app.core.deps import Db, MaybePrincipal, Principal, client_ip, require
 from app.core.errors import ApiError
 from app.models import City, Country, HomepageCity, HomepageSection, Region, SearchDocument
 from app.models.base import utcnow
+from app.services import analytics as an
 from app.services import search as s
 from app.services.audit import audit
 from app.services.homepage import SECTIONS, SECTIONS_BY_KEY, popular_cities, section_items, sections_state
@@ -70,6 +71,7 @@ async def _limit(request: Request) -> None:
 async def search(
     request: Request,
     db: Db,
+    p: MaybePrincipal,
     q: Q = "",
     kind: Annotated[list[str], Query(max_length=10)] = [],  # noqa: B006 - FastAPI query lists
     country: Annotated[str | None, Query(pattern=CODE2)] = None,
@@ -92,6 +94,7 @@ async def search(
     locale: Annotated[str, Query(pattern="^(fa|en)$")] = "en",
     page: Annotated[int, Query(ge=1, le=500)] = 1,
     size: Annotated[int, Query(ge=1, le=50)] = 20,
+    track: bool = False,  # the search page asks to be counted; samples and widgets don't
 ):
     await _limit(request)
     if date_from and date_to and date_to < date_from:
@@ -119,7 +122,34 @@ async def search(
         lng=lng,
         radius_km=radius_km,
     )
-    return await s.search(db, f, sort=sort, locale=locale, page=page, size=size, country_code=co.code if co else None)  # type: ignore[arg-type]
+    out = await s.search(db, f, sort=sort, locale=locale, page=page, size=size, country_code=co.code if co else None)  # type: ignore[arg-type]
+    # Analytics (Phase 9): one search, its listed businesses and events, and an id for result clicks (not linked to
+    # anyone). None when the request isn't counted (not the search page, Do Not Track, bots, staff, opted out, later
+    # pages).
+    out["sid"] = (
+        await an.record_search(db, request, p, q=q, page=page, city_id=ci.id if ci else None, results=out["results"], total=out["total"])
+        if track
+        else None
+    )
+    return out
+
+
+class SearchClickIn(BaseModel):
+    sid: str = Field(min_length=8, max_length=40, pattern=r"^[A-Za-z0-9_\-]+$")
+    kind: str = Field(max_length=32)
+    id: uuid.UUID
+
+
+@public.post("/search/click", status_code=204)
+async def search_click(body: SearchClickIn, request: Request, db: Db, p: MaybePrincipal):
+    """A click on a search result, for search conversion and the item's 'clicks from search'. Never an error for the
+    visitor; rate-limited like the other beacons."""
+    try:
+        await ratelimit.hit(f"track:{client_ip(request)}:search:{body.sid}", get_settings().rl_track)
+    except ApiError:
+        return None
+    await an.record_search_click(db, request, p, sid=body.sid, kind=body.kind, item_id=body.id)
+    return None
 
 
 @public.get("/search/suggest")

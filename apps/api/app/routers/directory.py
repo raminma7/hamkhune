@@ -13,7 +13,6 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Path, Query, Request
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, or_, select, update
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
 
@@ -38,6 +37,7 @@ from app.models import (
     Media,
     ModerationEvent,
     Offer,
+    OfferStatDay,
     Review,
     ReviewReply,
     ReviewRevision,
@@ -46,6 +46,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.routers.common import like, page_bounds, paged
 from app.schemas import _clean_name
+from app.services import analytics as an
 from app.services import billing, sms, trust
 from app.services import directory as d
 from app.services import moderation as mod
@@ -410,8 +411,10 @@ class TrackIn(BaseModel):
 
 
 @public.post("/businesses/{business_id}/track", status_code=204)
-async def track(business_id: uuid.UUID, body: TrackIn, request: Request, db: Db):
-    """Counts a page view or a contact action for the owner's statistics. Nothing about the visitor is stored."""
+async def track(business_id: uuid.UUID, body: TrackIn, request: Request, db: Db, p: MaybePrincipal):
+    """Counts a page view or a contact action for the owner's statistics, in the business's local day. Nothing about
+    the visitor is stored; bots, Do Not Track / Global Privacy Control, staff and the business's own team are not
+    counted, nor the same action repeated within half an hour (services/analytics.py)."""
     try:
         await ratelimit.hit(f"track:{client_ip(request)}:{business_id}:{body.event}", get_settings().rl_track)
     except ApiError:
@@ -419,9 +422,38 @@ async def track(business_id: uuid.UUID, body: TrackIn, request: Request, db: Db)
     b = await db.get(Business, business_id)
     if b is None or not d.is_public(b):
         return None
+    if not await an.countable(db, request, p) or await an.in_business_team(db, b.id, p):
+        return None
+    if not await an.first_time(request, f"b:{b.id}:{body.event}"):
+        return None
     col = {"view": "views", "call": "calls", "website": "website", "directions": "directions", "share": "shares"}[body.event]
-    stmt = insert(BusinessStatDay).values(business_id=b.id, day=date.today(), **{col: 1})
-    await db.execute(stmt.on_conflict_do_update(index_elements=["business_id", "day"], set_={col: getattr(BusinessStatDay, col) + 1}))
+    day = an.local_today(await an.business_zone(db, b.id))
+    await an.bump_row(db, BusinessStatDay, "business_id", b.id, day, col)
+    await db.commit()
+    return None
+
+
+class OfferTrackIn(BaseModel):
+    event: Literal["view", "code"]
+
+
+@public.post("/offers/{offer_id}/track", status_code=204)
+async def track_offer(offer_id: uuid.UUID, body: OfferTrackIn, request: Request, db: Db, p: MaybePrincipal):
+    """Counts an offer seen on its business's page, or its code revealed. Same rules as the business counters."""
+    try:
+        await ratelimit.hit(f"track:{client_ip(request)}:{offer_id}:{body.event}", get_settings().rl_track)
+    except ApiError:
+        return None
+    o = await db.get(Offer, offer_id)
+    b = await db.get(Business, o.business_id) if o else None
+    if o is None or b is None or not d.is_public(b) or o not in await d.active_offers(db, b.id):
+        return None
+    if not await an.countable(db, request, p) or await an.in_business_team(db, b.id, p):
+        return None
+    if not await an.first_time(request, f"o:{o.id}:{body.event}"):
+        return None
+    day = an.local_today(await an.business_zone(db, b.id))
+    await an.bump_row(db, OfferStatDay, "offer_id", o.id, day, {"view": "views", "code": "code_reveals"}[body.event])
     await db.commit()
     return None
 

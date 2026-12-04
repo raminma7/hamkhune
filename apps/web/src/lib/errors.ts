@@ -3,6 +3,9 @@ import { type T } from "@/i18n/translate";
 import { ApiError } from "./api";
 
 const KNOWN = new Set([
+  // Phase 9: analytics report ranges.
+  "analytics_range_invalid",
+  "analytics_range_too_long",
   // Phase 8: community, consent and push.
   "consent_text_changed",
   "group_admin_required",
