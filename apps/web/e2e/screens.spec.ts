@@ -493,8 +493,9 @@ test("analytics screens fit phones and desktops in both directions and both them
   await o.goto(`/fa/account/businesses/${b.id}/analytics?compare=previous`);
   await o.locator('[data-metric="business.views"] summary').click();
   const chart = o.locator(".hk-chart-plot svg").first();
+  await chart.scrollIntoViewIfNeeded();
   const box = (await chart.boundingBox())!;
-  await o.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2);
+  await chart.click({ position: { x: box.width * 0.1, y: box.height / 2 } });
   await expect(o.locator(".hk-chart-tip").first()).toBeVisible();
   if (OUT) await o.screenshot({ path: `${OUT}/analytics-open-fa-390.png`, fullPage: true });
   await ctx.close();

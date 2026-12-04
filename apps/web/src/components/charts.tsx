@@ -114,6 +114,7 @@ export function TimeChart({ title, points, granularity, compare, format, hidden 
             aria-label={summary}
             aria-describedby={`${id}-t`}
             onPointerMove={pick}
+            onPointerDown={pick}
             onPointerLeave={() => setHover(null)}
           >
             {ticks.map((v) => (

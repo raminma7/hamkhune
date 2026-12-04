@@ -653,7 +653,7 @@ form.hk-row:has(.hk-grow) { align-items: flex-end; }
 /* ---------- analytics (Phase 9): charts, metric cards, filters ---------- */
 .hk-an-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .hk-an-filters > * { min-width: 0; }
-.hk-an-filters .hk-dp-range { flex: 2 1 300px; }
+.hk-an-filters .hk-dp-range { flex: 2 1 440px; }
 .hk-an-filters .hk-field { flex: 1 1 160px; }
 .hk-an-presets { display: flex; flex-wrap: wrap; gap: 8px; }
 .hk-an-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }

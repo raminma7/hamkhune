@@ -28,8 +28,9 @@ function todayIso(): string {
 }
 
 /** Filters kept in the query string (so a report can be bookmarked or shared with a colleague who has access). */
-function useFilters(): [Filters, (f: Filters) => void] {
+function useFilters(): [Filters, (f: Filters) => void, boolean] {
   const [f, setF] = useState<Filters>(EMPTY);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     const c = p.get("compare");
@@ -40,6 +41,7 @@ function useFilters(): [Filters, (f: Filters) => void] {
       country_id: p.get("country_id") ?? "",
       city_id: p.get("city_id") ?? "",
     });
+    setReady(true);
   }, []);
   const set = (next: Filters) => {
     setF(next);
@@ -50,7 +52,7 @@ function useFilters(): [Filters, (f: Filters) => void] {
     const s = q.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${s ? `?${s}` : ""}`);
   };
-  return [f, set];
+  return [f, set, ready];
 }
 
 /** Value formatting by kind: money per currency in its own minor units, ratios as percentages, counts as numbers. */
@@ -123,9 +125,10 @@ type Props = {
 
 export function ReportView({ path, exportPath, extra = {}, places = false, name }: Props) {
   const { t, locale } = useI18n();
-  const [f, setF] = useFilters();
+  // Nothing is fetched until the address bar's filters are read, so a first report without them can't arrive last.
+  const [f, setF, ready] = useFilters();
   const query = filterQuery({ ...(places ? f : { ...f, country_id: "", city_id: "" }), ...extra });
-  const data = useData<Report>(`${path}${query}`);
+  const data = useData<Report>(ready ? `${path}${query}` : null);
   const r = data.data;
   const fmt = useMetricFormat(r);
   const hidden = t("analytics.fewer", { n: r ? r.min_count : 5 });

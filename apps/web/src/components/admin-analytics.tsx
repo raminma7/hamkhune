@@ -25,7 +25,7 @@ export function AdminAnalytics({ report }: { report: AdminReport }) {
   const exportPath = can("analytics.export") ? "/admin/analytics/export" : null;
   return (
     <>
-      <SectionHead as="h1" eyebrow={t("admin.nav.analytics")} title={t(`analytics.report.${report}`)} />
+      <SectionHead as="h1" eyebrow={t("admin.group.analytics")} title={t(`analytics.report.${report}`)} />
       <p className="hk-muted">{t(`analytics.report.${report}.desc`)}</p>
       {report === "items" ? (
         <ItemReport exportPath={exportPath} />
