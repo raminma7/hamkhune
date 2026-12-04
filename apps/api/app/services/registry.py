@@ -135,6 +135,14 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("referrals.enabled", "bool", True, "referrals", public=True),
     Setting("referrals.reward_days", "int", 0, "referrals", public=True, min=0, max=90),
     Setting("referrals.reward_placement", "text", "", "referrals", max_length=32),
+    # Analytics (Phase 9). The zone whose midnight ends a day for platform totals (cities always use their own zone);
+    # the smallest count shown for anything that could point at a person (smaller ones show as "fewer than N" and are
+    # merged into "Other"); how long daily rows are kept before they are folded into monthly totals; how long search
+    # terms are kept.
+    Setting("analytics.timezone", "text", "UTC", "analytics", max_length=64),
+    Setting("analytics.min_count", "int", 5, "analytics", public=True, min=2, max=100),
+    Setting("analytics.daily_retention_days", "int", 800, "analytics", min=400, max=3650),
+    Setting("analytics.search_terms_days", "int", 90, "analytics", min=1, max=400),
 )
 SETTINGS_BY_KEY = {s.key: s for s in SETTINGS}
 
@@ -194,6 +202,11 @@ def clean_value(setting: Setting, value: object) -> object:
         raise bad()
     if setting.key in ("billing.invoice_prefix", "ticketing.receipt_prefix") and not re.fullmatch(r"[A-Z0-9][A-Z0-9-]{0,11}", v):
         raise bad()
+    if setting.key == "analytics.timezone":
+        from zoneinfo import available_timezones  # noqa: PLC0415
+
+        if v not in available_timezones() and v != "UTC":
+            raise bad()
     if setting.key == "referrals.reward_placement" and v:
         from app.services.promotions import PLACEMENTS_BY_KEY  # noqa: PLC0415
 

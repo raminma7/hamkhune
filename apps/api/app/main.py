@@ -10,6 +10,7 @@ from app.routers import (
     admin_billing,
     admin_newsletter,
     admin_ticketing,
+    analytics,
     appeals,
     auth,
     billing,
@@ -108,6 +109,8 @@ def create_app() -> FastAPI:
         community.router,
         community.admin,
         admin_newsletter.router,
+        analytics.me,
+        analytics.admin,
     ):
         api.include_router(r)
 
@@ -147,7 +150,16 @@ def create_app() -> FastAPI:
             idempotent, so running one early sends nothing twice."""
             from app.jobs import tasks
 
-            allowed = {"send_reminders", "local_notices", "send_digests", "newsletter_tick", "purge_history"}
+            allowed = {
+                "send_reminders",
+                "local_notices",
+                "send_digests",
+                "newsletter_tick",
+                "purge_history",
+                "analytics_flush",
+                "analytics_rollup",
+                "analytics_purge",
+            }
             if name not in allowed:
                 raise HTTPException(404)
             return await getattr(tasks, name)({})

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import ForeignKey, Index, String, text
 from sqlalchemy.dialects.postgresql import UUID
@@ -28,6 +28,9 @@ class User(Base):
     last_login_at: Mapped[datetime | None]
     # Set when abuse signals point at this account: its new content waits for review and its limits are stricter.
     risk_flagged_at: Mapped[datetime | None]
+    # Phase 9: the last day (platform zone) this account used the site while signed in. Only the date, no visit log:
+    # it lets the analytics count each member once per day and month (active, returning, retention).
+    last_active_on: Mapped[date | None]
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 

@@ -425,7 +425,8 @@ async def test_statistics_count_views_and_contacts_without_personal_data(admin, 
     for ev in ("view", "view", "call", "website", "directions"):
         assert (await client.post(f"/api/businesses/{b['id']}/track", json={"event": ev})).status_code == 204
     s = (await owner.get(f"/api/me/businesses/{b['id']}/stats", params={"days": 7})).json()
-    assert s["totals"]["views"] == 2 and s["totals"]["calls"] == 1 and len(s["series"]) == 7
+    # The same visitor viewing twice within half an hour counts once (Phase 9).
+    assert s["totals"]["views"] == 1 and s["totals"]["calls"] == 1 and len(s["series"]) == 7
     assert (await client.post(f"/api/businesses/{b['id']}/track", json={"event": "steal"})).status_code == 422
 
 

@@ -81,6 +81,10 @@ async def put_settings(body: SettingsIn, request: Request, db: Db, p: Principal 
             db.add(PlatformSetting(key=k, value=v, updated_by=p.user.id, updated_at=utcnow()))
         else:
             row.value, row.updated_by = v, p.user.id
+    if "analytics.timezone" in changed:
+        from app.services.analytics import forget_zone  # noqa: PLC0415
+
+        forget_zone()
     if changed:
         audit(db, "settings.updated", actor_id=p.user.id, target_type="settings", ip=client_ip(request), changes=changed)
         await db.commit()

@@ -63,7 +63,8 @@ async def clean(database):
                 "member_settings, consent_records, push_subscriptions, view_history, delivery_markers, digest_items, "
                 "newsletter_notes, newsletter_editions, referral_codes, referrals, referral_invites, announcements, "
                 "community_groups, group_members, group_invites, group_posts, group_comments, business_favorites, "
-                "business_follows CASCADE"
+                "business_follows, offer_stats_daily, analytics_counters, analytics_cohorts, analytics_daily, analytics_monthly, "
+                "analytics_search_terms CASCADE"
             )
         )
         await conn.execute(text("DELETE FROM roles WHERE NOT is_system"))
@@ -77,8 +78,12 @@ async def db():
         yield session
 
 
+# A browser's user agent: the analytics don't count scripts (python-httpx), so tests act as a browser by default.
+BROWSER = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+
 def new_client() -> httpx.AsyncClient:
-    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test", headers={"user-agent": BROWSER})
 
 
 @pytest.fixture
