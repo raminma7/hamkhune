@@ -303,6 +303,7 @@ fam("notification.reward", ["none", "granted", "refused", "no_business"]);
 fam("notification.change", ["open", "temporarily_closed", "permanently_closed"]);
 const consentPy = readFileSync(join(root, "../api/app/services/consent.py"), "utf8");
 fam("consent.purpose", tupleOf(consentPy, "PURPOSES"));
+fam("consent.unavailable", tupleOf(consentPy, "PURPOSES"));
 fam("consent.state", ["none", "pending", "on"]);
 fam("consent.action", ["granted", "confirmed", "withdrawn"]);
 fam("consent.framework", ["casl", "gdpr", "uk_gdpr", "can_spam", "spam_act", "general"]);

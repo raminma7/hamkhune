@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -6,9 +7,10 @@ import { EventActions, EventTile, EventWhen, FollowButton, ReportLink, TicketLin
 import { EventTicketBox } from "@/components/tickets";
 import { Breadcrumbs } from "@/components/place-sections";
 import { ArchImage, Badge, GirihPattern, Icon, SectionHead, TicketTier } from "@/components/ui";
-import { isLocale, type Locale } from "@/i18n/config";
+import { isLocale, SESSION_COOKIE, type Locale } from "@/i18n/config";
 import { formatEventDate, formatEventTime, formatMoney, formatNumber } from "@/i18n/format";
 import { makeT } from "@/i18n/translate";
+import { RecordView } from "@/components/engagement";
 import { type PublicEvent, type SearchItem } from "@/lib/api";
 import { categoryIcon } from "@/lib/biz";
 import { languageName } from "@/lib/hours";
@@ -64,6 +66,7 @@ const LD_STATUS: Record<string, string> = {
 export default async function EventPage({ params }: { params: Params }) {
   const { locale: l, slug } = await params;
   const locale: Locale = isLocale(l) ? l : "en";
+  const signedIn = (await cookies()).has(SESSION_COOKIE);
   const t = makeT(locale);
   const e = await load(slug);
   if (!e) notFound();
@@ -115,6 +118,7 @@ export default async function EventPage({ params }: { params: Params }) {
   return (
     <article className="hk-event-page">
       {!e.preview ? <TrackEventView id={e.id} /> : null}
+      {signedIn && !e.preview ? <RecordView kind="event" id={e.id} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="hk-event-hero">
         <GirihPattern opacity={0.1} size={56} />

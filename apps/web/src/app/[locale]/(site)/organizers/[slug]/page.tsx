@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EventSummaryRow, FollowButton, ReportLink, TrackEventView } from "@/components/events";
 import { Breadcrumbs } from "@/components/place-sections";
 import { ArchImage, Badge, GirihPattern, Icon, SectionHead } from "@/components/ui";
-import { isLocale, type Locale } from "@/i18n/config";
+import { isLocale, SESSION_COOKIE, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
 import { makeT } from "@/i18n/translate";
+import { RecordView } from "@/components/engagement";
 import { type PublicOrganizer } from "@/lib/api";
 import { languageName } from "@/lib/hours";
 import { serverGet } from "@/lib/server-api";
@@ -41,6 +43,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function OrganizerPage({ params }: { params: Params }) {
   const { locale: l, slug } = await params;
   const locale: Locale = isLocale(l) ? l : "en";
+  const signedIn = (await cookies()).has(SESSION_COOKIE);
   const t = makeT(locale);
   const o = await load(slug);
   if (!o) notFound();
@@ -61,6 +64,7 @@ export default async function OrganizerPage({ params }: { params: Params }) {
   return (
     <article>
       <TrackEventView id={o.id} kind="organizer" />
+      {signedIn ? <RecordView kind="organizer" id={o.id} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="hk-org-hero">
         <GirihPattern opacity={0.1} />

@@ -394,7 +394,7 @@ async def create_post(ref: str, body: PostIn, request: Request, db: Db, p: Princ
     )
     db.add(post)
     await db.flush()
-    to = await _status_for(db, p.user, "group_post", post.id, post.title, post.body)
+    to = await _status_for(db, p.user, "group_post", post.id, post.body + ("\n" + post.title if len(post.body) < 40 else ""))
     out = await mod.transition(db, "group_post", post, to, actor_id=p.user.id, role=mod.OWNER, ip=client_ip(request))
     if body.kind == "announcement":
         _audit(db, request, p, "group.announcement_posted", g, post=post.id)
@@ -452,7 +452,10 @@ async def edit_post(ref: str, post_id: uuid.UUID, body: PostPatch, db: Db, p: Pr
     if body.body is not None:
         post.body = body.body.strip()
     post.edited_at = utcnow()
-    if await trust.check_text(db, p.user, "group_post", post.id, post.title, post.body) and post.status == "published":
+    if (
+        await trust.check_text(db, p.user, "group_post", post.id, post.body + ("\n" + post.title if len(post.body) < 40 else ""))
+        and post.status == "published"
+    ):
         out = await mod.transition(db, "group_post", post, "pending", actor_id=None, role=mod.SYSTEM)
         await db.commit()
         await send_outgoing(out)

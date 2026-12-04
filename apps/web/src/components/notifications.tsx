@@ -40,6 +40,12 @@ export function useNotificationText() {
       note: p.note ?? "",
       when: p.starts_at ? `${formatEventDate(p.starts_at, p.tz, locale)} · ${formatEventTime(p.starts_at, p.tz, locale)}` : "",
       change: p.change ? t(`notification.change.${p.change}`) : "",
+      // Phase 8: reminders ("day" or "week"), referral rewards, group roles; place and event names in both languages.
+      soon: typeof p.soon === "string" ? t(`notification.soon.${p.soon}`) : "",
+      reward: typeof p.reward === "string" ? t(`notification.reward.${p.reward}`) : "",
+      role: typeof p.role === "string" ? t(`group.role.${p.role}`) : "",
+      city: (locale === "fa" ? p.city_fa || p.city_en : p.city_en || p.city_fa) ?? p.city ?? "",
+      title: (locale === "fa" ? p.title_fa || p.title_en : p.title_en || p.title_fa) ?? p.title ?? "",
       collection: (locale === "fa" ? p.collection_fa : p.collection_en) ?? "",
       decision: p.decision ? t(`notification.decision.${p.decision}`) : "",
       outcome: typeof p.outcome === "string" ? t(`appeals.outcome.${p.outcome}`) : "",

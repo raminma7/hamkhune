@@ -136,7 +136,14 @@ async def public_countries(db: Db):
         )
     ).all()
     return [
-        {"code": c.code, "name_en": c.name_en, "name_fa": c.name_fa, "default_currency": cur, "default_timezone": c.default_timezone}
+        {
+            "id": str(c.id),
+            "code": c.code,
+            "name_en": c.name_en,
+            "name_fa": c.name_fa,
+            "default_currency": cur,
+            "default_timezone": c.default_timezone,
+        }
         for c, cur in rows
     ]
 

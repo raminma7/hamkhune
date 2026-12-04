@@ -97,6 +97,9 @@ export function SignInForm() {
 export function SignUpForm() {
   const { t, locale } = useI18n();
   const router = useRouter();
+  // An invitation code from a member's referral link (?ref=); the server ignores unknown codes.
+  const raw = useSearchParams().get("ref") ?? "";
+  const ref = /^[A-Za-z0-9_-]{4,16}$/.test(raw) ? raw : undefined;
   const f = useForm();
   const [pwProblem, setPwProblem] = useState<string | null>(null);
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -108,7 +111,7 @@ export function SignUpForm() {
     if (problem) return;
     const email = String(data.get("email") ?? "").trim();
     void f.run(async () => {
-      await api.post("/auth/register", { display_name: data.get("display_name"), email, password, locale });
+      await api.post("/auth/register", { display_name: data.get("display_name"), email, password, locale, ref });
       rememberLocale(locale);
       router.push(`/${locale}/verify-email?email=${encodeURIComponent(email)}&sent=1`);
     });

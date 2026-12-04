@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
@@ -6,8 +7,9 @@ import { Fragment } from "react";
 import { ClaimPanel, ClosureBadge, HoursTable, OfferCard, OpenBadge, QuickActions, Rating, ReportInfo, ReviewsSection, TrackView } from "@/components/business";
 import { Breadcrumbs } from "@/components/place-sections";
 import { ArchImage, Badge, GirihPattern, Icon } from "@/components/ui";
-import { isLocale, type Locale } from "@/i18n/config";
+import { isLocale, SESSION_COOKIE, type Locale } from "@/i18n/config";
 import { makeT } from "@/i18n/translate";
+import { BusinessEngagement, RecordView } from "@/components/engagement";
 import { type Business, type PublicConfig } from "@/lib/api";
 import { ratingText } from "@/lib/biz";
 import { languageName } from "@/lib/hours";
@@ -48,6 +50,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function BusinessPage({ params }: { params: Params }) {
   const { locale: l, slug } = await params;
   const locale: Locale = isLocale(l) ? l : "en";
+  const signedIn = (await cookies()).has(SESSION_COOKIE);
   const t = makeT(locale);
   const b = await load(slug);
   if (!b) notFound();
@@ -79,6 +82,7 @@ export default async function BusinessPage({ params }: { params: Params }) {
   return (
     <article className="hk-biz-page">
       <TrackView id={b.id} />
+      {signedIn ? <RecordView kind="business" id={b.id} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <section className="hk-biz-hero">
         <GirihPattern opacity={0.1} />
@@ -134,6 +138,7 @@ export default async function BusinessPage({ params }: { params: Params }) {
         <div className="hk-biz-main">
           <div className="hk-panel">
             <QuickActions business={{ id: b.id, name: b.name, phone: b.phone, website: b.website }} mapsQuery={mapsQuery} />
+            <BusinessEngagement id={b.id} />
           </div>
           {b.operating_status === "permanently_closed" ? (
             <div className="hk-alert hk-alert-danger" role="status">

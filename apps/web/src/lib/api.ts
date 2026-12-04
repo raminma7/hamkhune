@@ -232,7 +232,7 @@ export type Report = {
 };
 export type AppNotification = { id: string; kind: string; params: Record<string, string | null>; link: string | null; read_at: string | null; created_at: string };
 export type NotificationPage = Page<AppNotification> & { unread: number };
-export type PreferenceRow = { category: string; mandatory: boolean; channels: Record<"in_app" | "email", boolean> };
+export type PreferenceRow = { category: string; mandatory: boolean; marketing?: boolean; digest?: boolean; channels: Record<"in_app" | "email", boolean> & { push?: boolean }; locked?: string[] };
 export type EmailLogEntry = {
   id: string;
   to: string;
