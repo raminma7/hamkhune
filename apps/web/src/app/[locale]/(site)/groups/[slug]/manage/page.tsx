@@ -65,10 +65,14 @@ export default function ManageGroupPage() {
   return (
     <div className="hk-wrap hk-home-section hk-stack">
       <nav className="hk-crumbs" aria-label={t("place.breadcrumbs")}>
-        <Link href={`/${locale}/groups`}>{t("groups.title")}</Link>
-        <Link href={`/${locale}/groups/${d.group.slug}`}>
-          <bdi>{d.group.name}</bdi>
-        </Link>
+        <ol>
+          <li><Link href={`/${locale}/groups`}>{t("groups.title")}</Link></li>
+          <li>
+            <Link href={`/${locale}/groups/${d.group.slug}`}>
+              <bdi>{d.group.name}</bdi>
+            </Link>
+          </li>
+        </ol>
       </nav>
       <SectionHead as="h1" eyebrow={<bdi>{d.group.name}</bdi>} title={t("group.manage")} />
       <div aria-live="polite">

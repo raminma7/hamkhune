@@ -28,7 +28,9 @@ export default function AdminGroupPage() {
   return (
     <>
       <nav className="hk-crumbs" aria-label={t("place.breadcrumbs")}>
-        <Link href={`/${locale}/admin/community`}>{t("adminCommunity.title")}</Link>
+        <ol>
+          <li><Link href={`/${locale}/admin/community`}>{t("adminCommunity.title")}</Link></li>
+        </ol>
       </nav>
       <SectionHead as="h1" eyebrow={groupPlace(g, locale)} title={<bdi>{g.name}</bdi>} />
       <section className="hk-panel">

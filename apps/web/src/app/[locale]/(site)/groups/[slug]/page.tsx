@@ -95,7 +95,9 @@ export default function GroupPage() {
   return (
     <div className="hk-wrap hk-home-section hk-stack">
       <nav className="hk-crumbs" aria-label={t("place.breadcrumbs")}>
-        <Link href={`/${locale}/groups`}>{t("groups.title")}</Link>
+        <ol>
+          <li><Link href={`/${locale}/groups`}>{t("groups.title")}</Link></li>
+        </ol>
       </nav>
       <header className="hk-group-head">
         <span className="hk-kicker hk-kicker-lajvard">{g.city ? t("groups.cityGroup") : t("groups.countryGroup")}</span>

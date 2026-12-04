@@ -65,10 +65,14 @@ export default function PostPage() {
   return (
     <div className="hk-wrap hk-home-section hk-stack">
       <nav className="hk-crumbs" aria-label={t("place.breadcrumbs")}>
-        <Link href={`/${locale}/groups`}>{t("groups.title")}</Link>
-        <Link href={`/${locale}/groups/${p.group.slug}`}>
-          <bdi>{p.group.name}</bdi>
-        </Link>
+        <ol>
+          <li><Link href={`/${locale}/groups`}>{t("groups.title")}</Link></li>
+          <li>
+            <Link href={`/${locale}/groups/${p.group.slug}`}>
+              <bdi>{p.group.name}</bdi>
+            </Link>
+          </li>
+        </ol>
       </nav>
       <div aria-live="polite">
         {act.notice ? <Alert tone="success">{act.notice}</Alert> : null}
