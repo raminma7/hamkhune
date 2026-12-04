@@ -649,3 +649,50 @@ form.hk-row:has(.hk-grow) { align-items: flex-end; }
 .hk-person { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-block: 12px; border-top: 1px solid var(--line); }
 .hk-person-main { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hk-narrow { max-width: 680px; margin-inline: auto; }
+
+/* ---------- analytics (Phase 9): charts, metric cards, filters ---------- */
+.hk-an-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.hk-an-filters > * { min-width: 0; }
+.hk-an-filters .hk-dp-range { flex: 2 1 300px; }
+.hk-an-filters .hk-field { flex: 1 1 160px; }
+.hk-an-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.hk-an-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.hk-an-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.hk-metric { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hk-metric-label { font-size: 14px; color: var(--ink-muted); font-weight: 600; }
+.hk-metric-value { font-size: 26px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.hk-metric-value.is-hidden { font-size: 16px; font-weight: 600; color: var(--ink-muted); }
+.hk-metric-change { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted); }
+.hk-metric details { font-size: 13px; color: var(--ink-muted); }
+.hk-metric summary { cursor: pointer; color: var(--lajvard); font-weight: 600; min-height: 24px; }
+.hk-metric details p { margin: 6px 0 0; }
+.hk-chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hk-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hk-chart-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--ink-muted); }
+.hk-chart-key { display: inline-flex; align-items: center; gap: 6px; }
+.hk-chart-key line { stroke-width: 2; stroke-linecap: round; }
+.hk-chart-key.is-current line { stroke: var(--firuzeh); }
+.hk-chart-key.is-compare line { stroke: var(--lajvard); stroke-dasharray: 4 3; }
+.hk-chart-plot { position: relative; }
+.hk-chart-plot svg { display: block; inline-size: 100%; block-size: auto; touch-action: pan-y; }
+.hk-chart-grid { stroke: var(--line); stroke-width: 1; }
+.hk-chart-tick { fill: var(--ink-muted); font-size: 12px; font-family: inherit; }
+.hk-chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hk-chart-line.is-current { stroke: var(--firuzeh); }
+.hk-chart-line.is-compare { stroke: var(--lajvard); stroke-dasharray: 6 4; }
+.hk-chart-dot { fill: var(--firuzeh); stroke: var(--surface); stroke-width: 2; }
+.hk-chart-cross { stroke: var(--line-strong); stroke-width: 1; }
+.hk-chart-tip { position: absolute; inset-block-start: 4px; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line-strong); font-size: 12px; pointer-events: none; min-inline-size: 120px; }
+.hk-chart-table summary { cursor: pointer; font-size: 13px; color: var(--lajvard); font-weight: 600; min-height: 24px; }
+.hk-chart-table .hk-table-wrap { margin-block-start: 8px; max-block-size: 320px; overflow: auto; }
+.hk-barlist { inline-size: 100%; border-collapse: collapse; font-size: 14px; }
+.hk-barlist th { text-align: start; font-weight: 500; padding: 6px 0; padding-inline-end: 12px; inline-size: 40%; overflow-wrap: anywhere; }
+.hk-barlist td { padding: 6px 0; display: flex; align-items: center; gap: 8px; }
+.hk-barlist-bar { flex: 1 1 auto; block-size: 10px; background: var(--surface-sunken); border-radius: 4px; overflow: hidden; }
+.hk-barlist-bar i { display: block; block-size: 100%; background: var(--firuzeh); border-start-end-radius: 4px; border-end-end-radius: 4px; }
+.hk-barlist-v { min-inline-size: 64px; text-align: end; font-variant-numeric: tabular-nums; }
+.hk-cohort td, .hk-cohort th { text-align: center; white-space: nowrap; padding: 8px 10px; }
+.hk-cohort td:first-child, .hk-cohort th:first-child { min-width: 0; text-align: start; }
+.hk-cohort td.is-strong { color: var(--on-firuzeh); }
+.hk-an-notes { display: flex; flex-direction: column; gap: 8px; }
+.hk-stack[data-report] { gap: 20px; }

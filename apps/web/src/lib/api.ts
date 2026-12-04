@@ -295,6 +295,8 @@ export type SearchResponse = {
   sort: string;
   kinds: string[];
   facets: Record<string, number>;
+  /** Phase 9: the id of this search for result clicks; null when it isn't counted. */
+  sid?: string | null;
 };
 export type Suggestion = Pick<SearchItem, "kind" | "id" | "title_en" | "title_fa" | "subtitle_en" | "subtitle_fa" | "path">;
 export type PopularCity = Named & {

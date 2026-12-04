@@ -183,6 +183,15 @@ async function track(id: string, event: string) {
   }
 }
 
+/** An offer seen on its business's page, or its code revealed (counted like the business's own actions). */
+async function trackOffer(id: string, event: "view" | "code") {
+  try {
+    await fetch(`/api/offers/${id}/track`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event }), keepalive: true });
+  } catch {
+    /* statistics are best effort */
+  }
+}
+
 /** Counts one view per page load (no personal data is stored). */
 export function TrackView({ id }: { id: string }) {
   useEffect(() => {
@@ -249,6 +258,10 @@ export function OfferCard({ offer, locale }: { offer: Offer; locale: Locale }) {
   const title = locale === "fa" ? offer.title_fa || offer.title_en : offer.title_en || offer.title_fa;
   const body = locale === "fa" ? offer.description_fa || offer.description_en : offer.description_en || offer.description_fa;
   const terms = locale === "fa" ? offer.terms_fa || offer.terms_en : offer.terms_en || offer.terms_fa;
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    void trackOffer(offer.id, "view");
+  }, [offer.id]);
   return (
     <article className="hk-offer">
       <span className="hk-kicker hk-kicker-brand">{t("biz.offer")}</span>
@@ -261,9 +274,17 @@ export function OfferCard({ offer, locale }: { offer: Offer; locale: Locale }) {
         {t("biz.offerUntil", { date: date(offer.ends_at) })}
       </span>
       {offer.code ? (
-        <span className="hk-offer-code">
-          {t("biz.offerCode")} <b className="hk-ltr">{offer.code}</b>
-        </span>
+        shown ? (
+          <span className="hk-offer-code" aria-live="polite">
+            {t("biz.offerCode")} <b className="hk-ltr">{offer.code}</b>
+          </span>
+        ) : (
+          <div className="hk-row">
+            <Button size="sm" variant="secondary" onClick={() => (setShown(true), void trackOffer(offer.id, "code"))}>
+              {t("biz.offerShowCode")}
+            </Button>
+          </div>
+        )
       ) : null}
       {terms ? (
         <details>

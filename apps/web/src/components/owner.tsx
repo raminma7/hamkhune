@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ReportView } from "./analytics";
 import { MembershipPanel, PromotionPanel } from "./billing";
 import { DatePicker } from "./date-picker";
 import { useEffect, useState } from "react";
@@ -998,10 +999,11 @@ function PromotionSection({ b }: Ctx) {
 
 /* ---------- the dashboard frame ---------- */
 
-export const TABS = ["overview", "profile", "locations", "media", "services", "reviews", "offers", "team", "verification", "membership", "promotion"] as const;
+export const TABS = ["overview", "analytics", "profile", "locations", "media", "services", "reviews", "offers", "team", "verification", "membership", "promotion"] as const;
 export type Tab = (typeof TABS)[number];
 const TAB_ICON: Record<Tab, Parameters<typeof Icon>[0]["name"]> = {
-  overview: "chart",
+  overview: "home",
+  analytics: "chart",
   profile: "edit",
   locations: "pin",
   media: "sparkle",
@@ -1094,6 +1096,7 @@ export function BusinessDashboard({ id, tab }: { id: string; tab: Tab }) {
         ))}
       </nav>
       {tab === "overview" ? <Overview {...ctx} /> : null}
+      {tab === "analytics" ? <ReportView path={`/me/businesses/${b.id}/analytics`} exportPath={`/me/businesses/${b.id}/analytics/export`} name="business" /> : null}
       {tab === "profile" ? <Profile {...ctx} /> : null}
       {tab === "locations" ? <Locations {...ctx} /> : null}
       {tab === "media" ? <MediaSection {...ctx} /> : null}

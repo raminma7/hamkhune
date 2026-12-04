@@ -699,7 +699,7 @@ async def events_report(
         ).all()
     )
     rep.metric("event.refund_requests", int(sum(reqs.values())))
-    rep.breakdown("event.refund_requests", [{"id": k, "label_key": f"tk.req.status.{k}", "value": int(v)} for k, v in reqs.items()])
+    rep.breakdown("event.refund_requests", [{"id": k, "label_key": f"tk.requestStatus.{k}", "value": int(v)} for k, v in reqs.items()])
     rep.suppress = suppress
     rep.metric(
         "event.conversion",

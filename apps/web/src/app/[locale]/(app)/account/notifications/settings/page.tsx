@@ -28,6 +28,8 @@ type MemberSettings = {
   newsletter: ConsentState;
   marketing: ConsentState;
   history: boolean;
+  analytics: boolean;
+  privacy_signal: boolean;
   push: { available: boolean; public_key: string | null };
   marketing_available: boolean;
   newsletter_available: boolean;
@@ -306,6 +308,13 @@ export default function NotificationSettingsPage() {
                 </ul>
               </details>
             ) : null}
+          </div>
+
+          <div className="hk-panel" id="statistics">
+            <h2 className="hk-card-title">{t("privacyStats.title")}</h2>
+            <p className="hk-small">{t("privacyStats.desc")}</p>
+            <Check label={t("privacyStats.toggle")} checked={s.analytics && !s.privacy_signal} disabled={s.privacy_signal} onChange={(v) => void save({ analytics: v })} />
+            {s.privacy_signal ? <Alert tone="info">{t("privacyStats.signal")}</Alert> : null}
           </div>
 
           <div className="hk-panel" id="history">

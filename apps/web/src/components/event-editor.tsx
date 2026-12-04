@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { useI18n } from "@/i18n/client";
 import { formatEventDate, formatEventTime } from "@/i18n/format";
-import { api, type EventCategory, type EventCollection, type EventStats, type Media, type MyOrganizer, type OwnedEvent, type PublicCityRow, type PublicCountry } from "@/lib/api";
+import { api, type EventCategory, type EventCollection, type Media, type MyOrganizer, type OwnedEvent, type PublicCityRow, type PublicCountry } from "@/lib/api";
 import { errorText, fieldError } from "@/lib/errors";
 import { weekdayNames } from "@/lib/hours";
 import { localName } from "@/lib/names";
@@ -20,7 +20,8 @@ import { MediaPicker } from "./media-picker";
 import { missingText } from "./organizer";
 import { LanguageChecks } from "./owner";
 import { Alert, ConfirmDialog, Loading } from "./states";
-import { ArchImage, Badge, Button, ButtonLink, Chip, Field, Icon, StatCard } from "./ui";
+import { ArchImage, Badge, Button, ButtonLink, Chip, Field, Icon } from "./ui";
+import { ReportView } from "./analytics";
 import { useReasonText } from "./moderation";
 import { AppealButton } from "./appeals";
 import { AttendeesTab, CheckInTab, SellingLink, SellingTab } from "./ticketing-organizer";
@@ -874,22 +875,7 @@ function Collections({ e }: Ctx) {
 /* ---------- statistics, promotion ---------- */
 
 function Stats({ e }: Ctx) {
-  const { t, number } = useI18n();
-  const stats = useData<EventStats>(`/me/events/${e.id}/stats?days=30`);
-  const s = stats.data;
-  const bars = (k: "views" | "saves" | "shares" | "ticket_clicks") => (s ? s.series.slice(-14).map((x) => x[k]) : []);
-  return (
-    <>
-      {stats.error ? <Alert tone="danger">{errorText(stats.error, t)}</Alert> : null}
-      <div className="hk-stats">
-        <StatCard label={t("org.stat.eventViews")} icon="eye" value={s ? number(s.totals.views) : "…"} bars={bars("views")} />
-        <StatCard label={t("org.stat.saves")} icon="heart" value={s ? number(s.totals.saved_now) : "…"} bars={bars("saves")} tone="zafaran" />
-        <StatCard label={t("org.stat.shares")} icon="share" value={s ? number(s.totals.shares) : "…"} bars={bars("shares")} tone="lajvard" />
-        <StatCard label={t("org.stat.ticketClicks")} icon="ticket" value={s ? number(s.totals.ticket_clicks) : "…"} bars={bars("ticket_clicks")} tone="firuzeh" />
-      </div>
-      <p className="hk-muted hk-small">{t("org.statsNote")}</p>
-    </>
-  );
+  return <ReportView path={`/me/events/${e.id}/analytics`} exportPath={`/me/events/${e.id}/analytics/export`} name="event" />;
 }
 
 function Promotion({ e }: { e: OwnedEvent }) {

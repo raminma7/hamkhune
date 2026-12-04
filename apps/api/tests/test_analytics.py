@@ -179,12 +179,14 @@ async def test_search_conversion_and_terms(admin, w, owner, biz, db):
     sids = []
     async with new_client() as c:
         for i in range(5):
-            r = await c.get("/api/search", params={"q": "Shandiz"}, headers=ua(i))
+            r = await c.get("/api/search", params={"q": "Shandiz", "track": "true"}, headers=ua(i))
             assert r.status_code == 200
             sids.append(r.json()["sid"])
-        r = await c.get("/api/search", params={"q": "416 555 0199"}, headers=ua(9))  # a phone number: never kept
+        r = await c.get("/api/search", params={"q": "416 555 0199", "track": "true"}, headers=ua(9))  # a phone number: never kept
         assert r.json()["sid"]
-        r = await c.get("/api/search", params={"q": "Shandiz"}, headers=ua(8) | {"DNT": "1"})
+        r = await c.get("/api/search", params={"q": "Shandiz", "track": "true"}, headers=ua(8) | {"DNT": "1"})
+        assert r.json()["sid"] is None
+        r = await c.get("/api/search", params={"q": "Shandiz"}, headers=ua(7))  # not the search page: not counted
         assert r.json()["sid"] is None
         for _ in range(2):  # the same search clicked twice converts once
             await c.post("/api/search/click", json={"sid": sids[0], "kind": "business", "id": biz["id"]}, headers=ua(0))

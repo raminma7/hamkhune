@@ -94,6 +94,7 @@ async def search(
     locale: Annotated[str, Query(pattern="^(fa|en)$")] = "en",
     page: Annotated[int, Query(ge=1, le=500)] = 1,
     size: Annotated[int, Query(ge=1, le=50)] = 20,
+    track: bool = False,  # the search page asks to be counted; samples and widgets don't
 ):
     await _limit(request)
     if date_from and date_to and date_to < date_from:
@@ -123,9 +124,12 @@ async def search(
     )
     out = await s.search(db, f, sort=sort, locale=locale, page=page, size=size, country_code=co.code if co else None)  # type: ignore[arg-type]
     # Analytics (Phase 9): one search, its listed businesses and events, and an id for result clicks (not linked to
-    # anyone). None when the request isn't counted (Do Not Track, bots, staff, opted out, later pages).
-    out["sid"] = await an.record_search(
-        db, request, p, q=q, page=page, city_id=ci.id if ci else None, results=out["results"], total=out["total"]
+    # anyone). None when the request isn't counted (not the search page, Do Not Track, bots, staff, opted out, later
+    # pages).
+    out["sid"] = (
+        await an.record_search(db, request, p, q=q, page=page, city_id=ci.id if ci else None, results=out["results"], total=out["total"])
+        if track
+        else None
     )
     return out
 
