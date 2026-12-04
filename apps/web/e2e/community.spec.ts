@@ -224,6 +224,7 @@ test("groups: propose and approve, join, post and comment; a report reaches mode
   await p.getByRole("button", { name: "Post", exact: true }).click();
   await expect(p.getByRole("status").first()).toContainText("Posted.");
   await p.getByRole("link", { name: `Winter tyres ${w.t}` }).click();
+  await expect(p).toHaveURL(/\/posts\//);
   postPath = new URL(p.url()).pathname.replace(/^\/(fa|en)/, "");
   groupSlug = g.slug;
 

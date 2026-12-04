@@ -31,7 +31,7 @@ export default function Favorites() {
           </div>
         ))}
       </div>
-      {list.data ? (
+      {list.data?.saved_events ? (
         <p>
           <Link className="hk-textlink" href={`/${locale}/account/saved-events`}>
             {t("favorites.savedEvents", { count: list.data.saved_events, n: number(list.data.saved_events) })}
